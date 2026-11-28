@@ -1,9 +1,9 @@
-import { brand } from "@/config/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/layout/AuthShell";
-import { getViewer } from "@/server/auth/request";
+import { t } from "@/lib/i18n";
+import { getLocaleCookie, getViewer } from "@/server/auth/request";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
 import { SignInForm } from "./SignInForm";
 
@@ -14,21 +14,27 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ reset?: string; activated?: string; next?: string }>;
 }) {
-  const { reset, activated, next } = await searchParams;
-  const viewer = await getViewer();
+  const [{ reset, activated, next }, viewer, locale] = await Promise.all([
+    searchParams,
+    getViewer(),
+    getLocaleCookie(),
+  ]);
   if (viewer) redirect(await resolvePostLoginDestination(viewer, next));
   return (
     <AuthShell
-      eyebrow="Members & creators"
-      title={
-        <>
-          Welcome <em className="text-metal">back.</em>
-        </>
-      }
+      locale={locale}
+      returnTo={next ? `/signin?next=${encodeURIComponent(next)}` : "/signin"}
+      eyebrow={t(locale, "auth.signin.eyebrow")}
+      title={t(locale, "auth.signin.title")}
       lede={
         <p>
-          New here? {brand.name} is invitation-only for now. Open the personal link you were sent to create your
-          account, or ask a member to request an invitation for you.
+          {t(locale, "auth.signin.newHere")}{" "}
+          <Link
+            href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+            className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
+          >
+            {t(locale, "auth.signin.joinLink")}
+          </Link>
         </p>
       }
     >
@@ -42,9 +48,11 @@ export default async function SignInPage({
           Your password was changed and every session was signed out. Sign in with the new password.
         </p>
       )}
-      <SignInForm next={next} />
+      <SignInForm next={next} locale={locale} />
       <p className="mt-8 text-[14px] text-stone">
-        <Link href="/forgot" className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">Forgot your password?</Link>
+        <Link href="/forgot" className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
+          {t(locale, "auth.signin.forgot")}
+        </Link>
       </p>
     </AuthShell>
   );

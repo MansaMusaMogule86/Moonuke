@@ -1,6 +1,8 @@
 import "server-only";
 import { system } from "@/server/db";
+import { randomBytes } from "node:crypto";
 import { dummyHash, hashPassword, sha256, verifyPassword } from "@/server/auth/crypto";
+import { featureEnabled } from "@/server/flags";
 import type { Role, Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { audit } from "./audit";
@@ -220,5 +222,136 @@ export async function createOwner(input: { email: string; password: string; alia
     );
     await audit(q, { actorId: row!.id, action: "owner.bootstrap", targetType: "user", targetId: row!.id });
     return row!.id;
+  });
+}
+
+export type PublicFanSignupInput = {
+  email: string;
+  password: string;
+  alias?: string;
+  creatorHandle?: string | null;
+};
+
+/**
+ * Public, free FAN account registration (role = 'member', status = 'active').
+ * - Fans do NOT need creator approval or social handles.
+ * - Supports optional anonymous fan alias (auto-generates 'Member <6-hex>' if omitted).
+ * - Always creates role = 'member' (never creator/staff/owner).
+ * - Enqueues a 7-day HMAC email verification link in the same transaction.
+ * - Preserves creator referral attribution when an eligible creator handle is passed
+ *   and FEATURE_CREATOR_REFERRALS is enabled.
+ */
+export async function registerPublicFan(
+  input: PublicFanSignupInput,
+  meta: { ipHash: string | null; userAgent: string | null; security?: SecurityContext },
+): Promise<{ sessionToken: string; userId: string; viewer: Viewer; creatorHandle: string | null }> {
+  const email = input.email.trim().toLowerCase();
+  const requestedAlias = input.alias?.trim();
+  const finalAlias = requestedAlias || `Member ${randomBytes(3).toString("hex").toUpperCase()}`;
+
+  if (requestedAlias) {
+    if (/^diva(\s+|[:._·—–-]+|$)/i.test(requestedAlias)) {
+      throw new AppError("validation", "Fan aliases cannot start with 'Diva'.", "alias");
+    }
+    const safety = checkText(requestedAlias);
+    if (!safety.ok) {
+      throw new AppError("validation", safety.reason ?? "Choose another alias.", "alias");
+    }
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const handle = input.creatorHandle?.trim().toLowerCase() || null;
+
+  const done = await system(async (q) => {
+    const clash = await q.one<{ email_taken: boolean; alias_taken: boolean }>(
+      `select exists(select 1 from app.users where email = $1) as email_taken,
+              exists(select 1 from app.users where alias = $2 or fan_alias = $2) as alias_taken`,
+      [email, finalAlias],
+    );
+    if (clash?.email_taken) {
+      throw new AppError("conflict", "An account with this email already exists. Sign in instead.", "email");
+    }
+    if (clash?.alias_taken) {
+      throw new AppError("conflict", "That fan alias is already taken. Choose another.", "alias");
+    }
+
+    const user = await q.one<{ id: string }>(
+      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at, approved_at)
+       values ($1, $2, 'member', 'active', $3, $3, 'fan', now(), now()) returning id`,
+      [email, passwordHash, finalAlias],
+    );
+
+    let attributedHandle: string | null = null;
+    if (handle && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)) {
+      const c = await q.one<{ id: string; handle: string }>(
+        `select c.user_id as id, c.handle::text as handle
+           from app.creators c join app.users u on u.id = c.user_id
+          where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
+            and u.role = 'creator' and u.status = 'active'`,
+        [handle],
+      );
+      if (c) {
+        attributedHandle = c.handle;
+        if (featureEnabled("creator_referrals")) {
+          await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
+        }
+      }
+    }
+
+    await enqueue(
+      q,
+      email,
+      emails.accountCreated({ alias: finalAlias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(user!.id)}` }),
+      user!.id,
+    );
+    const sessionToken = await createSession(user!.id, meta.userAgent, q);
+    const session = await q.one<{ public_id: string }>(`select public_id from app.sessions where id_hash = $1`, [sha256(sessionToken)]);
+    await audit(q, {
+      actorId: user!.id,
+      action: "account.fan_signup",
+      targetType: "user",
+      targetId: user!.id,
+      ipHash: meta.ipHash,
+      metadata: { attributedHandle },
+    });
+
+    const viewer: Viewer = {
+      id: user!.id,
+      role: "member",
+      status: "active",
+      alias: finalAlias,
+      fanAlias: finalAlias,
+      preferredWorkspace: "fan",
+      email,
+      aal: 1,
+      mfa: "none",
+      sessionId: session!.public_id,
+      emailVerified: false,
+    };
+
+    return { sessionToken, userId: user!.id, viewer, creatorHandle: attributedHandle };
+  });
+
+  return done;
+}
+
+/** Resend email verification link for an authenticated unverified user. */
+export async function resendVerificationEmail(viewer: Viewer, meta: { ipHash: string | null }): Promise<boolean> {
+  if (viewer.emailVerified) return false;
+  return system(async (q) => {
+    const u = await q.one<{ email: string; alias: string; verified: boolean }>(
+      `select email::text as email, alias::text as alias, email_verified_at is not null as verified
+         from app.users where id = $1 and status in ('pending', 'active')`,
+      [viewer.id],
+    );
+    if (!u || u.verified) return false;
+    await enqueue(
+      q,
+      u.email,
+      emails.accountCreated({ alias: u.alias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(viewer.id)}` }),
+      viewer.id,
+    );
+    await audit(q, { actorId: viewer.id, action: "account.email_verification_resent", targetType: "user", targetId: viewer.id, ipHash: meta.ipHash });
+    return true;
   });
 }

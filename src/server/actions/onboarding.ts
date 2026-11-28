@@ -9,6 +9,7 @@ import { appUrl } from "@/server/env";
 import { deliverPending } from "@/server/email/outbox";
 import { isAppError } from "@/server/errors";
 import * as ob from "@/server/services/onboarding";
+import { approveCreatorApplicationAndInvite, decideCreatorApplication } from "@/server/services/creatorApplications";
 import { hit, LIMITS } from "@/server/services/rateLimit";
 import { email, fieldErrors, uuid } from "@/server/validation";
 
@@ -83,6 +84,38 @@ export async function reviewSocialAction(_prev: FormState, fd: FormData): Promis
   try {
     await ob.reviewSocial(owner, id, verdict as "verified" | "failed" | "revoked", str(fd, "note") || undefined);
     return { status: "success", message: verdict === "verified" ? "Marked verified." : verdict === "failed" ? "Marked not verified." : "Revoked.", data: { status: verdict } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const owner = await requireViewer("applications.review");
+  await requireViewer("creators.verify");
+  const id = str(fd, "id");
+  const decision = str(fd, "decision");
+  const note = str(fd, "note") || undefined;
+  const sendEmail = fd.get("sendEmail") === "on";
+  if (!uuid.safeParse(id).success || !["approved", "rejected"].includes(decision)) {
+    return { status: "error", message: "Invalid application review request." };
+  }
+  try {
+    if (decision === "approved") {
+      await hit(`invite:create:${owner.id}`, LIMITS.invitationCreate);
+      const r = await approveCreatorApplicationAndInvite(owner, { id, note, sendEmail }, await requestMeta());
+      if (r.emailed) after(() => deliverPending().catch(() => {}));
+      revalidatePath("/admin/onboarding");
+      return {
+        status: "success",
+        message: r.emailed
+          ? "Application approved, allowlisted, and private onboarding invitation queued for email. Copy the one-time link below."
+          : "Application approved and allowlisted. Copy the one-time private onboarding invitation link below.",
+        data: { link: `${appUrl()}/invite/${r.token}`, expiresAt: r.expiresAt.toISOString(), caseId: r.caseId },
+      };
+    }
+    await decideCreatorApplication(owner, { id, decision: "rejected", note }, await requestMeta());
+    revalidatePath("/admin/onboarding");
+    return { status: "success", message: "Application marked rejected." };
   } catch (e) {
     return fail(e);
   }

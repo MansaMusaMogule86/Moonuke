@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Symbol } from "@/components/brand/Symbol";
 import { Wordmark } from "@/components/brand/Wordmark";
+import { CinematicBackdrop } from "@/components/ui/Cinematic";
 import {
   can,
   isVerifiedPlatformOwnerUserId,
@@ -138,9 +139,13 @@ export function ClubShell({
         : "/home";
 
   return (
-    <div className="min-h-[100svh] pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
-      <header className="sticky top-0 z-50 border-b border-line bg-ink/85 backdrop-blur-md">
-        <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between gap-4 px-5 md:px-8">
+    <div className="relative min-h-[100svh] pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
+      <CinematicBackdrop
+        variant={defaultWorkspace === "studio" ? "studio" : "ambient"}
+        texture="smoke"
+      />
+      <header className="sticky top-0 z-50 border-b border-line bg-ink/82 backdrop-blur-xl">
+        <div className="mx-auto flex h-[70px] max-w-[1600px] items-center justify-between gap-4 px-5 md:px-8">
           <Link href={homeHref} className="flex items-center gap-3 rounded-md">
             <span className="sr-only">{`${brand.name} — Home`}</span>
             <Symbol size={36} />
@@ -158,6 +163,10 @@ export function ClubShell({
             locale={locale}
           />
         </div>
+        <div
+          aria-hidden="true"
+          className="h-px w-full bg-[linear-gradient(90deg,transparent_0%,rgb(216_173_88/0.30)_28%,rgb(242_41_136/0.28)_62%,transparent_100%)]"
+        />
       </header>
 
       <div className="mx-auto flex max-w-[1600px]">

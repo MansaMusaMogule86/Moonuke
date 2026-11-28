@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import { Providers } from "@/components/Providers";
 import { brand, pageTitle } from "@/config/brand";
 import { socialOpenGraph, socialTwitter } from "@/config/seo";
-import { localeDirection } from "@/lib/i18n";
+import { localeDirection, t } from "@/lib/i18n";
 import { getLocaleCookie } from "@/server/auth/request";
 import { env, isIndexable } from "@/server/env";
 import "./globals.css";
@@ -72,9 +72,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body suppressHydrationWarning>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-gold focus:px-5 focus:py-3 focus:text-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-gold focus:px-5 focus:py-3 focus:text-ink"
         >
-          Skip to content
+          {t(locale, "common.skipToContent")}
         </a>
         <Providers>{children}</Providers>
       </body>

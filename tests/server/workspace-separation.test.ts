@@ -339,7 +339,7 @@ describe("Fan View & Creator Studio Workspace and Identity Separation", () => {
     expect(normalizeLocale("ar-MA")).toBe("ar");
     expect(localeDirection("ar")).toBe("rtl");
     expect(localeDirection("en")).toBe("ltr");
-    expect(getWorkspaceCopy("ar").switchToFanView).toBe("التبديل إلى واجهة المعجبين");
+    expect(getWorkspaceCopy("ar").switchToFanView).toBe("الانتقال إلى واجهة المعجبين");
     expect(getWorkspaceCopy("fr").switchToCreatorStudio).toBe("Passer au Studio Créateur");
   });
 });

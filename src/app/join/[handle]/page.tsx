@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Portrait } from "@/components/ui/Portrait";
-import { featureEnabled } from "@/server/flags";
 import { referralCreator } from "@/server/services/creatorReferral";
 
 // Public referral landing. No session required; the creator is resolved on the
@@ -12,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function JoinPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const creator = featureEnabled("creator_referrals") ? await referralCreator(handle) : null;
+  const creator = await referralCreator(handle);
 
   if (!creator) {
     return (
@@ -53,10 +52,20 @@ export default async function JoinPage({ params }: { params: Promise<{ handle: s
         </div>
       </div>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Button href={`/signup?creator=${encodeURIComponent(creator.handle)}`} size="lg" arrow className="w-full sm:w-auto">
+        <Button
+          href={`/signup?mode=fan&creator=${encodeURIComponent(creator.handle)}&next=${encodeURIComponent(`/c/${creator.handle}`)}`}
+          size="lg"
+          arrow
+          className="w-full sm:w-auto"
+        >
           Join as a fan
         </Button>
-        <Button href="/signin" size="lg" variant="outline" className="w-full sm:w-auto">
+        <Button
+          href={`/signin?next=${encodeURIComponent(`/c/${creator.handle}`)}`}
+          size="lg"
+          variant="outline"
+          className="w-full sm:w-auto"
+        >
           I already have an account
         </Button>
       </div>

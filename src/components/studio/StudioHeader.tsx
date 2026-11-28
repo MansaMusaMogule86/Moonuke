@@ -17,13 +17,24 @@ export function StudioHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+    <header className="relative flex flex-wrap items-end justify-between gap-5 pb-6">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow text-gold">{eyebrow}</p>}
-        <h1 className="mt-1 text-[26px] font-medium leading-tight tracking-[-0.01em] text-ivory md:text-[30px]">{title}</h1>
-        {lede && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-stone">{lede}</p>}
+        {eyebrow && (
+          <p className="inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.2em] text-gold-soft">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-pink shadow-[0_0_8px_var(--mk-pink)]" />
+            <span>{eyebrow}</span>
+          </p>
+        )}
+        <h1 className="mt-2 font-display text-[32px] leading-[1.08] tracking-[-0.015em] text-ivory md:text-[40px]">
+          {title}
+        </h1>
+        {lede && <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-stone">{lede}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,rgb(216_173_88/0.40)_0%,rgb(242_41_136/0.30)_45%,transparent_100%)]"
+      />
     </header>
   );
 }

@@ -7,6 +7,8 @@ export const PLATFORMS = {
   tiktok: { label: "TikTok", base: "https://www.tiktok.com/@" },
   x: { label: "X", base: "https://x.com/" },
   youtube: { label: "YouTube", base: "https://www.youtube.com/@" },
+  snapchat: { label: "Snapchat", base: "https://www.snapchat.com/add/" },
+  facebook: { label: "Facebook", base: "https://www.facebook.com/" },
   twitch: { label: "Twitch", base: "https://www.twitch.tv/" },
   threads: { label: "Threads", base: "https://www.threads.net/@" },
   website: { label: "Website", base: "" },
@@ -49,6 +51,9 @@ const HOST_PLATFORM: Record<string, Platform> = {
   "x.com": "x",
   "twitter.com": "x",
   "youtube.com": "youtube",
+  "snapchat.com": "snapchat",
+  "facebook.com": "facebook",
+  "fb.com": "facebook",
   "twitch.tv": "twitch",
   "threads.net": "threads",
 };

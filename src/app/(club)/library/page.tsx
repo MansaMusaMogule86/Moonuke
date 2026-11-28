@@ -7,7 +7,8 @@ import { MembershipCard } from "@/components/fan/MembershipCard";
 import { toPostView } from "@/components/fan/vault";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
-import { requireViewer } from "@/server/auth/request";
+import { formatLocalizedDate, t } from "@/lib/i18n";
+import { getLocaleCookie, requireViewer } from "@/server/auth/request";
 import {
   mySubscriptions,
   myTransactionHistory,
@@ -19,12 +20,15 @@ export const metadata: Metadata = { title: "My Access" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
 export default async function MyAccessPage({ searchParams }: { searchParams?: SP }) {
-  const viewer = await requireViewer("club.follow");
+  const [viewer, locale] = await Promise.all([
+    requireViewer("club.follow"),
+    getLocaleCookie(),
+  ]);
   if (viewer.role !== "member" && viewer.role !== "creator") notFound();
+
+  const day = (iso: string) =>
+    formatLocalizedDate(iso, locale, { day: "numeric", month: "short", year: "numeric" });
 
   const rawSp = searchParams ? await searchParams : {};
   const tabRaw = Array.isArray(rawSp.tab) ? rawSp.tab[0] : rawSp.tab;
@@ -44,11 +48,11 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
   const activeSubs = subs.filter((s) => s.state !== "ended");
 
   const tabs = [
-    { key: "all", label: "All Access", count: null },
-    { key: "subscriptions", label: "Active subscriptions", count: activeSubs.length },
-    { key: "posts", label: "Unlocked posts", count: vault.items.length },
-    { key: "messages", label: "Unlocked messages", count: unlockedMessages.length },
-    { key: "history", label: "Purchase history", count: history.length },
+    { key: "all", label: t(locale, "library.tab.all"), count: null },
+    { key: "subscriptions", label: t(locale, "library.tab.memberships"), count: activeSubs.length },
+    { key: "posts", label: t(locale, "library.tab.unlocked"), count: vault.items.length },
+    { key: "messages", label: t(locale, "library.tab.messages"), count: unlockedMessages.length },
+    { key: "history", label: t(locale, "library.tab.purchases"), count: history.length },
   ] as const;
 
   const showSubs = activeTab === "all" || activeTab === "subscriptions";
@@ -59,22 +63,22 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
   return (
     <div className="mx-auto max-w-[1160px] px-5 pb-28 pt-10 md:px-10 md:pt-14">
       <header className="border-b border-line pb-6">
-        <p className="eyebrow mb-2">My Access</p>
-        <h1 className="font-display text-[42px] leading-[0.98] tracking-[-0.03em] text-ivory md:text-[64px]">
-          Everything you&apos;ve <em className="text-metal">unlocked.</em>
+        <p className="eyebrow mb-2">{t(locale, "library.eyebrow")}</p>
+        <h1 className="font-display text-[36px] leading-[1.08] tracking-[-0.03em] text-ivory md:text-[56px]">
+          {t(locale, "library.title")}
         </h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-stone">
-          Manage your active subscriptions, view unlocked posts and messages, and review your complete purchase history.
+          {t(locale, "library.subtitle")}
         </p>
 
         {/* Simple Filter Tabs */}
-        <nav aria-label="My Access sections" className="mt-6 flex flex-wrap gap-2">
-          {tabs.map((t) => {
-            const active = activeTab === t.key;
-            const href = t.key === "all" ? "/library" : `/library?tab=${t.key}`;
+        <nav aria-label={t(locale, "library.eyebrow")} className="mt-6 flex flex-wrap gap-2">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key;
+            const href = tab.key === "all" ? "/library" : `/library?tab=${tab.key}`;
             return (
               <Link
-                key={t.key}
+                key={tab.key}
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -84,10 +88,10 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
                     : "border-line-strong text-stone hover:border-ivory/30 hover:text-ivory",
                 )}
               >
-                <span>{t.label}</span>
-                {t.count != null && (
+                <span>{tab.label}</span>
+                {tab.count != null && (
                   <span className="rounded-full bg-obsidian/80 px-2 py-0.5 text-[11px] text-ash">
-                    {t.count}
+                    {tab.count}
                   </span>
                 )}
               </Link>
@@ -102,24 +106,22 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
               <h2 id="subs-h" className="font-display text-[28px] text-ivory">
-                Active subscriptions
+                {t(locale, "library.tab.memberships")}
               </h2>
-              <p className="text-[13px] text-stone">
-                Recurring monthly memberships. Cancel anytime; access continues through the end of your billing period.
-              </p>
             </div>
             <Link
               href="/library/memberships"
-              className="text-[13px] text-gold-soft underline underline-offset-4"
+              className="inline-flex items-center gap-1 text-[13px] text-gold-soft underline underline-offset-4"
             >
-              All memberships →
+              <span>{t(locale, "library.allMemberships")}</span>
+              <span aria-hidden="true" className="inline-block rtl-flip">→</span>
             </Link>
           </div>
           {activeSubs.length === 0 ? (
             <div className="mt-4 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 text-[14px] text-stone">
-              You have no active subscriptions right now.{" "}
+              {t(locale, "library.emptyMemberships")}{" "}
               <Link href="/discover" className="text-gold-soft underline underline-offset-4">
-                Explore creators
+                {t(locale, "home.exploreCreators")}
               </Link>
             </div>
           ) : (
@@ -138,19 +140,17 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
               <h2 id="posts-h" className="font-display text-[28px] text-ivory">
-                Unlocked posts
+                {t(locale, "library.tab.unlocked")}
               </h2>
-              <p className="text-[13px] text-stone">
-                Posts unlocked through your active subscriptions and one-time pay-per-view purchases.
-              </p>
             </div>
-            <Link href="/library/vault" className="text-[13px] text-gold-soft underline underline-offset-4">
-              All unlocked posts →
+            <Link href="/library/vault" className="inline-flex items-center gap-1 text-[13px] text-gold-soft underline underline-offset-4">
+              <span>{t(locale, "library.allUnlocked")}</span>
+              <span aria-hidden="true" className="inline-block rtl-flip">→</span>
             </Link>
           </div>
           {vault.items.length === 0 ? (
             <div className="mt-4 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 text-[14px] text-stone">
-              Posts you unlock through subscriptions or individual purchases appear here.
+              {t(locale, "library.emptyUnlocked")}
             </div>
           ) : (
             <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -165,18 +165,12 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
                       {item.creator.displayName}
                     </Link>
                     <div className="flex items-center gap-3">
-                      <span className="text-ash">
-                        {item.via === "purchase"
-                          ? "One-time unlock"
-                          : item.via === "vip"
-                            ? "VIP subscription"
-                            : "Subscription"}
-                      </span>
                       <Link
                         href={`/c/${item.creator.handle}#post-${item.id}`}
-                        className="text-gold-soft underline underline-offset-4"
+                        className="inline-flex items-center gap-1 text-gold-soft underline underline-offset-4"
                       >
-                        Open post →
+                        <span>{t(locale, "library.openPost")}</span>
+                        <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                       </Link>
                     </div>
                   </div>
@@ -193,19 +187,17 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
               <h2 id="msgs-h" className="font-display text-[28px] text-ivory">
-                Unlocked messages
+                {t(locale, "library.tab.messages")}
               </h2>
-              <p className="text-[13px] text-stone">
-                Exclusive messages you unlocked in private creator conversations.
-              </p>
             </div>
-            <Link href="/messages" className="text-[13px] text-gold-soft underline underline-offset-4">
-              Open Messages →
+            <Link href="/messages" className="inline-flex items-center gap-1 text-[13px] text-gold-soft underline underline-offset-4">
+              <span>{t(locale, "library.openMessages")}</span>
+              <span aria-hidden="true" className="inline-block rtl-flip">→</span>
             </Link>
           </div>
           {unlockedMessages.length === 0 ? (
             <div className="mt-4 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 text-[14px] text-stone">
-              Exclusive paid messages you unlock in conversations will appear here for quick access.
+              {t(locale, "library.emptyMessages")}
             </div>
           ) : (
             <ul className="mt-4 space-y-4">
@@ -216,22 +208,23 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     {um.creator ? (
-                      <CreatorChip c={um.creator} sub={`Unlocked ${day(um.unlockedAt)}`} />
+                      <CreatorChip c={um.creator} sub={day(um.unlockedAt)} />
                     ) : (
-                      <span className="text-[14px] text-stone">Creator unavailable</span>
+                      <span className="text-[14px] text-stone">—</span>
                     )}
                     <div className="flex items-center gap-2">
-                      <Badge tone="member">One-time message unlock · {um.priceLabel}</Badge>
+                      <Badge tone="member"><span className="ltr-isolate">{um.priceLabel}</span></Badge>
                       <Link
                         href={`/messages/${um.conversationId}`}
-                        className="inline-flex h-9 items-center rounded-full border border-gold/45 px-4 text-[12px] text-gold-soft hover:bg-gold/[0.1]"
+                        className="inline-flex h-9 items-center gap-1 rounded-full border border-gold/45 px-4 text-[12px] text-gold-soft hover:bg-gold/[0.1]"
                       >
-                        Open conversation →
+                        <span>{t(locale, "library.openConversation")}</span>
+                        <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                       </Link>
                     </div>
                   </div>
                   {um.previewText && (
-                    <p className="mt-3 text-[12px] italic text-stone">Preview: {um.previewText}</p>
+                    <p className="mt-3 text-[12px] italic text-stone">{um.previewText}</p>
                   )}
                   {um.body && (
                     <p className="mt-2 rounded-[var(--radius-md)] border border-line bg-obsidian/70 p-3.5 text-[14px] leading-relaxed text-ivory">
@@ -251,22 +244,13 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
               <h2 id="history-h" className="font-display text-[28px] text-ivory">
-                Purchase history
+                {t(locale, "library.tab.purchases")}
               </h2>
-              <p className="text-[13px] text-stone">
-                Receipts and records distinguishing recurring subscriptions from one-time post and message unlocks.
-              </p>
             </div>
-            <Link
-              href="/library/purchases"
-              className="text-[13px] text-gold-soft underline underline-offset-4"
-            >
-              Entitlement status →
-            </Link>
           </div>
           {history.length === 0 ? (
             <div className="mt-4 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 text-[14px] text-stone">
-              No purchases recorded yet.
+              {t(locale, "library.emptyPurchases")}
             </div>
           ) : (
             <div className="mt-4 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-ink-2">
@@ -304,7 +288,6 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
                       </div>
                       <p className="mt-1.5 font-medium text-ivory">{tx.title}</p>
                       <p className="mt-0.5 text-[12px] text-stone">
-                        Creator:{" "}
                         {tx.creatorHandle ? (
                           <Link
                             href={`/c/${tx.creatorHandle}`}
@@ -319,20 +302,21 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="font-display text-[20px] text-ivory">
-                          {tx.amountLabel ?? "Included"}
+                          <span className="ltr-isolate">{tx.amountLabel ?? "—"}</span>
                         </p>
                         <p className="text-[11px] text-ash">
-                          {tx.billingType === "recurring" ? "Recurring monthly" : "One-time purchase"}
+                          {t(locale, tx.billingType === "recurring" ? "library.recurringMonthly" : "library.oneTimePurchase")}
                         </p>
                       </div>
                       {tx.href && tx.status === "succeeded" && (
                         <Link
                           href={tx.href}
-                          className="inline-flex h-9 items-center rounded-full border border-line-strong px-3.5 text-[12px] text-ivory hover:border-gold/50"
+                          className="inline-flex h-9 items-center gap-1 rounded-full border border-line-strong px-3.5 text-[12px] text-ivory hover:border-gold/50"
                         >
-                          View →
+                          <span>{t(locale, "library.view")}</span>
+                          <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                         </Link>
                       )}
                     </div>

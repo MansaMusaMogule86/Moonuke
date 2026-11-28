@@ -1,0 +1,275 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { _resetEnvCache } from "@/server/env";
+import { registerPublicFan, resendVerificationEmail } from "@/server/services/accounts";
+import { confirmEmail, emailVerificationToken } from "@/server/services/emailVerification";
+import {
+  approveCreatorApplicationAndInvite,
+  decideCreatorApplication,
+  listCreatorApplications,
+  parseApplicationSocial,
+  submitCreatorApplication,
+} from "@/server/services/creatorApplications";
+import { disableMfa, mfaStatus } from "@/server/services/mfa";
+import { buildWhiteGloveConciergeDraft } from "@/server/ai/concierge";
+import { isSafeAuthorizedDeepLink, resolvePostLoginDestination } from "@/server/services/workspace";
+import type { SeedResult } from "@/server/seed";
+import { closePool, meta, resetDb, system, viewer } from "./helpers";
+
+let s: SeedResult;
+beforeEach(async () => {
+  s = await resetDb();
+});
+afterEach(() => vi.unstubAllEnvs());
+afterAll(closePool);
+
+describe("public fan registration & email verification", () => {
+  it("creates an active fan account immediately with auto-generated private alias and verification email", async () => {
+    const r = await registerPublicFan(
+      { email: "new.fan@example.test", password: "very-secure-password-123" },
+      meta,
+    );
+    expect(r.viewer.role).toBe("member");
+    expect(r.viewer.status).toBe("active");
+    expect(r.viewer.fanAlias).toMatch(/^Member [0-9A-F]{6}$/);
+
+    const dbUser = await system((q) =>
+      q.one<{ role: string; status: string; email_verified_at: Date | null }>(
+        `select role, status, email_verified_at from app.users where id = $1`,
+        [r.userId],
+      ),
+    );
+    expect(dbUser?.role).toBe("member");
+    expect(dbUser?.status).toBe("active");
+    expect(dbUser?.email_verified_at).toBeNull();
+
+    // Verification email was queued in outbox
+    const outbox = await system((q) =>
+      q.one<{ n: number }>(`select count(*)::int as n from app.email_outbox where user_id = $1`, [r.userId]),
+    );
+    expect(outbox?.n).toBe(1);
+
+    // Confirming email marks verified; resending afterward is a no-op
+    const ok = await confirmEmail(emailVerificationToken(r.userId), meta);
+    expect(ok).toBe(true);
+    const resentAfter = await resendVerificationEmail({ ...r.viewer, emailVerified: true }, meta);
+    expect(resentAfter).toBe(false);
+  });
+
+  it("rejects Diva-prefixed fan aliases and duplicate emails", async () => {
+    await expect(
+      registerPublicFan({ email: "fan2@example.test", password: "very-secure-password-123", alias: "Diva Fake" }, meta),
+    ).rejects.toMatchObject({ code: "validation", field: "alias" });
+
+    await registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", alias: "UniqueFan" }, meta);
+    await expect(
+      registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", alias: "OtherFan" }, meta),
+    ).rejects.toMatchObject({ code: "conflict", field: "email" });
+  });
+
+  it("preserves safe creator return URL and records referral attribution when flag is on", async () => {
+    vi.stubEnv("FEATURE_CREATOR_REFERRALS", "on");
+    _resetEnvCache();
+
+    const r = await registerPublicFan(
+      { email: "bio.fan@example.test", password: "very-secure-password-123", creatorHandle: "isadora" },
+      meta,
+    );
+    expect(r.creatorHandle).toBe("isadora");
+    const dest = await resolvePostLoginDestination(r.viewer, `/c/${r.creatorHandle}`);
+    expect(dest).toBe("/c/isadora");
+
+    const ref = await system((q) =>
+      q.one<{ creator_id: string }>(`select creator_id from app.creator_referrals where user_id = $1`, [r.userId]),
+    );
+    expect(ref?.creator_id).toBe(s.creatorIds.isadora);
+  });
+
+  it("blocks open redirects and unauthorized deep links for fans", async () => {
+    const fan = await viewer(s.memberId);
+    expect(isSafeAuthorizedDeepLink(fan, "https://evil.com")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(fan, "//evil.com/phish")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(fan, "/\\evil.com")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(fan, "/studio")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(fan, "/owner")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(fan, "/c/isadora")).toBe(true);
+  });
+});
+
+describe("public creator applications & social profile validation", () => {
+  it("normalizes handles and URLs across all 7 platforms and rejects malicious/mismatched links", () => {
+    expect(parseApplicationSocial("instagram", "@Isadora.Lune")).toMatchObject({
+      platform: "instagram",
+      handle: "Isadora.Lune",
+      url: "https://www.instagram.com/Isadora.Lune",
+      verified: false,
+    });
+    expect(parseApplicationSocial("snapchat", "https://www.snapchat.com/add/isadora_snap")).toMatchObject({
+      platform: "snapchat",
+      handle: "isadora_snap",
+      url: "https://www.snapchat.com/add/isadora_snap",
+      verified: false,
+    });
+    expect(parseApplicationSocial("facebook", "https://facebook.com/isadorapage")).toMatchObject({
+      platform: "facebook",
+      handle: "isadorapage",
+      url: "https://www.facebook.com/isadorapage",
+      verified: false,
+    });
+    expect(parseApplicationSocial("website", "https://isadoralune.com/links")).toMatchObject({
+      platform: "website",
+      url: "https://isadoralune.com/links",
+      verified: false,
+    });
+
+    expect(() => parseApplicationSocial("instagram", "javascript:alert(1)")).toThrow();
+    expect(() => parseApplicationSocial("instagram", "https://evil.com/isadora")).toThrow();
+    expect(() => parseApplicationSocial("website", "http://localhost:3000")).toThrow();
+    expect(() => parseApplicationSocial("website", "https://127.0.0.1/admin")).toThrow();
+  });
+
+  it("creates a pending application without creating a user or granting creator privileges", async () => {
+    const res = await submitCreatorApplication(
+      {
+        fullName: "Miriam Soleil",
+        email: "miriam@example.test",
+        desiredCreatorName: "Miriam Soleil",
+        desiredHandle: "miriam-soleil",
+        socials: { instagram: "@miriam.soleil", tiktok: "https://www.tiktok.com/@miriam" },
+      },
+      meta,
+    );
+    expect(res.publicName).toBe("Diva Miriam Soleil");
+    expect(res.desiredHandle).toBe("miriam-soleil");
+
+    // Must NOT create a user or creator row automatically
+    const user = await system((q) => q.one(`select id from app.users where email = 'miriam@example.test'`));
+    expect(user).toBeUndefined();
+
+    // Duplicate pending application for same email is blocked cleanly
+    await expect(
+      submitCreatorApplication(
+        {
+          fullName: "Miriam Soleil",
+          email: "miriam@example.test",
+          desiredCreatorName: "Miriam Two",
+          desiredHandle: "miriam-two",
+          socials: { instagram: "@miriam2" },
+        },
+        meta,
+      ),
+    ).rejects.toMatchObject({ code: "conflict", field: "email" });
+  });
+
+  it("blocks reserved handles, taken creator handles, and zero-social submissions", async () => {
+    await expect(
+      submitCreatorApplication(
+        { fullName: "Test", email: "r1@example.test", desiredCreatorName: "Celeste", desiredHandle: "admin", socials: { instagram: "@ok" } },
+        meta,
+      ),
+    ).rejects.toMatchObject({ code: "validation", field: "desiredHandle" });
+
+    await expect(
+      submitCreatorApplication(
+        { fullName: "Test", email: "r2@example.test", desiredCreatorName: "Isadora", desiredHandle: "isadora", socials: { instagram: "@ok" } },
+        meta,
+      ),
+    ).rejects.toMatchObject({ code: "conflict", field: "desiredHandle" });
+
+    await expect(
+      submitCreatorApplication(
+        { fullName: "Test", email: "r3@example.test", desiredCreatorName: "No Socials", desiredHandle: "no-socials", socials: {} },
+        meta,
+      ),
+    ).rejects.toMatchObject({ code: "validation" });
+  });
+
+  it("enforces owner-only review authorization on creator applications", async () => {
+    const created = await submitCreatorApplication(
+      {
+        fullName: "Elena Rose",
+        email: "elena@example.test",
+        desiredCreatorName: "Elena Rose",
+        desiredHandle: "elena-rose",
+        socials: { x: "@elenarose" },
+      },
+      meta,
+    );
+
+    const fan = await viewer(s.memberId);
+    const creator = await viewer(s.creatorIds.isadora);
+    const owner = await viewer(s.ownerId);
+
+    await expect(listCreatorApplications(fan)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listCreatorApplications(creator)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(decideCreatorApplication(fan, { id: created.id, decision: "approved" })).rejects.toMatchObject({ code: "forbidden" });
+
+    const apps = await listCreatorApplications(owner);
+    expect(apps.some((a) => a.id === created.id && a.status === "pending")).toBe(true);
+
+    await decideCreatorApplication(owner, { id: created.id, decision: "rejected", note: "Not a fit yet" });
+    await expect(decideCreatorApplication(owner, { id: created.id, decision: "approved" })).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("approving a creator application allowlists the email and issues a private onboarding invitation without granting creator access yet", async () => {
+    const created = await submitCreatorApplication(
+      {
+        fullName: "Mira Soleil",
+        email: "mira.approved@example.test",
+        desiredCreatorName: "Mira Soleil",
+        desiredHandle: "mira-soleil",
+        socials: { instagram: "@mirasoleil", tiktok: "@mirasoleil" },
+      },
+      meta,
+    );
+
+    const owner = await viewer(s.ownerId);
+    const inv = await approveCreatorApplicationAndInvite(owner, { id: created.id, note: "Strong portfolio" }, meta);
+    expect(inv.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(inv.caseId).toBeTruthy();
+
+    // Email is now allowlisted, but NO creator user exists until the private invite is redeemed
+    const allow = await system((q) =>
+      q.one<{ email: string }>(`select email::text as email from app.creator_allowlist where email = 'mira.approved@example.test'`),
+    );
+    expect(allow?.email).toBe("mira.approved@example.test");
+    const user = await system((q) => q.one(`select id from app.users where email = 'mira.approved@example.test'`));
+    expect(user).toBeUndefined();
+  });
+});
+
+describe("mandatory creator MFA & zero-cost white-glove AI concierge", () => {
+  it("gates Creator Studio until TOTP MFA is enrolled and prevents creators from disabling MFA", async () => {
+    const creator = await viewer(s.creatorIds.isadora);
+    const creatorNoMfa = { ...creator, aal: 1 as const, mfa: "none" as const };
+
+    expect(await resolvePostLoginDestination(creatorNoMfa)).toBe("/account/security?setup=required");
+    expect(isSafeAuthorizedDeepLink(creatorNoMfa, "/studio")).toBe(false);
+    expect(isSafeAuthorizedDeepLink(creator, "/studio")).toBe(true);
+
+    expect((await mfaStatus(creator)).mandatory).toBe(true);
+    expect((await mfaStatus(await viewer(s.memberId))).mandatory).toBe(false);
+    await expect(disableMfa(creator, "000000")).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("generates zero-cost local white-glove AI concierge drafts and readiness checklist", async () => {
+    const pkg = await buildWhiteGloveConciergeDraft({
+      creatorName: "Mira",
+      discipline: "Fashion & Editorial",
+      city: "Paris",
+      tone: "refined",
+      socialCount: 2,
+      mfaEnrolled: false,
+      emailVerified: true,
+      hasProfile: true,
+      verificationSubmitted: false,
+      tiersConfigured: 0,
+    });
+    expect(pkg.provider).toBe("template");
+    expect(pkg.publicIdentity).toBe("Diva Mira");
+    expect(pkg.taglines).toHaveLength(3);
+    expect(pkg.suggestedTiers).toHaveLength(2);
+    expect(pkg.welcomeMessage).toContain("Diva Mira");
+    expect(pkg.readyToRequestReview).toBe(false);
+    expect(pkg.readiness.find((r) => r.key === "mfa")?.done).toBe(false);
+  });
+});

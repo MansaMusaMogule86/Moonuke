@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
+import { getWorkspaceCopy, t, type Locale } from "@/lib/i18n";
 import { switchLocaleAction, switchWorkspaceAction } from "@/server/actions/workspace";
 import { signOutAction } from "@/server/actions/auth";
 import type { WorkspaceMode } from "@/server/auth/permissions";
@@ -179,19 +179,20 @@ export function ClubHeaderControls({
         </form>
       )}
 
-      {/* Language Switcher (EN / FR / AR) */}
-      <form action={switchLocaleAction} className="hidden items-center sm:flex">
+      {/* Language Switcher (EN / FR / العربية) */}
+      <form action={switchLocaleAction} className="flex items-center">
         <input type="hidden" name="returnTo" value={path} />
         <div
           role="group"
-          aria-label="Language"
+          aria-label={t(locale, "common.language")}
+          data-testid="locale-switcher"
           className="inline-flex items-center rounded-full border border-line bg-obsidian/65 p-0.5 text-[11px]"
         >
           {(
             [
               { code: "en", label: "EN" },
               { code: "fr", label: "FR" },
-              { code: "ar", label: "ع" },
+              { code: "ar", label: "العربية" },
             ] as const
           ).map((lang) => (
             <button
@@ -219,7 +220,7 @@ export function ClubHeaderControls({
         className="relative grid h-9 w-9 place-items-center rounded-full border border-line-strong text-stone hover:text-ivory"
         aria-label={
           unreadNotifications
-            ? `${copy.notifications}, ${unreadNotifications} unread`
+            ? `${copy.notifications}, ${unreadNotifications} ${t(locale, "nav.unread")}`
             : copy.notifications
         }
       >
@@ -237,7 +238,7 @@ export function ClubHeaderControls({
         {unreadNotifications > 0 && (
           <span
             aria-hidden
-            className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-medium text-ink"
+            className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-medium text-ink"
           >
             {unreadNotifications > 9 ? "9+" : unreadNotifications}
           </span>
@@ -247,7 +248,7 @@ export function ClubHeaderControls({
       {/* Workspace-Scoped Identity Display */}
       <span
         data-testid="header-identity"
-        className="hidden text-right text-[13px] leading-tight sm:block"
+        className="hidden text-end text-[13px] leading-tight sm:block"
       >
         <span className="block font-medium text-ivory">{displayName}</span>
         <span className="block text-[10px] uppercase tracking-[0.18em] text-ash">
@@ -313,17 +314,22 @@ export function ClubNav({
       <aside
         aria-label={
           activeWorkspace === "studio"
-            ? "Primary Creator Studio navigation"
-            : "Primary Fan View navigation"
+            ? copy.studioWorkspaceBadge
+            : copy.fanWorkspaceBadge
         }
-        className="hidden w-64 shrink-0 border-r border-line bg-obsidian/45 md:block"
+        className="hidden w-[272px] shrink-0 border-e border-line bg-[linear-gradient(180deg,rgb(18_13_22/0.86)_0%,rgb(8_7_10/0.94)_100%)] backdrop-blur-md md:block"
       >
-        <div className="sticky top-[68px] flex h-[calc(100svh-68px)] flex-col justify-between overflow-y-auto px-4 py-6">
+        <div className="sticky top-[71px] flex h-[calc(100svh-71px)] flex-col justify-between overflow-y-auto px-4 py-6">
           <div className="space-y-6">
             {/* Active Workspace Header inside Sidebar */}
-            <div className="rounded-[var(--radius-md)] border border-line bg-ink-2/65 px-3.5 py-3">
+            <div
+              className={cn(
+                "rounded-[var(--radius-lg)] px-4 py-3.5",
+                activeWorkspace === "studio" ? "lux-panel-pink" : "lux-panel-gold",
+              )}
+            >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-gold">
+                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold-soft">
                   {activeWorkspace === "studio"
                     ? copy.studioWorkspaceBadge
                     : copy.fanWorkspaceBadge}
@@ -333,13 +339,13 @@ export function ClubNav({
                   className={cn(
                     "h-2 w-2 rounded-full",
                     activeWorkspace === "studio"
-                      ? "bg-pink shadow-[0_0_8px_var(--mk-pink)]"
-                      : "bg-gold",
+                      ? "bg-pink shadow-[0_0_10px_var(--mk-pink)]"
+                      : "bg-gold shadow-[0_0_10px_var(--mk-gold)]",
                   )}
                 />
               </div>
               <p
-                className="mt-1 truncate font-display text-[19px] text-ivory"
+                className="mt-1.5 truncate font-display text-[21px] leading-snug text-ivory"
                 title={
                   activeWorkspace === "studio" ? creatorDisplayName : fanDisplayName
                 }
@@ -349,12 +355,12 @@ export function ClubNav({
             </div>
 
             <div>
-              <p className="px-3 text-[10px] uppercase tracking-[0.24em] text-ash">
+              <p className="px-3.5 text-[11px] font-medium uppercase tracking-[0.2em] text-ash">
                 {activeWorkspace === "studio"
                   ? copy.studioWorkspaceBadge
                   : copy.fanWorkspaceBadge}
               </p>
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-2.5 space-y-1.5">
                 {activePrimaryItems.map((it) => {
                   const active = isActive(it);
                   return (
@@ -363,20 +369,23 @@ export function ClubNav({
                         href={it.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex items-center justify-between rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14px] transition-colors",
+                          "group relative flex items-center justify-between rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14.5px] transition-all duration-[200ms]",
                           active
-                            ? "border border-gold/35 bg-gold/[0.1] font-medium text-gold-soft"
-                            : "border border-transparent text-stone hover:bg-surface/60 hover:text-ivory",
+                            ? "border border-gold/40 bg-[linear-gradient(135deg,rgb(216_173_88/0.16)_0%,rgb(27_17_28/0.65)_100%)] font-medium text-gold-soft shadow-[inset_0_1px_0_rgb(242_209_132/0.22)]"
+                            : "border border-transparent text-stone hover:border-pink/30 hover:bg-plum/55 hover:text-ivory",
                         )}
                       >
                         <span className="flex items-center gap-3">
                           <svg
                             aria-hidden
                             viewBox="0 0 20 20"
-                            className="h-[18px] w-[18px] shrink-0"
+                            className={cn(
+                              "h-[18px] w-[18px] shrink-0 transition-colors",
+                              active ? "text-gold-soft" : "text-stone group-hover:text-pink-soft",
+                            )}
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="1.4"
+                            strokeWidth="1.45"
                             strokeLinejoin="round"
                           >
                             {icons[it.icon]}
@@ -386,7 +395,7 @@ export function ClubNav({
                         {!!it.badge && it.badge > 0 && (
                           <span
                             aria-label={`${it.badge} unread`}
-                            className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-ink"
+                            className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-ink shadow-[0_0_10px_rgb(216_173_88/0.45)]"
                           >
                             {it.badge > 99 ? "99+" : it.badge}
                           </span>
@@ -400,10 +409,10 @@ export function ClubNav({
 
             {activeSecondaryItems.length > 0 && (
               <div className="border-t border-line pt-5">
-                <p className="px-3 text-[10px] uppercase tracking-[0.24em] text-ash">
-                  {activeWorkspace === "studio" ? "Compliance & Account" : "More"}
+                <p className="px-3.5 text-[11px] font-medium uppercase tracking-[0.2em] text-ash">
+                  {t(locale, activeWorkspace === "studio" ? "nav.complianceAndAccount" : "nav.more")}
                 </p>
-                <ul className="mt-2 space-y-1">
+                <ul className="mt-2.5 space-y-1">
                   {activeSecondaryItems.map((it) => {
                     const active = isActive(it);
                     return (
@@ -412,19 +421,22 @@ export function ClubNav({
                           href={it.href}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2 text-[13px] transition-colors",
+                            "group flex items-center gap-3 rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14px] transition-all duration-[200ms]",
                             active
-                              ? "border border-gold/35 bg-gold/[0.1] text-gold-soft"
-                              : "border border-transparent text-stone hover:bg-surface/60 hover:text-ivory",
+                              ? "border border-gold/40 bg-gold/[0.12] font-medium text-gold-soft"
+                              : "border border-transparent text-stone hover:border-pink/25 hover:bg-plum/50 hover:text-ivory",
                           )}
                         >
                           <svg
                             aria-hidden
                             viewBox="0 0 20 20"
-                            className="h-4 w-4 shrink-0"
+                            className={cn(
+                              "h-4 w-4 shrink-0 transition-colors",
+                              active ? "text-gold-soft" : "text-stone group-hover:text-pink-soft",
+                            )}
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="1.4"
+                            strokeWidth="1.45"
                             strokeLinejoin="round"
                           >
                             {icons[it.icon]}
@@ -456,7 +468,7 @@ export function ClubNav({
                         ? copy.switchToFanView
                         : copy.switchToCreatorStudio}
                     </span>
-                    <span aria-hidden="true" className="text-gold">→</span>
+                    <span aria-hidden="true" className="inline-block text-gold rtl-flip">→</span>
                   </button>
                 </form>
               </div>
@@ -524,13 +536,15 @@ export function ClubNav({
                   {!!it.badge && it.badge > 0 && (
                     <span
                       aria-label={`${it.badge} unread`}
-                      className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-semibold text-ink"
+                      className="absolute -end-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-semibold text-ink"
                     >
                       {it.badge > 9 ? "9+" : it.badge}
                     </span>
                   )}
                 </span>
-                <span className="truncate">{it.label}</span>
+                <span className="block w-full truncate px-0.5 text-center text-[10.5px]">
+                  {locale === "ar" && it.href === "/library" ? "اشتراكاتي" : it.label}
+                </span>
               </Link>
             </li>
           );

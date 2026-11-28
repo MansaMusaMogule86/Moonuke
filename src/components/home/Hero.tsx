@@ -110,12 +110,12 @@ export function Hero() {
 
           <div className="mk-rise-4 mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:items-center sm:gap-3 md:mt-6 lg:mt-8">
             <Button
-              href="/#creators"
+              href="/signup?mode=creator"
               size="lg"
               arrow
               className="h-[46px] w-full px-6 text-[14.5px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_14px_40px_-8px_rgb(216_173_82/0.72)] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              Join as a Creator
+              Become a Diva
             </Button>
             <Button
               href="/discover"

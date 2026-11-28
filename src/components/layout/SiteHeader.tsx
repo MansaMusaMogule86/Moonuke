@@ -21,8 +21,8 @@ export const NAV = [
   { href: "/#features", label: "Features" },
 ] as const;
 
-/** Joining is invitation-only: this explains how, it never creates an account. */
-export const JOIN_HREF = "/#how-it-works";
+/** Primary registration entry: Fan signup or Creator application. */
+export const JOIN_HREF = "/signup";
 
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   const [solid, setSolid] = useState(!overlay);

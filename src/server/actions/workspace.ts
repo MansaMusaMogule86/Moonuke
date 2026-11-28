@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/forms";
 import { normalizeLocale } from "@/lib/i18n";
 import {
+  getViewer,
   requireViewer,
   setLocaleCookie,
   setWorkspaceCookie,
 } from "@/server/auth/request";
+import { system } from "@/server/db";
 import { isAppError } from "@/server/errors";
 import {
   switchWorkspace,
@@ -45,12 +47,23 @@ export async function switchWorkspaceAction(fd: FormData) {
 export async function switchLocaleAction(fd: FormData) {
   const locale = normalizeLocale(str(fd, "locale"));
   await setLocaleCookie(locale);
+  // Persist to app.users.preferred_locale for signed-in users so language survives across logins/devices
+  try {
+    const viewer = await getViewer();
+    if (viewer) {
+      await system((q) =>
+        q.query(`update app.users set preferred_locale = $2, updated_at = now() where id = $1`, [viewer.id, locale]),
+      );
+    }
+  } catch {
+    // Cookie persistence still succeeds even if viewer lookup is unavailable
+  }
+  revalidatePath("/", "layout");
   const returnTo = str(fd, "returnTo");
-  if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
+  if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\")) {
     revalidatePath(returnTo);
     redirect(returnTo);
   }
-  revalidatePath("/", "layout");
 }
 
 export async function updateFanAliasAction(

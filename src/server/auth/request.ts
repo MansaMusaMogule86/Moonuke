@@ -93,14 +93,20 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
  * - missing permission → 404 (does not reveal that the route exists)
  * `allowMfaSetup` is used only by the account-security area itself.
  */
-export async function requireViewer(permission?: Permission, opts: { allowMfaSetup?: boolean } = {}): Promise<Viewer> {
+export async function requireViewer(
+  permission?: Permission,
+  opts: { allowMfaSetup?: boolean; requireCreatorMfa?: boolean } = {},
+): Promise<Viewer> {
   const v = await getViewer();
   if (!v) redirect("/signin");
   if (v.mfa === "pending") redirect("/signin/verify");
   if (v.status !== "active") redirect("/pending");
-  // Two-step sign-in is mandatory for the owner before any owner tools open.
-  // It is optional for creators, who can enable it in Account security.
+  // Two-step sign-in is mandatory for owners everywhere and for approved creators
+  // before accessing protected Creator Studio routes. Fan MFA remains optional.
   if (v.role === "owner" && v.mfa === "none" && !opts.allowMfaSetup) redirect("/account/security?setup=required");
+  if (v.role === "creator" && opts.requireCreatorMfa && v.aal !== 2 && !opts.allowMfaSetup) {
+    redirect("/account/security?setup=required");
+  }
   if (permission && !can(v, permission)) notFound();
   return v;
 }

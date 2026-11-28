@@ -21,9 +21,10 @@ export function Wordmark({ className, withSymbol = false, tone = "metal", decora
       {withSymbol && <Symbol size={28} className="h-[1.9em] w-[1.9em]" />}
       {tone === "duotone" ? (
         <span
+          dir="ltr"
           aria-label={decorative ? undefined : brand.name}
           role={decorative ? undefined : "img"}
-          className="font-display inline-flex items-baseline whitespace-nowrap text-[1.35em] italic tracking-[0.02em]"
+          className="ltr-isolate font-display inline-flex items-baseline whitespace-nowrap text-[1.35em] italic tracking-[0.02em]"
           style={{ fontWeight: 500 }}
         >
           <span aria-hidden className="text-metal">Diva</span>
@@ -31,10 +32,11 @@ export function Wordmark({ className, withSymbol = false, tone = "metal", decora
         </span>
       ) : (
         <span
+          dir="ltr"
           aria-label={decorative ? undefined : brand.name}
           role={decorative ? undefined : "img"}
           className={cn(
-            "font-display inline-flex items-center whitespace-nowrap tracking-[0.3em] uppercase",
+            "ltr-isolate font-display inline-flex items-center whitespace-nowrap tracking-[0.3em] uppercase",
             tone === "metal" ? "text-metal" : "text-ivory",
           )}
           style={{ fontWeight: 500 }}

@@ -47,39 +47,42 @@ export default async function AccountLayout({ children }: { children: React.Reac
       workspace={workspace}
       locale={locale}
     >
-      <div className="mx-auto max-w-[1100px] px-5 pt-8 md:px-10">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-line bg-obsidian/55 p-5">
+      <div className="mx-auto max-w-[1160px] px-5 pt-8 md:px-10">
+        <div className="lux-panel-gold mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-xl)] p-5 md:p-6">
           <div className="flex items-center gap-4">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/40 bg-gold/[0.12] font-display text-[22px] text-gold-soft">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-gold/50 bg-[linear-gradient(135deg,rgb(216_173_88/0.22)_0%,rgb(242_41_136/0.14)_100%)] font-display text-[22px] text-gold-soft shadow-[0_0_24px_-8px_rgb(216_173_88/0.5)]">
               {initials}
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
-                {viewer.role === "owner"
-                  ? "Owner Account"
-                  : workspace === "studio"
-                    ? "Creator Studio · Account"
-                    : "Fan View · Account"}
+              <p className="inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.18em] text-gold-soft">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-pink shadow-[0_0_8px_var(--mk-pink)]" />
+                <span>
+                  {viewer.role === "owner"
+                    ? "Owner Account"
+                    : workspace === "studio"
+                      ? "Creator Studio · Account"
+                      : "Fan View · Account"}
+                </span>
               </p>
-              <h2 className="mt-0.5 font-display text-[28px] leading-tight text-ivory">
+              <h2 className="mt-1 font-display text-[28px] leading-tight text-ivory">
                 {activeIdentity.displayName}
               </h2>
               {viewer.role === "creator" ? (
-                <p className="text-[12px] text-stone">
+                <p className="mt-0.5 text-[14px] text-stone">
                   Creator Studio identity:{" "}
-                  <span className="text-ivory">{studioIdentity.displayName}</span> · Fan View alias:{" "}
-                  <span className="text-gold-soft">{fanIdentity.displayName}</span>
+                  <span className="font-medium text-ivory">{studioIdentity.displayName}</span> · Fan View alias:{" "}
+                  <span className="font-medium text-gold-soft">{fanIdentity.displayName}</span>
                 </p>
               ) : (
-                <p className="text-[12px] text-stone">
+                <p className="mt-0.5 text-[14px] text-stone">
                   Private identity protected · Shown as{" "}
-                  <span className="text-ivory">{activeIdentity.displayName}</span>
+                  <span className="font-medium text-ivory">{activeIdentity.displayName}</span>
                 </p>
               )}
             </div>
           </div>
           <form action={signOutAction}>
-            <Submit variant="outline" className="h-10 px-5 text-[13px]">
+            <Submit variant="outline" className="h-10 px-5 text-[13.5px]">
               Sign out
             </Submit>
           </form>

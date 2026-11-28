@@ -54,20 +54,25 @@ export default async function CreatorRecruitmentLandingPage({
         </div>
 
         <p className="mt-4 text-[13px] leading-relaxed text-ash">
-          There is no open application form: the house sends your personal invitation link after{" "}
-          {referrer.displayName} confirms this referral. This referral has been remembered on this device, so it will be
-          attached automatically when you apply — you can also enter the code by hand on the application form.
+          This referral has been remembered on this device and will attach automatically to your creator application.
+          Creator access remains curated and requires approval before Studio opens.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
-            href="/signin"
+            href={`/signup?mode=creator&recruit=${encodeURIComponent(referrer.recruitmentCode)}`}
             className="inline-flex h-11 items-center justify-center rounded-full bg-gold px-6 text-[13px] font-medium text-ink transition hover:bg-gold-soft"
+          >
+            Apply as a Diva
+          </Link>
+          <Link
+            href="/signin"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong px-5 text-[13px] text-ivory hover:border-gold/50"
           >
             I already have an account — sign in
           </Link>
           <Link
-            href={`/c/${referrer.handle}`}
-            className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong px-5 text-[13px] text-ivory hover:border-gold/50"
+            href={`/join/${referrer.handle}`}
+            className="inline-flex h-11 items-center justify-center rounded-full border border-line px-5 text-[13px] text-stone hover:border-gold/40 hover:text-ivory"
           >
             View {referrer.displayName}&apos;s Profile
           </Link>

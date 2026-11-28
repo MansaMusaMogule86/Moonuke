@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/Badge";
 import { requireViewer } from "@/server/auth/request";
 import { emailEnabled } from "@/server/email/outbox";
 import { pipeline, STAGES, type PipelineRow } from "@/server/services/onboarding";
+import { listCreatorApplications } from "@/server/services/creatorApplications";
+import { CreatorApplicationsPanel } from "./CreatorApplicationsPanel";
 import { OpenCaseForm } from "./OnboardingForms";
 
 export const metadata: Metadata = { title: "Onboarding" };
@@ -23,7 +25,7 @@ const href = (r: PipelineRow) => (r.case_id ? `/admin/onboarding/case/${r.case_i
 
 export default async function OnboardingPage() {
   const owner = await requireViewer("creators.verify");
-  const rows = await pipeline(owner);
+  const [rows, applications] = await Promise.all([pipeline(owner), listCreatorApplications(owner)]);
   const active = rows.filter((r) => r.case_status !== "completed");
 
   return (
@@ -77,6 +79,7 @@ export default async function OnboardingPage() {
           );
         })}
       </div>
+      <CreatorApplicationsPanel applications={applications} emailEnabled={emailEnabled()} />
     </div>
   );
 }

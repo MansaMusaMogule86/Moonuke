@@ -9,7 +9,11 @@
   --color-ink-2: var(--mk-ink-2);
   --color-ink-3: var(--mk-ink-3);
   --color-ink-4: var(--mk-ink-4);
+  --color-obsidian: var(--mk-ink-2);
+  --color-plum: var(--mk-ink-3);
+  --color-surface: var(--mk-ink-3);
   --color-burgundy: var(--mk-burgundy);
+  --color-magenta: var(--mk-magenta);
   --color-gold: var(--mk-gold);
   --color-gold-soft: var(--mk-gold-soft);
   --color-gold-muted: var(--mk-gold-muted);
@@ -58,6 +62,29 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+  }
+  /* Native Arabic RTL typography: Arabic-capable font fallback & zero letter-spacing
+     so cursive Arabic glyphs never disconnect on uppercase/tracking utilities. */
+  html[dir="rtl"] body {
+    font-family: "IBM Plex Sans Arabic", "Tajawal", "Cairo", "Segoe UI", "Tahoma", var(--mk-font-sans), sans-serif;
+    line-height: 1.75;
+    text-align: start;
+  }
+  html[dir="rtl"] .font-display {
+    font-family: "Cairo", "Tajawal", "IBM Plex Sans Arabic", "Segoe UI", var(--mk-font-display), serif;
+    letter-spacing: 0 !important;
+  }
+  html[dir="rtl"] .eyebrow,
+  html[dir="rtl"] [class*="tracking-"] {
+    letter-spacing: 0 !important;
+  }
+  /* Isolated LTR rendering for emails, handles, URLs, IDs, and currency codes inside RTL */
+  .ltr-isolate {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  html[dir="rtl"] .rtl-flip {
+    transform: scaleX(-1);
   }
   ::selection {
     background: var(--mk-gold);
@@ -145,6 +172,30 @@
 
 @utility smoke-minimal {
   background-image: var(--mk-smoke-minimal);
+}
+
+/* Unified Cinematic Luxury Surface Primitives */
+@utility lux-panel {
+  background-image: var(--mk-card-surface);
+  border: 1px solid var(--mk-line-strong);
+  box-shadow: inset 0 1px 0 rgb(242 209 132 / 0.14), var(--mk-shadow-1);
+}
+
+@utility lux-panel-gold {
+  background-image: var(--mk-card-surface);
+  border: 1px solid rgb(216 173 88 / 0.36);
+  box-shadow: inset 0 1px 0 rgb(242 209 132 / 0.24), 0 18px 44px -22px rgb(0 0 0 / 0.88), 0 0 28px -16px rgb(216 173 88 / 0.28);
+}
+
+@utility lux-panel-pink {
+  background-image: var(--mk-card-surface);
+  border: 1px solid rgb(242 41 136 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 139 200 / 0.20), 0 18px 44px -22px rgb(0 0 0 / 0.88), 0 0 28px -16px rgb(242 41 136 / 0.25);
+}
+
+@utility lux-mask-soft {
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 35%, transparent 92%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 35%, transparent 92%);
 }
 
 @utility eyebrow {

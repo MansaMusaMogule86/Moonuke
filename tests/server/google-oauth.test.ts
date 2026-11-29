@@ -6,7 +6,7 @@ import {
   encodeGoogleOAuthCookie,
   sanitizeOAuthNext,
 } from "@/server/services/googleAuth";
-import { closePool, resetDb } from "./helpers";
+import { closePool, resetDb, system } from "./helpers";
 
 beforeEach(async () => {
   await resetDb();
@@ -39,34 +39,31 @@ describe("Google OAuth 2.0 / OIDC Authentication", () => {
     expect(sanitizeOAuthNext("/\\evil")).toBeNull();
   });
 
-  it("creates a free active FAN account for a new Google user and signs them back in via Google sub", async () => {
+  it("never creates an account (invitation-only) and links an existing active account by verified email", async () => {
     const uniq = randomBytes(4).toString("hex");
     const sub = `google-sub-${uniq}`;
     const email = `gfan-${uniq}@divafans.test`;
 
+    await expect(
+      authenticateWithGoogle({ sub, email, emailVerified: true }, { creatorHandle: "isadora" }, { ipHash: null, userAgent: "vitest-google" }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const n = await system((q) => q.one<{ n: number }>(`select count(*)::int as n from app.users where email = $1`, [email]));
+    expect(n?.n).toBe(0);
+
+    // An existing, active member signs in and their Google sub is linked to the same user.
     const first = await authenticateWithGoogle(
-      { sub, email, emailVerified: true },
-      { creatorHandle: "isadora" },
-      { ipHash: null, userAgent: "vitest-google" },
-    );
-
-    expect(first.isNewUser).toBe(true);
-    expect(first.viewer.role).toBe("member");
-    expect(first.viewer.status).toBe("active");
-    expect(first.viewer.emailVerified).toBe(true);
-    expect(first.viewer.alias).toMatch(/^Member [0-9A-F]{6}$/);
-    expect(first.attributedHandle).toBe("isadora");
-    expect(first.sessionToken.length).toBeGreaterThan(20);
-
-    // Returning sign-in via the same Google sub reuses the exact user UUID
-    const second = await authenticateWithGoogle(
-      { sub, email, emailVerified: true },
+      { sub, email: "nocturne@divafans.test", emailVerified: true },
       {},
       { ipHash: null, userAgent: "vitest-google" },
     );
-    expect(second.isNewUser).toBe(false);
+    expect(first.isNewUser).toBe(false);
+    expect(first.viewer.role).toBe("member");
+    const second = await authenticateWithGoogle(
+      { sub, email: "nocturne@divafans.test", emailVerified: true },
+      {},
+      { ipHash: null, userAgent: "vitest-google" },
+    );
     expect(second.viewer.id).toBe(first.viewer.id);
-    expect(second.viewer.role).toBe("member");
   });
 
   it("rejects unverified Google emails", async () => {

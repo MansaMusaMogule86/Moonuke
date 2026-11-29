@@ -28,7 +28,9 @@ export default async function SignInPage({
       ? t(locale, "auth.google.cancelled")
       : oauth === "unavailable"
         ? t(locale, "auth.google.unavailable")
-        : oauth === "failed"
+        : oauth === "no_account"
+          ? t(locale, "auth.google.noAccount")
+          : oauth === "failed"
           ? t(locale, "auth.google.failed")
           : null;
 

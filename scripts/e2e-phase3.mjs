@@ -134,7 +134,7 @@ async function ownerSignIn(opts = desktop) {
     await o.page.goto(`${BASE}${p}`);
     check(`owner without MFA: ${p} blocked`, /\/account\/security/.test(o.page.url()), o.page.url());
   }
-  check("setup banner explains requirement", await o.page.getByRole("alert").filter({ hasText: "required for the owner" }).isVisible());
+  check("setup banner explains requirement", await o.page.getByRole("alert").filter({ hasText: "mandatory for owner accounts" }).isVisible());
   await o.page.getByRole("button", { name: /^Set up( two-step sign-in)?$/ }).click();
   const secretEl = o.page.getByTestId("mfa-secret");
   await secretEl.waitFor();
@@ -156,14 +156,15 @@ async function ownerSignIn(opts = desktop) {
 {
   const a = await signIn("nocturne@divafans.test");
   const b = await signIn("nocturne@divafans.test");
-  await a.page.goto(`${BASE}/account/security`);
+  await a.page.goto(`${BASE}/account/security?section=sessions`);
   await axe(a.page, "/account/security @1440");
-  check("sessions list shows both sessions", (await a.page.getByText(/Signed in .* last active/).count()) === 2);
+  check("sessions list shows both sessions", (await a.page.getByText(/Signed in .* last active/i).count()) === 2);
   await a.page.getByRole("button", { name: "Sign out all other sessions" }).click();
   await a.page.getByText("Signed out 1 other session").waitFor();
   await b.page.goto(`${BASE}/discover`);
   check("revoked session is signed out", b.page.url().endsWith("/signin"));
 
+  await a.page.goto(`${BASE}/account/security?section=security`);
   await a.page.getByRole("button", { name: /^Set up( two-step sign-in)?$/ }).click();
   await a.page.getByTestId("mfa-secret").waitFor();
   const secret = (await a.page.getByTestId("mfa-secret").textContent()).trim();
@@ -185,7 +186,7 @@ async function ownerSignIn(opts = desktop) {
   await formAlert(d.page).waitFor();
   check("recovery code is single-use", (await formAlert(d.page).textContent()).includes("didn't work"));
 
-  await a.page.goto(`${BASE}/account/security`);
+  await a.page.goto(`${BASE}/account/security?section=security`);
   await a.page.getByLabel("Current password").fill("wrong-password-x");
   await a.page.getByLabel("New password", { exact: true }).fill("nocturne-new-pass-1");
   await a.page.getByLabel("Confirm new password").fill("nocturne-new-pass-1");
@@ -293,10 +294,11 @@ async function ownerSignIn(opts = desktop) {
   check("unverified creator profile 404 for members", hiddenRes.status() === 404);
   const r = await signIn("rhea@divafans.test");
   check("creator nav shows Studio", /\/studio/.test(r.page.url()) && (await r.page.getByRole("link", { name: "Overview" }).first().isVisible()));
-  await r.page.goto(`${BASE}/studio/settings`);
+  await r.page.goto(`${BASE}/studio/settings?tab=verification`);
   check("studio shows submitted status", await r.page.getByText("Submitted", { exact: true }).isVisible());
   await shot(r.page, "studio-desktop");
   await axe(r.page, "/studio/settings @1440");
+  await r.page.goto(`${BASE}/studio/settings?tab=profile`);
   await r.page.getByLabel("Tagline (optional)").fill("Kiln notes, glaze tests and the pieces that crack.");
   await r.page.getByRole("button", { name: "Save profile" }).click();
   await r.page.getByText("Profile saved").waitFor();

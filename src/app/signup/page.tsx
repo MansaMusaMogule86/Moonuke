@@ -5,6 +5,7 @@ import { AuthShell } from "@/components/layout/AuthShell";
 import { t } from "@/lib/i18n";
 import { getLocaleCookie, getViewer, RECRUIT_COOKIE } from "@/server/auth/request";
 import { googleAuthEnabled } from "@/server/env";
+import { featureEnabled } from "@/server/flags";
 import { referralCreator } from "@/server/services/creatorReferral";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
 import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
@@ -23,9 +24,9 @@ function sanitizeNext(raw?: string): string | null {
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; creator?: string; next?: string; recruit?: string }>;
+  searchParams: Promise<{ creator?: string; next?: string; recruit?: string }>;
 }) {
-  const [{ mode, creator: handle, next, recruit }, viewer, locale] = await Promise.all([
+  const [{ creator: handle, next, recruit }, viewer, locale] = await Promise.all([
     searchParams,
     getViewer(),
     getLocaleCookie(),
@@ -34,17 +35,12 @@ export default async function SignupPage({
 
   if (viewer) redirect(await resolvePostLoginDestination(viewer, safeNext));
 
-  const creator = handle ? await referralCreator(handle) : null;
+  const creator = handle && featureEnabled("creator_referrals") ? await referralCreator(handle) : null;
   const cookieRecruit = (await cookies()).get(RECRUIT_COOKIE)?.value ?? null;
   const recruitCode = recruit?.trim() || cookieRecruit || null;
 
-  const initialMode: RegistrationMode = creator
-    ? "fan"
-    : mode === "creator"
-      ? "creator"
-      : mode === "fan"
-        ? "fan"
-        : "choose";
+  // Invitation-only: the fan form needs a live creator invite link; everyone else applies as a creator.
+  const initialMode: RegistrationMode = creator ? "fan" : "creator";
 
   const effectiveNext = safeNext ?? (creator ? `/c/${creator.handle}` : null);
 

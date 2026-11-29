@@ -123,11 +123,7 @@ describe("member enrolment, challenge, recovery codes", () => {
     await expect(disableMfa({ ...v, aal: 1 } as Viewer, "123456")).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("disabling requires recent reauthentication for fans and is forbidden for creators", async () => {
-    // Creators have mandatory MFA and cannot disable it
-    const creatorEnrolled = await enrol("isadora@divafans.test");
-    const creatorVerified = { ...creatorEnrolled.v, aal: 2 as const, mfa: "verified" as const };
-    await expect(disableMfa(creatorVerified, codeAt(creatorEnrolled.secret, currentStep() + 1))).rejects.toMatchObject({ code: "forbidden" });
+  it("disabling requires recent reauthentication for fans (creator MFA is optional too)", async () => {
 
     // Fans may disable MFA, but only after recent reauthentication
     const { v, secret, codes } = await enrol("velvet@divafans.test");

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StudioLayout({ children }: { children: React.ReactNode }) {
   const [viewer, locale] = await Promise.all([
-    requireViewer("club.discover", { requireCreatorMfa: true }),
+    requireViewer("club.discover"),
     getLocaleCookie(),
   ]);
   if (viewer.role !== "creator") notFound();

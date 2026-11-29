@@ -11,6 +11,7 @@ import {
 } from "@/server/auth/request";
 import { system } from "@/server/db";
 import { googleAuthEnabled } from "@/server/env";
+import { isAppError } from "@/server/errors";
 import {
   authenticateWithGoogle,
   decodeGoogleOAuthCookie,
@@ -92,7 +93,8 @@ export async function GET(request: NextRequest) {
     const fallbackNext = payload.next ?? (r.attributedHandle ? `/c/${r.attributedHandle}` : null);
     const destination = await resolvePostLoginDestination(r.viewer, fallbackNext);
     return NextResponse.redirect(new URL(destination, request.url));
-  } catch {
-    return NextResponse.redirect(new URL("/signin?oauth=failed", request.url));
+  } catch (e) {
+    const reason = isAppError(e) && e.code === "not_found" ? "no_account" : "failed";
+    return NextResponse.redirect(new URL(`/signin?oauth=${reason}`, request.url));
   }
 }

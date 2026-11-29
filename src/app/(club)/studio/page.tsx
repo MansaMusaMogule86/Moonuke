@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { brand } from "@/config/brand";
 import { notFound } from "next/navigation";
 import { CopyLink } from "@/components/studio/CopyLink";
 import { StudioHeader } from "@/components/studio/StudioHeader";
@@ -47,7 +48,7 @@ export default async function StudioOverviewPage() {
   ];
   const doneCount = checks.filter((c) => c.done).length;
   const handle = onboarding.profile?.handle;
-  const profileUrl = handle ? `https://www.divafans.io/c/${handle}` : null;
+  const profileUrl = handle ? `${brand.siteUrl}/c/${handle}` : null;
   const publicCreatorName = formatCreatorPublicName(onboarding.profile?.displayName ?? viewer.alias);
   const needsNamePrompt = !onboarding.profile || onboarding.profile.needsNameSetup;
 
@@ -84,7 +85,7 @@ export default async function StudioOverviewPage() {
             <p className="eyebrow text-gold-soft">Creator identity</p>
             <h2 className="mt-1.5 font-display text-[24px] text-ivory">Choose your public Diva name</h2>
             <p className="mt-1.5 text-[15px] text-stone">
-              Every creator on DivaFans appears publicly as <strong className="text-ivory">Diva [your name]</strong>. Confirm your chosen name in Settings before publishing.
+              Every creator on {brand.name} appears publicly as <strong className="text-ivory">Diva [your name]</strong>. Confirm your chosen name in Settings before publishing.
             </p>
           </div>
           <Button href="/studio/settings">Choose creator name</Button>

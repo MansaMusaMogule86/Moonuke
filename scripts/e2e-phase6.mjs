@@ -51,7 +51,7 @@ async function signIn(email, opts = desktop, password = PW) {
 // ================================================================ dashboard
 const n = await signIn("nocturne@divafans.test");
 await n.page.goto(`${BASE}/library`);
-check("library: memberships listed", (await n.page.locator("section").filter({ has: n.page.getByRole("heading", { name: /Active subscriptions|Memberships/i }) }).getByRole("article").count()) >= 3);
+check("library: memberships listed", (await n.page.locator("section").filter({ has: n.page.getByRole("heading", { name: /Subscriptions|Memberships/i }) }).getByRole("article").count()) >= 3);
 check("library: nav item present", await n.page.getByRole("link", { name: /My Access|Library/ }).first().isVisible());
 await shot(n.page, "library-desktop");
 await axe(n.page, "/library @1440");
@@ -130,7 +130,7 @@ await n.page.waitForURL(/\/c\/isadora#post-/);
 await n.page.goto(`${BASE}/notifications`);
 check("opened notification is read", !/Unread: Isadora Lune posted/.test(await n.page.getByRole("list", { name: "Notifications" }).innerText()));
 const velvetNotes = await v.page.goto(`${BASE}/notifications`);
-check("non-follower got nothing", velvetNotes.ok() && (await v.page.getByText("Nothing yet.").isVisible()));
+check("non-follower got nothing", velvetNotes.ok() && (await v.page.getByText("You're all caught up").isVisible()));
 
 // ================================================================ access
 const o = await signIn("owner@divafans.test");

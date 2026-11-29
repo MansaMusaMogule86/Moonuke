@@ -64,7 +64,7 @@ export function isSafeAuthorizedDeepLink(
     pathname.startsWith("/studio/") ||
     pathname === "/messages/new"
   ) {
-    return viewer.role === "creator" && viewer.status === "active" && viewer.aal === 2 && can(viewer, "club.discover");
+    return viewer.role === "creator" && viewer.status === "active" && can(viewer, "club.discover");
   }
 
   // Fan & shared routes (/home, /discover, /c/[handle], /library, /messages, /account, /notifications, /refer)
@@ -99,7 +99,7 @@ export async function resolvePostLoginDestination(
   if (viewer.mfa === "pending") {
     return safeNext ? `/signin/verify?next=${encodeURIComponent(safeNext)}` : "/signin/verify";
   }
-  if ((viewer.role === "owner" || viewer.role === "creator") && viewer.mfa === "none") {
+  if (viewer.role === "owner" && viewer.mfa === "none") {
     return "/account/security?setup=required";
   }
   if (viewer.status !== "active") {

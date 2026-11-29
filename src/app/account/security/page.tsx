@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { brand } from "@/config/brand";
 import { Badge } from "@/components/ui/Badge";
 import { LuxuryPanel } from "@/components/ui/Cinematic";
 import { cn } from "@/lib/cn";
@@ -80,9 +81,7 @@ export default async function SecurityPage({
     viewer.role === "creator" ? getOnboarding(viewer) : Promise.resolve(null),
   ]);
 
-  const mustEnrol =
-    (viewer.role === "owner" || viewer.role === "creator") && !mfa.enrolled;
-  const creatorStudioUnlocked = viewer.role === "creator" && viewer.aal === 2;
+  const mustEnrol = viewer.role === "owner" && !mfa.enrolled;
   const creatorHandle = creatorOnboarding?.profile?.handle ?? null;
   const isFan = viewer.role === "member" || viewer.role === "creator";
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
@@ -168,7 +167,7 @@ export default async function SecurityPage({
   return (
     <div className="mx-auto max-w-[1160px] px-5 pb-28 pt-6 md:px-10 md:pt-8">
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-[13px] text-stone">
-        {creatorStudioUnlocked ? (
+        {viewer.role === "creator" ? (
           <Link href="/studio" className="transition-colors hover:text-gold-soft">
             Creator Studio
           </Link>
@@ -199,9 +198,7 @@ export default async function SecurityPage({
           className="lux-panel-pink mb-8 rounded-[var(--radius-lg)] px-5 py-4 text-[15px] leading-relaxed text-ivory"
         >
           <strong className="font-medium text-gold-soft">Two-step sign-in required:</strong>{" "}
-          {viewer.role === "owner"
-            ? "Two-step sign-in (TOTP MFA) is mandatory for owner accounts before accessing Owner tools."
-            : "Two-step sign-in (TOTP MFA) is mandatory for approved creators before accessing Creator Studio."}
+          Two-step sign-in (TOTP MFA) is mandatory for owner accounts before accessing Owner tools.
           {setup === "required" ? " Complete setup below to continue." : ""}
         </div>
       )}
@@ -316,20 +313,15 @@ export default async function SecurityPage({
                     <h2 id="creator-id-h" className="font-display text-[26px] text-ivory">
                       Creator Studio Identity
                     </h2>
-                    <Badge tone={creatorStudioUnlocked ? "vip" : "neutral"}>
-                      {creatorStudioUnlocked ? "Creator Studio" : "MFA Required"}
-                    </Badge>
+                    <Badge tone="vip">Creator Studio</Badge>
                   </div>
                   <p className="mt-3 text-[15px] leading-relaxed text-stone">
                     In Creator Studio and on your public profile, you appear as{" "}
                     <strong className="font-medium text-ivory">{studioIdentity.displayName}</strong>.
-                    {creatorStudioUnlocked
-                      ? " Manage your Diva name, bio, social accounts, and public storefront in Creator Settings."
-                      : " Complete Two-Step Sign-In (TOTP MFA) first to unlock Creator Studio and edit your Diva profile."}
+                    {" Manage your Diva name, bio, social accounts, and public storefront in Creator Settings."}
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    {creatorStudioUnlocked ? (
-                      <>
+                    <>
                         <Link
                           href="/studio/settings?tab=profile"
                           data-testid="open-creator-settings-link"
@@ -347,17 +339,7 @@ export default async function SecurityPage({
                             View Public Profile (<span className="ltr-isolate">@{creatorHandle}</span>)
                           </Link>
                         )}
-                      </>
-                    ) : (
-                      <Link
-                        href="/account/security?section=security"
-                        data-testid="setup-mfa-for-studio-link"
-                        className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[linear-gradient(180deg,var(--mk-gold-soft)_0%,var(--mk-gold)_100%)] px-5 text-[14px] font-medium text-ink transition hover:brightness-105"
-                      >
-                        <span>Set up Two-Step Sign-In to Unlock Studio</span>
-                        <span aria-hidden="true" className="inline-block rtl-flip">→</span>
-                      </Link>
-                    )}
+                    </>
                   </div>
                 </LuxuryPanel>
               ) : (
@@ -369,7 +351,7 @@ export default async function SecurityPage({
                     <Badge tone="member">Invite-only review</Badge>
                   </div>
                   <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                    Creator Studio is reserved for approved DivaFans creators. Submit an application with your social profiles for review by our team.
+                    Creator Studio is reserved for approved {brand.name} creators. Submit an application with your social profiles for review by our team.
                   </p>
                   <div className="mt-6">
                     <Link
@@ -435,7 +417,7 @@ export default async function SecurityPage({
                 Notification Preferences
               </h2>
               <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                Choose which activity updates appear in your DivaFans notification feed and optional email digest.
+                Choose which activity updates appear in your {brand.name} notification feed and optional email digest.
               </p>
               <div className="mt-6">
                 <PreferencesForm initial={prefs} />
@@ -476,7 +458,7 @@ export default async function SecurityPage({
                     Devices & Active Sessions
                   </h2>
                   <p className="mt-1.5 text-[14.5px] text-stone">
-                    Review devices signed into your DivaFans account and revoke any session you don&apos;t recognize.
+                    Review devices signed into your {brand.name} account and revoke any session you don&apos;t recognize.
                   </p>
                 </div>
                 <RevokeOthersForm />
@@ -514,7 +496,7 @@ export default async function SecurityPage({
                 Help & Support
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                Need assistance with an unlock, subscription, privacy concern, or safety report? Manage blocked accounts or review DivaFans policies below.
+                Need assistance with an unlock, subscription, privacy concern, or safety report? Manage blocked accounts or review {brand.name} policies below.
               </p>
               <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
                 <Link

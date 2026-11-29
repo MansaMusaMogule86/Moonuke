@@ -19,13 +19,38 @@ let s: SeedResult;
 beforeEach(async () => {
   s = await resetDb();
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  _resetEnvCache();
+});
 afterAll(closePool);
 
 describe("public fan registration & email verification", () => {
+  const viaInvite = { creatorHandle: "isadora" };
+  beforeEach(() => {
+    vi.stubEnv("FEATURE_CREATOR_REFERRALS", "on");
+    _resetEnvCache();
+  });
+
+  it("refuses open sign-up: no invite link, unknown creator, or invite links switched off", async () => {
+    await expect(
+      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123" }, meta),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123", creatorHandle: "nobody-here" }, meta),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    vi.stubEnv("FEATURE_CREATOR_REFERRALS", "off");
+    _resetEnvCache();
+    await expect(
+      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123", ...viaInvite }, meta),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    const n = await system((q) => q.one<{ n: number }>(`select count(*)::int as n from app.users where email = 'open@example.test'`));
+    expect(n?.n).toBe(0);
+  });
+
   it("creates an active fan account immediately with auto-generated private alias and verification email", async () => {
     const r = await registerPublicFan(
-      { email: "new.fan@example.test", password: "very-secure-password-123" },
+      { email: "new.fan@example.test", password: "very-secure-password-123", ...viaInvite },
       meta,
     );
     expect(r.viewer.role).toBe("member");
@@ -57,18 +82,16 @@ describe("public fan registration & email verification", () => {
 
   it("rejects Diva-prefixed fan aliases and duplicate emails", async () => {
     await expect(
-      registerPublicFan({ email: "fan2@example.test", password: "very-secure-password-123", alias: "Diva Fake" }, meta),
+      registerPublicFan({ email: "fan2@example.test", password: "very-secure-password-123", ...viaInvite, alias: "Diva Fake" }, meta),
     ).rejects.toMatchObject({ code: "validation", field: "alias" });
 
-    await registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", alias: "UniqueFan" }, meta);
+    await registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", ...viaInvite, alias: "UniqueFan" }, meta);
     await expect(
-      registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", alias: "OtherFan" }, meta),
+      registerPublicFan({ email: "dup@example.test", password: "very-secure-password-123", ...viaInvite, alias: "OtherFan" }, meta),
     ).rejects.toMatchObject({ code: "conflict", field: "email" });
   });
 
-  it("preserves safe creator return URL and records referral attribution when flag is on", async () => {
-    vi.stubEnv("FEATURE_CREATOR_REFERRALS", "on");
-    _resetEnvCache();
+  it("preserves safe creator return URL and records referral attribution", async () => {
 
     const r = await registerPublicFan(
       { email: "bio.fan@example.test", password: "very-secure-password-123", creatorHandle: "isadora" },
@@ -237,18 +260,18 @@ describe("public creator applications & social profile validation", () => {
   });
 });
 
-describe("mandatory creator MFA & zero-cost white-glove AI concierge", () => {
-  it("gates Creator Studio until TOTP MFA is enrolled and prevents creators from disabling MFA", async () => {
+describe("optional creator MFA & zero-cost white-glove AI concierge", () => {
+  it("lets creators into Creator Studio without TOTP MFA; only owner MFA is mandatory", async () => {
     const creator = await viewer(s.creatorIds.isadora);
     const creatorNoMfa = { ...creator, aal: 1 as const, mfa: "none" as const };
 
-    expect(await resolvePostLoginDestination(creatorNoMfa)).toBe("/account/security?setup=required");
-    expect(isSafeAuthorizedDeepLink(creatorNoMfa, "/studio")).toBe(false);
+    expect(await resolvePostLoginDestination(creatorNoMfa)).not.toBe("/account/security?setup=required");
+    expect(isSafeAuthorizedDeepLink(creatorNoMfa, "/studio")).toBe(true);
     expect(isSafeAuthorizedDeepLink(creator, "/studio")).toBe(true);
 
-    expect((await mfaStatus(creator)).mandatory).toBe(true);
-    expect((await mfaStatus(await viewer(s.memberId))).mandatory).toBe(false);
-    await expect(disableMfa(creator, "000000")).rejects.toMatchObject({ code: "forbidden" });
+    expect((await mfaStatus(creator)).mandatory).toBe(false);
+    expect((await mfaStatus(await viewer(s.ownerId))).mandatory).toBe(true);
+    await expect(disableMfa(await viewer(s.ownerId), "000000")).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("generates zero-cost local white-glove AI concierge drafts and readiness checklist", async () => {

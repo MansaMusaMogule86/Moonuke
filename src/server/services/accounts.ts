@@ -233,13 +233,12 @@ export type PublicFanSignupInput = {
 };
 
 /**
- * Public, free FAN account registration (role = 'member', status = 'active').
- * - Fans do NOT need creator approval or social handles.
+ * Fan registration through a creator's invite link (role = 'member', status = 'active').
+ * - Invitation-only: refused unless FEATURE_CREATOR_REFERRALS is on and the handle is a
+ *   published, active creator. Attribution is always recorded.
  * - Supports optional anonymous fan alias (auto-generates 'Member <6-hex>' if omitted).
  * - Always creates role = 'member' (never creator/staff/owner).
  * - Enqueues a 7-day HMAC email verification link in the same transaction.
- * - Preserves creator referral attribution when an eligible creator handle is passed
- *   and FEATURE_CREATOR_REFERRALS is enabled.
  */
 export async function registerPublicFan(
   input: PublicFanSignupInput,
@@ -259,10 +258,23 @@ export async function registerPublicFan(
     }
   }
 
-  const passwordHash = await hashPassword(input.password);
+  // Invitation-only: a fan account needs a live creator invite link (CLAUDE.md non-negotiable rule).
   const handle = input.creatorHandle?.trim().toLowerCase() || null;
+  if (!featureEnabled("creator_referrals") || !handle || !/^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)) {
+    throw new AppError("forbidden", "Membership is by invitation only. Use your invitation link or a creator's invite link to join.");
+  }
+  const passwordHash = await hashPassword(input.password);
 
   const done = await system(async (q) => {
+    const c = await q.one<{ id: string; handle: string }>(
+      `select c.user_id as id, c.handle::text as handle
+         from app.creators c join app.users u on u.id = c.user_id
+        where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
+          and u.role = 'creator' and u.status = 'active'`,
+      [handle],
+    );
+    if (!c) throw new AppError("forbidden", "This invite link isn't valid any more. Ask the creator for a new one.");
+
     const clash = await q.one<{ email_taken: boolean; alias_taken: boolean }>(
       `select exists(select 1 from app.users where email = $1) as email_taken,
               exists(select 1 from app.users where alias = $2 or fan_alias = $2) as alias_taken`,
@@ -281,22 +293,8 @@ export async function registerPublicFan(
       [email, passwordHash, finalAlias],
     );
 
-    let attributedHandle: string | null = null;
-    if (handle && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)) {
-      const c = await q.one<{ id: string; handle: string }>(
-        `select c.user_id as id, c.handle::text as handle
-           from app.creators c join app.users u on u.id = c.user_id
-          where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
-            and u.role = 'creator' and u.status = 'active'`,
-        [handle],
-      );
-      if (c) {
-        attributedHandle = c.handle;
-        if (featureEnabled("creator_referrals")) {
-          await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
-        }
-      }
-    }
+    const attributedHandle = c.handle;
+    await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
 
     await enqueue(
       q,

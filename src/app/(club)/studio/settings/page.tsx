@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { brand } from "@/config/brand";
 import { notFound } from "next/navigation";
 import { ImportPanel } from "@/components/onboarding/ImportPanel";
 import { Stepper } from "@/components/onboarding/Stepper";
@@ -252,7 +253,7 @@ export default async function StudioSettingsPage({
                   <Badge tone="vip">Fixed prefix · Diva</Badge>
                 </div>
                 <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-stone">
-                  Every creator on DivaFans appears publicly as <strong className="text-ivory">Diva [chosen name]</strong>. You can update the portion after &ldquo;Diva&rdquo; at any time.
+                  Every creator on {brand.name} appears publicly as <strong className="text-ivory">Diva [chosen name]</strong>. You can update the portion after &ldquo;Diva&rdquo; at any time.
                 </p>
                 <div className="mt-6">
                   <CreatorNameForm
@@ -294,9 +295,9 @@ export default async function StudioSettingsPage({
                 {handle ? (
                   <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                     <code className="ltr-isolate min-w-0 flex-1 truncate rounded-[var(--radius-sm)] border border-line bg-ink px-3.5 py-2.5 text-[13.5px] text-ivory">
-                      {`https://www.divafans.io/join/${handle}`}
+                      {`${brand.siteUrl}/join/${handle}`}
                     </code>
-                    <CopyLink url={`https://www.divafans.io/join/${handle}`} label="Copy invite link" className="shrink-0" />
+                    <CopyLink url={`${brand.siteUrl}/join/${handle}`} label="Copy invite link" className="shrink-0" />
                     <span className="shrink-0 text-[13.5px] text-stone">
                       <span className="font-medium tabular-nums text-ivory">{referrals}</span> joined
                     </span>
@@ -322,7 +323,7 @@ export default async function StudioSettingsPage({
                   Connected Social Accounts
                 </h2>
                 <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                  Link your active social profiles to help the house verify your identity and optionally display verified links on your DivaFans page.
+                  Link your active social profiles to help the house verify your identity and optionally display verified links on your {brand.name} page.
                 </p>
                 <div className="mt-6">
                   <SocialsManager socials={socials} />

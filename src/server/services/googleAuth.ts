@@ -2,10 +2,9 @@ import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { appUrl, env, googleAuthEnabled } from "@/server/env";
 import { system } from "@/server/db";
-import { hashPassword, sha256 } from "@/server/auth/crypto";
+import { sha256 } from "@/server/auth/crypto";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { featureEnabled } from "@/server/flags";
 import { audit } from "./audit";
 import { createSession } from "./sessions";
 import {
@@ -198,7 +197,7 @@ export async function exchangeGoogleCode(
 
 /**
  * Signs in an existing user linked to Google (or safely links a verified email
- * to an active existing account), or creates a new free FAN account (role='member').
+ * to an active existing account). Never creates an account (invitation-only).
  *
  * Security invariants:
  * - Never creates creator or owner accounts.
@@ -332,67 +331,8 @@ export async function authenticateWithGoogle(
       return { sessionToken, viewer, isNewUser: false, attributedHandle: null as string | null };
     }
 
-    // 3. Brand new user -> create free active FAN account (never creator/owner)
-    const finalAlias = `Member ${randomBytes(3).toString("hex").toUpperCase()}`;
-    const randomPasswordHash = await hashPassword(randomBytes(32).toString("base64url"));
-
-    const user = await q.one<{ id: string }>(
-      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, email_verified_at, adult_attested_at, approved_at)
-       values ($1, $2, 'member', 'active', $3, $3, 'fan', now(), now(), now()) returning id`,
-      [email, randomPasswordHash, finalAlias],
-    );
-
-    await q.query(
-      `insert into app.oauth_accounts (user_id, provider, provider_subject, provider_email, email_verified)
-       values ($1, 'google', $2, $3, true)`,
-      [user!.id, profile.sub, email],
-    );
-
-    let attributedHandle: string | null = null;
-    if (handle && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)) {
-      const c = await q.one<{ id: string; handle: string }>(
-        `select c.user_id as id, c.handle::text as handle
-           from app.creators c join app.users u on u.id = c.user_id
-          where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
-            and u.role = 'creator' and u.status = 'active'`,
-        [handle],
-      );
-      if (c) {
-        attributedHandle = c.handle;
-        if (featureEnabled("creator_referrals")) {
-          await q.query(
-            `insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`,
-            [c.id, user!.id],
-          );
-        }
-      }
-    }
-
-    const sessionToken = await createSession(user!.id, meta.userAgent, q);
-    const session = await q.one<{ public_id: string }>(`select public_id from app.sessions where id_hash = $1`, [
-      sha256(sessionToken),
-    ]);
-    await audit(q, {
-      actorId: user!.id,
-      action: "oauth.google_register",
-      targetType: "user",
-      targetId: user!.id,
-      ipHash: meta.ipHash,
-      metadata: { role: "member", attributedHandle },
-    });
-
-    const viewer: Viewer = {
-      id: user!.id,
-      role: "member",
-      status: "active",
-      alias: finalAlias,
-      email,
-      emailVerified: true,
-      aal: 1,
-      mfa: "none",
-      sessionId: session?.public_id,
-    };
-    return { sessionToken, viewer, isNewUser: true, attributedHandle };
+    // 3. No account: invitation-only, so Google sign-in never creates one.
+    throw new AppError("not_found", "No account uses this Google email. Join with an invitation first.");
   });
 
   const ctx = contextFromMeta(meta);

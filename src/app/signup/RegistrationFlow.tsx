@@ -10,7 +10,7 @@ import { formatCreatorPublicName } from "@/lib/creatorName";
 import { t, type Locale } from "@/lib/i18n";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
-export type RegistrationMode = "choose" | "fan" | "creator";
+export type RegistrationMode = "fan" | "creator";
 
 type Props = {
   locale?: Locale;
@@ -31,7 +31,7 @@ export function RegistrationFlow({
   nextPath,
   recruitCode,
 }: Props) {
-  const [mode, setMode] = useState<RegistrationMode>(initialMode);
+  const mode = initialMode;
   const [fanState, fanAction] = useActionState(publicFanSignupAction, idle);
   const [creatorState, creatorAction] = useActionState(creatorApplicationAction, idle);
   const [creatorNamePreview, setCreatorNamePreview] = useState("");
@@ -40,63 +40,6 @@ export function RegistrationFlow({
   const formattedPreview = creatorNamePreview.trim()
     ? formatCreatorPublicName(creatorNamePreview)
     : null;
-
-  if (mode === "choose") {
-    return (
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {/* Fan Card */}
-          <div className="group relative flex flex-col justify-between rounded-[var(--radius-xl)] border border-line-strong bg-ink-2 p-6 transition-all duration-300 hover:border-gold/60 hover:shadow-[0_18px_40px_-20px_rgb(216_173_82/0.35)]">
-            <div>
-              <p className="eyebrow text-[11px] text-gold">{t(locale, "auth.signup.fanBadge")}</p>
-              <h2 className="mt-2 font-display text-[26px] leading-tight text-ivory">
-                {t(locale, "auth.signup.fanTitle")}
-              </h2>
-              <p className="mt-3 text-[14px] leading-relaxed text-stone">
-                {t(locale, "auth.signup.fanDesc")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMode("fan")}
-              data-testid="choose-fan-btn"
-              className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-gold px-6 text-[14px] font-medium text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-            >
-              {t(locale, "auth.signup.fanCta")}
-            </button>
-          </div>
-
-          {/* Creator Card */}
-          <div className="group relative flex flex-col justify-between rounded-[var(--radius-xl)] border border-line-strong bg-[linear-gradient(155deg,rgb(34_22_35/0.65)_0%,rgb(12_10_14/0.95)_70%)] p-6 transition-all duration-300 hover:border-pink/55 hover:shadow-[0_18px_40px_-20px_rgb(245_42_139/0.3)]">
-            <div>
-              <p className="eyebrow text-[11px] text-pink">{t(locale, "auth.signup.creatorBadge")}</p>
-              <h2 className="mt-2 font-display text-[26px] leading-tight text-ivory">
-                {t(locale, "auth.signup.creatorTitle")}
-              </h2>
-              <p className="mt-3 text-[14px] leading-relaxed text-stone">
-                {t(locale, "auth.signup.creatorDesc")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMode("creator")}
-              data-testid="choose-creator-btn"
-              className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full border border-gold/60 bg-ink/80 px-6 text-[14px] font-medium text-ivory transition hover:border-gold hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-            >
-              {t(locale, "auth.signup.creatorCta")}
-            </button>
-          </div>
-        </div>
-
-        <p className="pt-2 text-center text-[14px] text-stone">
-          {t(locale, "auth.signup.alreadyHave")}{" "}
-          <Link href={signInHref} className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
-            {t(locale, "common.signIn")}
-          </Link>
-        </p>
-      </div>
-    );
-  }
 
   if (mode === "fan") {
     return (
@@ -108,15 +51,6 @@ export function RegistrationFlow({
             </p>
             <h2 className="mt-1 font-display text-[24px] text-ivory">{t(locale, "auth.signup.fanFormTitle")}</h2>
           </div>
-          {!creatorHandle && (
-            <button
-              type="button"
-              onClick={() => setMode("choose")}
-              className="text-[13px] text-stone underline decoration-line-strong underline-offset-4 hover:text-ivory"
-            >
-              {t(locale, "auth.signup.switchRole")}
-            </button>
-          )}
         </div>
 
         {googleEnabled && (
@@ -214,13 +148,6 @@ export function RegistrationFlow({
           >
             {t(locale, "common.returnHome")}
           </Link>
-          <button
-            type="button"
-            onClick={() => setMode("fan")}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-gold px-5 text-[13.5px] font-medium text-ink hover:bg-gold-soft"
-          >
-            {t(locale, "auth.signup.joinFanWhileWaiting")}
-          </button>
         </div>
       </div>
     );
@@ -233,13 +160,6 @@ export function RegistrationFlow({
           <p className="eyebrow text-[11px] text-pink">{t(locale, "auth.signup.creatorBadge")}</p>
           <h2 className="mt-1 font-display text-[24px] text-ivory">{t(locale, "auth.signup.creatorFormTitle")}</h2>
         </div>
-        <button
-          type="button"
-          onClick={() => setMode("choose")}
-          className="text-[13px] text-stone underline decoration-line-strong underline-offset-4 hover:text-ivory"
-        >
-          {t(locale, "auth.signup.switchRole")}
-        </button>
       </div>
 
       <div className="rounded-[var(--radius-lg)] border border-line bg-ink-2 p-4 text-[13px] leading-relaxed text-stone">

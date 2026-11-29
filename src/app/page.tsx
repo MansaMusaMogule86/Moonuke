@@ -11,11 +11,16 @@ import { Memberships } from "@/components/home/Memberships";
 import { Privacy } from "@/components/home/Privacy";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { can } from "@/server/auth/permissions";
+import { getViewer } from "@/server/auth/request";
 
 // Resolved against metadataBase, so tracking parameters (?utm_…, ?fbclid…) never reach the canonical.
 export const metadata: Metadata = { alternates: { canonical: `${brand.siteUrl}/` }, openGraph: { ...socialOpenGraph, url: `${brand.siteUrl}/` } };
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Directory CTAs say "Browse Creators" only for a signed-in member who can open it.
+  const viewer = await getViewer();
+  const canBrowse = !!viewer && viewer.mfa !== "pending" && can(viewer, "club.discover");
   return (
     <>
       <script
@@ -23,19 +28,19 @@ export default function HomePage() {
         // Static, server-built JSON; "<" is escaped so the data can't close the tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd).replace(/</g, "\\u003c") }}
       />
-      <SiteHeader overlay />
+      <SiteHeader overlay canBrowse={canBrowse} />
       <main id="main" tabIndex={-1} className="outline-none">
         <span id="top" />
-        <Hero />
-        <Discover />
+        <Hero canBrowse={canBrowse} />
+        <Discover canBrowse={canBrowse} />
         <HowItWorks />
         <Memberships />
         <ForCreators />
         <Privacy />
         <Faq />
-        <Closing />
+        <Closing canBrowse={canBrowse} />
       </main>
-      <SiteFooter />
+      <SiteFooter canBrowse={canBrowse} />
     </>
   );
 }

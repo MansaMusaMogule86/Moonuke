@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RETURN_PATH_HEADER, returnPathFor } from "@/lib/safePath";
 import { buildCsp } from "@/server/net/csp";
 
 /**
@@ -16,6 +17,11 @@ export function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Remember the requested page so a signed-out visitor is sent back to it after
+  // sign-in. Never trusted from the client; token URLs are never kept.
+  requestHeaders.delete(RETURN_PATH_HEADER);
+  const returnPath = returnPathFor(request.nextUrl.pathname, request.nextUrl.search);
+  if (returnPath) requestHeaders.set(RETURN_PATH_HEADER, returnPath);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });

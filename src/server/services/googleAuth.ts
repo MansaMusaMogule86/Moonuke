@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { sanitizeInternalPath } from "@/lib/safePath";
 import { appUrl, env, googleAuthEnabled } from "@/server/env";
 import { system } from "@/server/db";
 import { sha256 } from "@/server/auth/crypto";
@@ -62,11 +63,7 @@ export function decodeGoogleOAuthCookie(raw: string | undefined): GoogleOAuthSta
 }
 
 export function sanitizeOAuthNext(raw?: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
-  if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
-  return trimmed;
+  return sanitizeInternalPath(raw);
 }
 
 export function googleCallbackUrl(): string {

@@ -22,6 +22,7 @@ export default async function JoinPage({ params }: { params: Promise<{ handle: s
           <p>
             This invite link isn&apos;t available. It may belong to a creator who hasn&apos;t published their profile
             yet, or who has paused new fans. Ask them for a current link — or sign in if you already have an account.
+            New fans can only join through a valid creator invitation.
           </p>
         }
       >

@@ -335,6 +335,7 @@ const MESSAGES = {
     // Auth & Registration
     "auth.signin.eyebrow": "Members & creators",
     "auth.signin.title": "Welcome back.",
+    "auth.signin.discoverNote": "Creator profiles are for signed-in members. Sign in to browse; new fans, open your creator's invitation link to join.",
     "auth.signin.newHere": "New to DivaFans?",
     "auth.signin.joinLink": "Join as a fan or apply as a Diva",
     "auth.signin.email": "Email",
@@ -517,6 +518,7 @@ const MESSAGES = {
 
     "auth.signin.eyebrow": "Membres et créatrices",
     "auth.signin.title": "Bon retour.",
+    "auth.signin.discoverNote": "Les profils de créatrices sont réservés aux membres connectés. Connectez-vous pour parcourir ; nouveaux fans, ouvrez le lien d’invitation de votre créatrice pour rejoindre.",
     "auth.signin.newHere": "Nouveau sur DivaFans ?",
     "auth.signin.joinLink": "Rejoindre en tant que fan ou postuler comme Diva",
     "auth.signin.email": "E-mail",
@@ -702,6 +704,7 @@ const MESSAGES = {
     // Auth & Registration
     "auth.signin.eyebrow": "الأعضاء والمبدعات",
     "auth.signin.title": "مرحباً بعودتك.",
+    "auth.signin.discoverNote": "ملفات المبدعات متاحة للأعضاء المسجّلين فقط. سجّل الدخول للتصفح؛ وإذا كنت معجباً جديداً فافتح رابط دعوة مبدعتك للانضمام.",
     "auth.signin.newHere": "جديد في DivaFans؟",
     "auth.signin.joinLink": "انضم كمعجب أو قدّم طلبك كمبدعة",
     "auth.signin.email": "البريد الإلكتروني",

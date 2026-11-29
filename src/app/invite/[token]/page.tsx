@@ -43,9 +43,17 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           </p>
         }
       >
-        <Button href="/signin" variant="outline">
-          I already have an account
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button href="/signin" variant="outline">
+            I already have an account
+          </Button>
+          <Button href="/#creators" variant="ghost">
+            Creator Access
+          </Button>
+          <Button href="/" variant="ghost">
+            Back home
+          </Button>
+        </div>
       </AuthShell>
     );
   }

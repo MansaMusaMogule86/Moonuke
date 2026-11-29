@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/Button";
 import { GoldGlowCard, PinkAccent, SmokySection } from "./Atmosphere";
 import { SectionHeading } from "./SectionHeading";
 
@@ -17,10 +18,38 @@ export function ForCreators() {
         <div className="lg:col-span-5">
           <SectionHeading
             id="creators-title"
-            eyebrow="For creators"
+            eyebrow="Creator Access"
             title={<>Your work, your audience, <em className="text-gold-soft">your terms.</em></>}
             lede="Creators join by invitation and are verified before their profile goes live. Earnings and payouts start when payments open."
           />
+          <div data-testid="creator-access-steps" className="mk-reveal mt-6 space-y-5 text-[14.5px] leading-relaxed text-stone">
+            <div>
+              <h3 className="font-display text-[19px] text-ivory">Already invited?</h3>
+              <p className="mt-1.5">
+                Open the personal onboarding link we sent you. It is private to you. You will set a password, sign in, and finish the review steps before your Studio opens.
+              </p>
+              <p className="mt-1.5 text-[13.5px] text-ash">
+                Link expired or lost? Ask the person who invited you for a new one, or request access below.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-display text-[19px] text-ivory">Not invited yet?</h3>
+              <p className="mt-1.5">
+                Send a creator application. Submitting it only asks our team for a review: it does not create an account, and nothing goes live unless you are approved and invited.
+              </p>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button href="/signup?mode=creator" arrow className="w-full sm:w-auto">
+                  Request Creator Access
+                </Button>
+                <Button href="/signin" variant="outline" className="w-full sm:w-auto">
+                  Creator sign in
+                </Button>
+              </div>
+            </div>
+            <p className="text-[13.5px] text-ash">
+              Looking to follow creators instead? Fans join through a creator&apos;s own invitation link.
+            </p>
+          </div>
           <div className="mk-reveal relative mt-8 overflow-hidden rounded-[var(--radius-xl)] border border-gold/40 bg-[linear-gradient(145deg,rgb(34_22_35/0.86)_0%,rgb(12_10_14/0.94)_60%,rgb(52_16_31/0.55)_100%)] p-6 shadow-[inset_0_1px_0_rgb(243_213_138/0.28),0_24px_56px_-22px_rgba(0,0,0,0.9)]">
             <div
               aria-hidden="true"

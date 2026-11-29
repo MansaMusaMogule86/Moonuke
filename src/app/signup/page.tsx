@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { t } from "@/lib/i18n";
+import { sanitizeInternalPath } from "@/lib/safePath";
 import { getLocaleCookie, getViewer, RECRUIT_COOKIE } from "@/server/auth/request";
 import { googleAuthEnabled } from "@/server/env";
 import { featureEnabled } from "@/server/flags";
@@ -12,14 +13,6 @@ import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
 
 export const metadata: Metadata = { title: "Join DivaFans", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-
-function sanitizeNext(raw?: string): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
-  if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
-  return trimmed;
-}
 
 export default async function SignupPage({
   searchParams,
@@ -31,7 +24,7 @@ export default async function SignupPage({
     getViewer(),
     getLocaleCookie(),
   ]);
-  const safeNext = sanitizeNext(next);
+  const safeNext = sanitizeInternalPath(next);
 
   if (viewer) redirect(await resolvePostLoginDestination(viewer, safeNext));
 

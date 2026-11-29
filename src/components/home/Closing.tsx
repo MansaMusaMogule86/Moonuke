@@ -1,8 +1,10 @@
 import { Symbol } from "@/components/brand/Symbol";
 import { Button } from "@/components/ui/Button";
+import { directoryItem, shouldPrefetch } from "@/config/navigation";
 import { AtmosphericCTA, SmokySection } from "./Atmosphere";
 
-export function Closing() {
+export function Closing({ canBrowse = false }: { canBrowse?: boolean }) {
+  const directory = directoryItem(canBrowse);
   return (
     <SmokySection ariaLabelledBy="closing-title" variant="closing" curve="arc">
       <div className="container-page">
@@ -22,21 +24,24 @@ export function Closing() {
             Sign in to see the creators you follow, or open your invitation link to create your account.
           </p>
           <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            {!canBrowse && (
+              <Button
+                href="/signin"
+                size="lg"
+                arrow
+                className="shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)]"
+              >
+                Sign in
+              </Button>
+            )}
             <Button
-              href="/signin"
-              size="lg"
-              arrow
-              className="shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)]"
-            >
-              Sign in
-            </Button>
-            <Button
-              href="/discover"
+              href={directory.href}
+              prefetch={shouldPrefetch(directory, canBrowse)}
               size="lg"
               variant="outline"
               className="border-gold/55 bg-ink/60 backdrop-blur-sm hover:border-gold hover:bg-gold/[0.08]"
             >
-              Discover Creators
+              {directory.label}
             </Button>
           </div>
         </AtmosphericCTA>

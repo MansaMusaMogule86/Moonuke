@@ -183,7 +183,15 @@ export async function decideApplication(
       const u = await q.one<{ email: string; alias: string; role: string }>(`select email::text as email, alias::text as alias, role from app.users where id = $1`, [app.user_id]);
       if (u) {
         const creator = u.role === "creator";
-        await enqueue(q, u.email, emails.approved({ alias: u.alias, role: creator ? "creator" : "member", url: `${appUrl()}${creator ? "/studio" : "/signin"}` }), app.user_id);
+        // A fan who joined through a creator's invite link signs in straight back to that creator.
+        const ref = creator
+          ? null
+          : await q.one<{ handle: string }>(
+              `select c.handle::text as handle from app.applications a join app.creators c on c.user_id = a.referral_creator_id where a.id = $1`,
+              [applicationId],
+            );
+        const memberPath = ref ? `/signin?next=${encodeURIComponent(`/c/${ref.handle}`)}` : "/signin";
+        await enqueue(q, u.email, emails.approved({ alias: u.alias, role: creator ? "creator" : "member", url: `${appUrl()}${creator ? "/studio" : memberPath}` }), app.user_id);
         approvedEmail = { to: u.email, alias: u.alias };
       }
     }

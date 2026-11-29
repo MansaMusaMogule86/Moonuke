@@ -6,6 +6,7 @@ import { brand } from "@/config/brand";
 import { env, isProd } from "@/server/env";
 import { clientIp, type TrustedProxy } from "@/server/net/ip";
 import { contextFrom } from "@/server/security/monitor";
+import { isDiscoveryPath, RETURN_PATH_HEADER, signInHref } from "@/lib/safePath";
 import { hashIp } from "./crypto";
 import { can, type Permission, type Viewer, type WorkspaceMode } from "./permissions";
 import { normalizeLocale, type Locale } from "@/lib/i18n";
@@ -85,6 +86,17 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 });
 
 /**
+ * Where a signed-out visitor is sent. Only the member directory remembers its
+ * destination (/signin?next=/discover…); every other protected route keeps the
+ * plain /signin redirect. The path comes from the proxy, never from the client,
+ * and is re-validated after sign-in by resolvePostLoginDestination.
+ */
+export async function signedOutDestination(): Promise<string> {
+  const requested = (await headers()).get(RETURN_PATH_HEADER);
+  return isDiscoveryPath(requested) ? signInHref(requested) : "/signin";
+}
+
+/**
  * Server-side gate for every protected page and action.
  * - no session → /signin
  * - second factor enrolled but not yet verified in this session → /signin/verify
@@ -98,7 +110,7 @@ export async function requireViewer(
   opts: { allowMfaSetup?: boolean } = {},
 ): Promise<Viewer> {
   const v = await getViewer();
-  if (!v) redirect("/signin");
+  if (!v) redirect(await signedOutDestination());
   if (v.mfa === "pending") redirect("/signin/verify");
   if (v.status !== "active") redirect("/pending");
   // Two-step sign-in is mandatory for owners everywhere; optional for creators and fans.

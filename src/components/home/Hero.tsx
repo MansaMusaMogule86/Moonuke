@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
+import { CREATOR_ACCESS, directoryItem, shouldPrefetch } from "@/config/navigation";
 
 const TRUST = [
   {
@@ -29,7 +30,8 @@ const TRUST = [
  * Preserves the obsidian/charcoal smoky atmosphere, champagne gold highlights,
  * neon pink lighting, diva line-art illustration, circular glow and pink waves.
  */
-export function Hero() {
+export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
+  const directory = directoryItem(canBrowse);
   return (
     <section
       aria-labelledby="hero-title"
@@ -110,20 +112,21 @@ export function Hero() {
 
           <div className="mk-rise-4 mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:items-center sm:gap-3 md:mt-6 lg:mt-8">
             <Button
-              href="/signup?mode=creator"
+              href={CREATOR_ACCESS.href}
               size="lg"
               arrow
               className="h-[46px] w-full px-6 text-[14.5px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_14px_40px_-8px_rgb(216_173_82/0.72)] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              Become a Diva
+              {CREATOR_ACCESS.label}
             </Button>
             <Button
-              href="/discover"
+              href={directory.href}
+              prefetch={shouldPrefetch(directory, canBrowse)}
               size="lg"
               variant="outline"
               className="h-[46px] w-full border-gold/55 bg-ink/60 px-6 text-[14.5px] text-ivory backdrop-blur-sm hover:border-gold hover:bg-gold/[0.08] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              Discover Creators
+              {directory.label}
             </Button>
           </div>
 

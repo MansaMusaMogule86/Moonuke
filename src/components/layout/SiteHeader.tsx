@@ -7,24 +7,25 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { brand } from "@/config/brand";
+import { primaryNav, shouldPrefetch } from "@/config/navigation";
 import { cn } from "@/lib/cn";
 
 /**
- * Public navigation. "Creators" opens the real directory, which asks visitors
- * to sign in. There is no pricing page (each creator sets prices), so none is
- * linked. Old homepage anchors (#circle, #tiers, #vault) still resolve.
+ * Public navigation. Labels and destinations come from the single map in
+ * src/config/navigation.ts (shared with the footer). The directory link says
+ * "Sign In to Browse" until the visitor is a signed-in member. There is no
+ * pricing page (each creator sets prices), so none is linked. Old homepage
+ * anchors (#circle, #tiers, #vault) still resolve.
  */
-export const NAV = [
-  { href: "/#discover", label: "Discover" },
-  { href: "/discover", label: "Creators" },
-  { href: "/#creators", label: "For Creators" },
-  { href: "/#features", label: "Features" },
-] as const;
 
 /** Primary registration entry: Fan signup or Creator application. */
 export const JOIN_HREF = "/signup";
 
-export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
+const navLink =
+  "relative block rounded-full px-4 py-2.5 text-[14px] text-ivory/90 transition-colors duration-[260ms] after:absolute after:inset-x-4 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-[260ms] hover:text-gold-soft hover:after:scale-x-100 focus-visible:text-gold-soft focus-visible:after:scale-x-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+
+export function SiteHeader({ overlay = false, canBrowse = false }: { overlay?: boolean; canBrowse?: boolean }) {
+  const nav = primaryNav(canBrowse);
   const [solid, setSolid] = useState(!overlay);
   const [open, setOpen] = useState(false);
 
@@ -56,12 +57,9 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
           <nav aria-label="Primary" className="hidden lg:block">
             <ul className="flex items-center gap-2 xl:gap-4">
-              {NAV.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="relative block rounded-full px-4 py-2.5 text-[14px] text-ivory/90 transition-colors duration-[260ms] after:absolute after:inset-x-4 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-[260ms] hover:text-gold-soft hover:after:scale-x-100"
-                  >
+              {nav.map((item) => (
+                <li key={item.id}>
+                  <Link href={item.href} prefetch={shouldPrefetch(item, canBrowse)} className={navLink}>
                     {item.label}
                   </Link>
                 </li>
@@ -104,12 +102,13 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
       <Sheet open={open} onOpenChange={setOpen} title={brand.name} description={brand.descriptor}>
         <nav aria-label="Mobile">
           <ul className="divide-y divide-line">
-            {NAV.map((item) => (
-              <li key={item.href}>
+            {nav.map((item) => (
+              <li key={item.id}>
                 <Link
                   href={item.href}
+                  prefetch={shouldPrefetch(item, canBrowse)}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-14 items-center justify-between text-[18px] text-ivory transition-colors active:text-gold"
+                  className="flex min-h-14 items-center justify-between rounded-md text-[18px] text-ivory transition-colors active:text-gold focus-visible:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   {item.label}
                   <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 text-gold">

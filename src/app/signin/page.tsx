@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { t } from "@/lib/i18n";
+import { isDiscoveryPath, sanitizeInternalPath, signInHref } from "@/lib/safePath";
 import { getLocaleCookie, getViewer } from "@/server/auth/request";
 import { googleAuthEnabled } from "@/server/env";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
@@ -21,7 +22,9 @@ export default async function SignInPage({
     getViewer(),
     getLocaleCookie(),
   ]);
-  if (viewer) redirect(await resolvePostLoginDestination(viewer, next));
+  const safeNext = sanitizeInternalPath(next);
+  if (viewer) redirect(await resolvePostLoginDestination(viewer, safeNext));
+  const fromDiscover = isDiscoveryPath(safeNext);
   const googleEnabled = googleAuthEnabled();
   const oauthMessage =
     oauth === "cancelled"
@@ -37,19 +40,23 @@ export default async function SignInPage({
   return (
     <AuthShell
       locale={locale}
-      returnTo={next ? `/signin?next=${encodeURIComponent(next)}` : "/signin"}
+      returnTo={signInHref(safeNext)}
       eyebrow={t(locale, "auth.signin.eyebrow")}
       title={t(locale, "auth.signin.title")}
       lede={
-        <p>
-          {t(locale, "auth.signin.newHere")}{" "}
-          <Link
-            href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
-            className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
-          >
-            {t(locale, "auth.signin.joinLink")}
-          </Link>
-        </p>
+        fromDiscover ? (
+          <p data-testid="signin-discover-note">{t(locale, "auth.signin.discoverNote")}</p>
+        ) : (
+          <p>
+            {t(locale, "auth.signin.newHere")}{" "}
+            <Link
+              href={safeNext ? `/signup?next=${encodeURIComponent(safeNext)}` : "/signup"}
+              className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
+            >
+              {t(locale, "auth.signin.joinLink")}
+            </Link>
+          </p>
+        )
       }
     >
       {oauthMessage && (
@@ -67,8 +74,8 @@ export default async function SignInPage({
           Your password was changed and every session was signed out. Sign in with the new password.
         </p>
       )}
-      {googleEnabled && <GoogleSignInButton locale={locale} nextPath={next} />}
-      <SignInForm next={next} locale={locale} />
+      {googleEnabled && <GoogleSignInButton locale={locale} nextPath={safeNext} />}
+      <SignInForm next={safeNext ?? undefined} locale={locale} />
       <p className="mt-8 text-[14px] text-stone">
         <Link href="/forgot" className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
           {t(locale, "auth.signin.forgot")}

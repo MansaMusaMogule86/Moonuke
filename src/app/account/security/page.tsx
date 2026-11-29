@@ -542,9 +542,9 @@ export default async function SecurityPage({
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-stone">
                 {tx(
-                  `Need assistance with an unlock, subscription, privacy concern, or safety report? Manage blocked accounts or review ${brand.name} policies below.`,
-                  `Besoin d’aide pour un déblocage, un abonnement, la confidentialité ou un signalement ? Gérez les comptes bloqués ou consultez les règles ${brand.name} ci-dessous.`,
-                  `تحتاج مساعدة في فتح محتوى أو اشتراك أو خصوصية أو بلاغ سلامة؟ أدر الحسابات المحظورة أو راجع سياسات ${brand.name} أدناه.`,
+                  `Need help with privacy or safety on ${brand.name}? Manage blocked accounts or report content below.`,
+                  `Besoin d’aide pour la confidentialité ou la sécurité sur ${brand.name} ? Gérez les comptes bloqués ou signalez un contenu ci-dessous.`,
+                  `تحتاج مساعدة في الخصوصية أو السلامة على ${brand.name}؟ أدر الحسابات المحظورة أو أبلغ عن محتوى أدناه.`,
                 )}
               </p>
               <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
@@ -554,17 +554,12 @@ export default async function SecurityPage({
                 >
                   {tx("Privacy & blocked accounts", "Confidentialité & comptes bloqués", "الخصوصية والحسابات المحظورة")}
                 </Link>
+                {/* Terms and privacy policy pages await counsel (DECISION_REGISTER L-7); link them here once written. */}
                 <Link
-                  href="/legal/terms"
+                  href="/takedown"
                   className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-ivory transition-colors hover:border-gold/50"
                 >
-                  {tx("Terms of Service", "Conditions d’utilisation", "شروط الخدمة")}
-                </Link>
-                <Link
-                  href="/legal/privacy"
-                  className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-ivory transition-colors hover:border-gold/50"
-                >
-                  {tx("Privacy Policy", "Politique de confidentialité", "سياسة الخصوصية")}
+                  {tx("Report content", "Signaler un contenu", "الإبلاغ عن محتوى")}
                 </Link>
               </div>
             </LuxuryPanel>

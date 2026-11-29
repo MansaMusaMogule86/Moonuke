@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { LuxuryPanel } from "@/components/ui/Cinematic";
 import { cn } from "@/lib/cn";
-import { requireViewer } from "@/server/auth/request";
+import { getLocaleCookie, requireViewer } from "@/server/auth/request";
 import { listSessions } from "@/server/services/account";
+import { getOnboarding } from "@/server/services/creatorOnboarding";
 import { getUserPreferences } from "@/server/services/fan";
 import { mfaStatus } from "@/server/services/mfa";
 import { resolveWorkspaceIdentity } from "@/server/services/workspace";
@@ -67,19 +68,25 @@ export default async function SecurityPage({
 }: {
   searchParams: Promise<{ setup?: string; section?: string }>;
 }) {
-  const viewer = await requireViewer(undefined, { allowMfaSetup: true });
+  const [viewer, locale] = await Promise.all([
+    requireViewer(undefined, { allowMfaSetup: true }),
+    getLocaleCookie(),
+  ]);
   const { setup, section } = await searchParams;
-  const [mfa, sessions, prefs] = await Promise.all([
+  const [mfa, sessions, prefs, creatorOnboarding] = await Promise.all([
     mfaStatus(viewer),
     listSessions(viewer),
     getUserPreferences(viewer),
+    viewer.role === "creator" ? getOnboarding(viewer) : Promise.resolve(null),
   ]);
 
   const mustEnrol =
     (viewer.role === "owner" || viewer.role === "creator") && !mfa.enrolled;
+  const creatorStudioUnlocked = viewer.role === "creator" && viewer.aal === 2;
+  const creatorHandle = creatorOnboarding?.profile?.handle ?? null;
   const isFan = viewer.role === "member" || viewer.role === "creator";
-  const fanIdentity = resolveWorkspaceIdentity(viewer, "fan");
-  const studioIdentity = resolveWorkspaceIdentity(viewer, "studio");
+  const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
+  const studioIdentity = resolveWorkspaceIdentity(viewer, "studio", locale);
 
   const validSections: SettingsSection[] = isFan
     ? ["profile", "security", "notifications", "billing", "sessions", "support"]
@@ -160,6 +167,20 @@ export default async function SecurityPage({
 
   return (
     <div className="mx-auto max-w-[1160px] px-5 pb-28 pt-6 md:px-10 md:pt-8">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-[13px] text-stone">
+        {creatorStudioUnlocked ? (
+          <Link href="/studio" className="transition-colors hover:text-gold-soft">
+            Creator Studio
+          </Link>
+        ) : (
+          <Link href={viewer.role === "owner" ? "/owner" : "/home"} className="transition-colors hover:text-gold-soft">
+            {viewer.role === "owner" ? "Owner Console" : "Fan View"}
+          </Link>
+        )}
+        <span aria-hidden="true" className="text-ash">/</span>
+        <span className="font-medium text-ivory">Account &amp; Settings</span>
+      </nav>
+
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.2em] text-gold-soft">
@@ -295,26 +316,48 @@ export default async function SecurityPage({
                     <h2 id="creator-id-h" className="font-display text-[26px] text-ivory">
                       Creator Studio Identity
                     </h2>
-                    <Badge tone="vip">Creator Studio</Badge>
+                    <Badge tone={creatorStudioUnlocked ? "vip" : "neutral"}>
+                      {creatorStudioUnlocked ? "Creator Studio" : "MFA Required"}
+                    </Badge>
                   </div>
                   <p className="mt-3 text-[15px] leading-relaxed text-stone">
                     In Creator Studio and on your public profile, you appear as{" "}
                     <strong className="font-medium text-ivory">{studioIdentity.displayName}</strong>.
-                    Manage your Diva name, bio, social links, and storefront inside Creator Studio Settings.
+                    {creatorStudioUnlocked
+                      ? " Manage your Diva name, bio, social accounts, and public storefront in Creator Settings."
+                      : " Complete Two-Step Sign-In (TOTP MFA) first to unlock Creator Studio and edit your Diva profile."}
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
-                      href="/studio/settings"
-                      className="inline-flex h-11 items-center rounded-full border border-gold/50 bg-gold/[0.14] px-5 text-[14px] font-medium text-gold-soft transition-colors hover:bg-gold/[0.22]"
-                    >
-                      Open Creator Studio Settings →
-                    </Link>
-                    <Link
-                      href="/studio"
-                      className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-[14px] text-ivory transition-colors hover:border-gold/50"
-                    >
-                      Go to Creator Studio
-                    </Link>
+                    {creatorStudioUnlocked ? (
+                      <>
+                        <Link
+                          href="/studio/settings?tab=profile"
+                          data-testid="open-creator-settings-link"
+                          className="inline-flex h-11 items-center gap-1.5 rounded-full border border-gold/50 bg-gold/[0.14] px-5 text-[14px] font-medium text-gold-soft transition-colors hover:bg-gold/[0.22]"
+                        >
+                          <span>Edit Diva Profile & Settings</span>
+                          <span aria-hidden="true" className="inline-block rtl-flip">→</span>
+                        </Link>
+                        {creatorHandle && (
+                          <Link
+                            href={`/c/${creatorHandle}`}
+                            data-testid="view-public-creator-profile-link"
+                            className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-[14px] text-ivory transition-colors hover:border-pink/50 hover:text-gold-soft"
+                          >
+                            View Public Profile (<span className="ltr-isolate">@{creatorHandle}</span>)
+                          </Link>
+                        )}
+                      </>
+                    ) : (
+                      <Link
+                        href="/account/security?section=security"
+                        data-testid="setup-mfa-for-studio-link"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[linear-gradient(180deg,var(--mk-gold-soft)_0%,var(--mk-gold)_100%)] px-5 text-[14px] font-medium text-ink transition hover:brightness-105"
+                      >
+                        <span>Set up Two-Step Sign-In to Unlock Studio</span>
+                        <span aria-hidden="true" className="inline-block rtl-flip">→</span>
+                      </Link>
+                    )}
                   </div>
                 </LuxuryPanel>
               ) : (

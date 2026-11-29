@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { Check, FormMessage, Submit } from "@/components/forms";
 import { Field } from "@/components/ui/Field";
 import { idle } from "@/lib/forms";
@@ -13,6 +14,7 @@ export type RegistrationMode = "choose" | "fan" | "creator";
 
 type Props = {
   locale?: Locale;
+  googleEnabled?: boolean;
   initialMode: RegistrationMode;
   creatorHandle?: string | null;
   creatorDisplayName?: string | null;
@@ -22,6 +24,7 @@ type Props = {
 
 export function RegistrationFlow({
   locale = "en",
+  googleEnabled = false,
   initialMode,
   creatorHandle,
   creatorDisplayName,
@@ -115,6 +118,14 @@ export function RegistrationFlow({
             </button>
           )}
         </div>
+
+        {googleEnabled && (
+          <GoogleSignInButton
+            locale={locale}
+            nextPath={nextPath}
+            creatorHandle={creatorHandle}
+          />
+        )}
 
         <form action={fanAction} className="space-y-6" noValidate>
           {nextPath && <input type="hidden" name="next" value={nextPath} />}

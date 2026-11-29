@@ -65,12 +65,18 @@ const schema = z.object({
   FEATURE_CREATOR_REFERRALS: z.enum(["on", "off"]).default("off"),
   // Google Search Console HTML-tag verification token (the content="…" value only).
   GOOGLE_SITE_VERIFICATION: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/, "GOOGLE_SITE_VERIFICATION must be the token from Search Console's HTML tag").optional(),
+  // Google OAuth 2.0 / OIDC (server-only). When both are set, "Continue with Google" is enabled.
+  GOOGLE_CLIENT_ID: z.string().min(10).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
 });
 
 export type Env = z.infer<typeof schema> & { APP_SECRET: string };
 
 /** Live security emails are off unless SECURITY_ALERTS_ENABLED is exactly "true". */
 export const securityAlertsEnabled = () => env().SECURITY_ALERTS_ENABLED === "true";
+
+/** Google Sign-In is enabled only when both server-side OAuth credentials are configured. */
+export const googleAuthEnabled = () => Boolean(env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET);
 
 /** Problems that make a configuration unsafe for production. */
 export function productionProblems(e: z.infer<typeof schema>): string[] {

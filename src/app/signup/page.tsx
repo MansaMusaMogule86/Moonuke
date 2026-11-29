@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { t } from "@/lib/i18n";
 import { getLocaleCookie, getViewer, RECRUIT_COOKIE } from "@/server/auth/request";
+import { googleAuthEnabled } from "@/server/env";
 import { referralCreator } from "@/server/services/creatorReferral";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
 import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
@@ -65,6 +66,7 @@ export default async function SignupPage({
     >
       <RegistrationFlow
         locale={locale}
+        googleEnabled={googleAuthEnabled()}
         initialMode={initialMode}
         creatorHandle={creator?.handle ?? null}
         creatorDisplayName={creator?.displayName ?? null}

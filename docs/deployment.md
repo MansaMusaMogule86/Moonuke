@@ -2,6 +2,8 @@
 
 **Nothing has been deployed.** This is the runbook for when deployment is approved. Payments stay disabled whatever the configuration (there is no approved provider).
 
+**Self-hosting on a VPS (Docker + Postgres + Traefik), including moving off Vercel and Supabase:** see `docs/deployment-vps.md`. Everything below still applies; that file covers the container setup, scheduled jobs and the fresh-start owner bootstrap (no data is copied from Supabase).
+
 ## 1. Requirements
 - Node 22 LTS and pnpm 10.
 - PostgreSQL 15 or later. Supabase works; use the pooled connection string with a role that owns schema `app`.

@@ -48,13 +48,13 @@ describe("public fan registration & email verification", () => {
     expect(n?.n).toBe(0);
   });
 
-  it("creates an active fan account immediately with auto-generated private alias and verification email", async () => {
+  it("creates a pending fan account (owner approves) with auto-generated private alias and verification email", async () => {
     const r = await registerPublicFan(
       { email: "new.fan@example.test", password: "very-secure-password-123", ...viaInvite },
       meta,
     );
     expect(r.viewer.role).toBe("member");
-    expect(r.viewer.status).toBe("active");
+    expect(r.viewer.status).toBe("pending");
     expect(r.viewer.fanAlias).toMatch(/^Member [0-9A-F]{6}$/);
 
     const dbUser = await system((q) =>
@@ -64,7 +64,7 @@ describe("public fan registration & email verification", () => {
       ),
     );
     expect(dbUser?.role).toBe("member");
-    expect(dbUser?.status).toBe("active");
+    expect(dbUser?.status).toBe("pending");
     expect(dbUser?.email_verified_at).toBeNull();
 
     // Verification email was queued in outbox
@@ -98,8 +98,9 @@ describe("public fan registration & email verification", () => {
       meta,
     );
     expect(r.creatorHandle).toBe("isadora");
+    // Pending until the owner approves, so even a safe creator return URL waits.
     const dest = await resolvePostLoginDestination(r.viewer, `/c/${r.creatorHandle}`);
-    expect(dest).toBe("/c/isadora");
+    expect(dest).toBe("/pending");
 
     const ref = await system((q) =>
       q.one<{ creator_id: string }>(`select creator_id from app.creator_referrals where user_id = $1`, [r.userId]),

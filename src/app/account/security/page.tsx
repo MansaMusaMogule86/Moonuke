@@ -31,8 +31,8 @@ type SettingsSection =
   | "support";
 
 /** Coarse, non-identifying description of a user agent. */
-function device(ua: string | null) {
-  if (!ua) return "Unknown device";
+function device(ua: string | null, on = "on", unknown = "Unknown device") {
+  if (!ua) return unknown;
   const os = /iPhone|iPad/.test(ua)
     ? "iOS"
     : /Android/.test(ua)
@@ -53,11 +53,11 @@ function device(ua: string | null) {
         : /Safari\//.test(ua)
           ? "Safari"
           : "Browser";
-  return `${br} on ${os}`;
+  return `${br} ${on} ${os}`;
 }
 
-const when = (d: Date) =>
-  new Date(d).toLocaleString("en-GB", {
+const when = (d: Date, tag = "en-GB") =>
+  new Date(d).toLocaleString(tag, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -86,6 +86,11 @@ export default async function SecurityPage({
   const isFan = viewer.role === "member" || viewer.role === "creator";
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
   const studioIdentity = resolveWorkspaceIdentity(viewer, "studio", locale);
+  const isAr = locale === "ar";
+  const isFr = locale === "fr";
+  const tx = (en: string, fr: string, ar: string) => (isAr ? ar : isFr ? fr : en);
+  const dateTag = isAr ? "ar" : isFr ? "fr-FR" : "en-GB";
+  const deviceName = (ua: string | null) => device(ua, tx("on", "sur", "على"), tx("Unknown device", "Appareil inconnu", "جهاز غير معروف"));
 
   const validSections: SettingsSection[] = isFan
     ? ["profile", "security", "notifications", "billing", "sessions", "support"]
@@ -111,53 +116,57 @@ export default async function SecurityPage({
       ? [
           {
             id: "profile" as const,
-            label: "Profile & Identity",
-            description: "Fan alias & Creator Studio identity",
+            label: tx("Profile & Identity", "Profil & identité", "الملف والهوية"),
+            description: tx("Fan alias & Creator Studio identity", "Alias fan & identité Creator Studio", "اسم المعجب وهوية استوديو المبدعة"),
             href: "/account/security?section=profile",
           },
         ]
       : []),
     {
       id: "security",
-      label: "Security & MFA",
-      description: "Password, TOTP authenticator & recovery",
+      label: tx("Security & MFA", "Sécurité & MFA", "الأمان والتحقق الثنائي"),
+      description: tx("Password, TOTP authenticator & recovery", "Mot de passe, authentificateur TOTP & récupération", "كلمة المرور وتطبيق المصادقة والاسترداد"),
       href: "/account/security?section=security",
-      badge: mfa.enrolled ? "Protected" : mustEnrol ? "Required" : undefined,
+      badge: mfa.enrolled ? tx("Protected", "Protégé", "محمي") : mustEnrol ? tx("Required", "Requis", "مطلوب") : undefined,
     },
     ...(isFan
       ? [
           {
             id: "privacy" as const,
-            label: "Privacy & Safety",
-            description: "Blocked accounts & safety controls",
+            label: tx("Privacy & Safety", "Confidentialité & sécurité", "الخصوصية والسلامة"),
+            description: tx("Blocked accounts & safety controls", "Comptes bloqués & contrôles de sécurité", "الحسابات المحظورة وأدوات السلامة"),
             href: "/account/privacy",
           },
           {
             id: "notifications" as const,
-            label: "Notifications",
-            description: "Feed alerts, messages & digests",
+            label: tx("Notifications", "Notifications", "الإشعارات"),
+            description: tx("Feed alerts, messages & digests", "Alertes, messages & résumés", "التنبيهات والرسائل والملخصات"),
             href: "/account/security?section=notifications",
           },
           {
             id: "billing" as const,
-            label: "Billing & Payments",
-            description: "Subscriptions, receipts & history",
+            label: tx("Billing & Payments", "Facturation & paiements", "الفواتير والمدفوعات"),
+            description: tx("Subscriptions, receipts & history", "Abonnements, reçus & historique", "الاشتراكات والإيصالات والسجل"),
             href: "/account/security?section=billing",
           },
         ]
       : []),
     {
       id: "sessions",
-      label: "Devices & Sessions",
-      description: `${sessions.length} active ${sessions.length === 1 ? "session" : "sessions"}`,
+      label: tx("Devices & Sessions", "Appareils & sessions", "الأجهزة والجلسات"),
+      description: tx(
+        `${sessions.length} active ${sessions.length === 1 ? "session" : "sessions"}`,
+        `${sessions.length} session${sessions.length === 1 ? "" : "s"} active${sessions.length === 1 ? "" : "s"}`,
+        `الجلسات النشطة: ${sessions.length}`,
+      ),
       href: "/account/security?section=sessions",
     },
     ...(isFan
       ? [
           {
             id: "support" as const,
-            label: "Help & Support",
-            description: "Creator applications & policies",
+            label: tx("Help & Support", "Aide & assistance", "المساعدة والدعم"),
+            description: tx("Creator applications & policies", "Candidatures créatrices & règles", "طلبات المبدعات والسياسات"),
             href: "/account/security?section=support",
           },
         ]
@@ -169,25 +178,25 @@ export default async function SecurityPage({
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-[13px] text-stone">
         {viewer.role === "creator" ? (
           <Link href="/studio" className="transition-colors hover:text-gold-soft">
-            Creator Studio
+            {tx("Creator Studio", "Studio Créateur", "استوديو المبدعة")}
           </Link>
         ) : (
           <Link href={viewer.role === "owner" ? "/owner" : "/home"} className="transition-colors hover:text-gold-soft">
-            {viewer.role === "owner" ? "Owner Console" : "Fan View"}
+            {viewer.role === "owner" ? tx("Owner Console", "Console propriétaire", "لوحة المالك") : tx("Fan View", "Espace fan", "واجهة المعجبين")}
           </Link>
         )}
         <span aria-hidden="true" className="text-ash">/</span>
-        <span className="font-medium text-ivory">Account &amp; Settings</span>
+        <span className="font-medium text-ivory">{tx("Account & Settings", "Compte & paramètres", "الحساب والإعدادات")}</span>
       </nav>
 
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.2em] text-gold-soft">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-pink shadow-[0_0_8px_var(--mk-pink)]" />
-            <span>Account Control Center</span>
+            <span>{tx("Account Control Center", "Centre de contrôle du compte", "مركز التحكم بالحساب")}</span>
           </p>
           <h1 className="mt-2 font-display text-[32px] leading-[1.08] tracking-[-0.015em] text-ivory md:text-[42px]">
-            Account & <em className="text-metal">Settings</em>
+            {tx("Account &", "Compte &", "الحساب")} <em className="text-metal">{tx("Settings", "paramètres", "والإعدادات")}</em>
           </h1>
         </div>
       </header>
@@ -197,16 +206,20 @@ export default async function SecurityPage({
           role="alert"
           className="lux-panel-pink mb-8 rounded-[var(--radius-lg)] px-5 py-4 text-[15px] leading-relaxed text-ivory"
         >
-          <strong className="font-medium text-gold-soft">Two-step sign-in required:</strong>{" "}
-          Two-step sign-in (TOTP MFA) is mandatory for owner accounts before accessing Owner tools.
-          {setup === "required" ? " Complete setup below to continue." : ""}
+          <strong className="font-medium text-gold-soft">{tx("Two-step sign-in required:", "Connexion en deux étapes requise :", "تسجيل الدخول بخطوتين مطلوب:")}</strong>{" "}
+          {tx(
+            "Two-step sign-in (TOTP MFA) is mandatory for owner accounts before accessing Owner tools.",
+            "La connexion en deux étapes (TOTP MFA) est obligatoire pour les comptes propriétaires avant d’accéder aux outils.",
+            "تسجيل الدخول بخطوتين (TOTP MFA) إلزامي لحسابات المالك قبل الوصول إلى أدوات المالك.",
+          )}
+          {setup === "required" ? tx(" Complete setup below to continue.", " Terminez la configuration ci-dessous pour continuer.", " أكمل الإعداد أدناه للمتابعة.") : ""}
         </div>
       )}
 
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         {/* Dedicated Settings Section Navigation */}
         <nav
-          aria-label="Account settings sections"
+          aria-label={tx("Account settings sections", "Sections des paramètres", "أقسام إعدادات الحساب")}
           data-testid="settings-section-nav"
           className="min-w-0 lg:col-span-4 lg:sticky lg:top-[92px]"
         >
@@ -267,7 +280,7 @@ export default async function SecurityPage({
                         <span
                           className={cn(
                             "mt-0.5 shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                            item.badge === "Required"
+                            mustEnrol && item.id === "security"
                               ? "border border-pink/45 bg-pink/15 text-pink-soft"
                               : "border border-gold/40 bg-gold/15 text-gold-soft",
                           )}
@@ -290,14 +303,22 @@ export default async function SecurityPage({
               <LuxuryPanel accent="gold" ariaLabelledBy="fan-alias-h">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 id="fan-alias-h" className="font-display text-[26px] text-ivory">
-                    Fan View Alias
+                    {tx("Fan View Alias", "Alias de l’espace fan", "اسم المعجب")}
                   </h2>
-                  <Badge tone="neutral">Fan Identity</Badge>
+                  <Badge tone="neutral">{tx("Fan Identity", "Identité fan", "هوية المعجب")}</Badge>
                 </div>
                 <p className="mt-3 text-[15px] leading-relaxed text-stone">
                   {viewer.role === "creator"
-                    ? `This alias is shown when you browse Fan View, subscribe to other creators, or send fan messages. Your public Creator Studio identity (${studioIdentity.displayName}) is never exposed as your fan alias.`
-                    : "This alias is shown in Fan View and in private messages with creators. Your private email address is never shared."}
+                    ? tx(
+                        `This alias is shown when you browse Fan View, subscribe to other creators, or send fan messages. Your public Creator Studio identity (${studioIdentity.displayName}) is never exposed as your fan alias.`,
+                        `Cet alias s’affiche lorsque vous naviguez dans l’espace fan, vous abonnez à d’autres créatrices ou envoyez des messages. Votre identité publique Creator Studio (${studioIdentity.displayName}) n’est jamais révélée comme alias fan.`,
+                        `يظهر هذا الاسم عند تصفحكِ واجهة المعجبين أو اشتراككِ مع مبدعات أخريات أو إرسال الرسائل. لا تُكشف هويتكِ العامة في استوديو المبدعة (${studioIdentity.displayName}) أبداً كاسم معجب.`,
+                      )
+                    : tx(
+                        "This alias is shown in Fan View and in private messages with creators. Your private email address is never shared.",
+                        "Cet alias s’affiche dans l’espace fan et dans les messages privés avec les créatrices. Votre adresse e-mail n’est jamais partagée.",
+                        "يظهر هذا الاسم في واجهة المعجبين وفي الرسائل الخاصة مع المبدعات. لا تتم مشاركة بريدك الإلكتروني أبداً.",
+                      )}
                 </p>
                 <div className="mt-6">
                   <FanAliasForm
@@ -311,14 +332,14 @@ export default async function SecurityPage({
                 <LuxuryPanel accent="pink" ariaLabelledBy="creator-id-h">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 id="creator-id-h" className="font-display text-[26px] text-ivory">
-                      Creator Studio Identity
+                      {tx("Creator Studio Identity", "Identité Creator Studio", "هوية استوديو المبدعة")}
                     </h2>
-                    <Badge tone="vip">Creator Studio</Badge>
+                    <Badge tone="vip">{tx("Creator Studio", "Studio Créateur", "استوديو المبدعة")}</Badge>
                   </div>
                   <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                    In Creator Studio and on your public profile, you appear as{" "}
-                    <strong className="font-medium text-ivory">{studioIdentity.displayName}</strong>.
-                    {" Manage your Diva name, bio, social accounts, and public storefront in Creator Settings."}
+                    {tx("In Creator Studio and on your public profile, you appear as", "Dans Creator Studio et sur votre profil public, vous apparaissez sous le nom", "في استوديو المبدعة وعلى ملفكِ العام، تظهرين باسم")}{" "}
+                    <strong className="font-medium text-ivory">{studioIdentity.displayName}</strong>.{" "}
+                    {tx("Manage your Diva name, bio, social accounts, and public storefront in Creator Settings.", "Gérez votre nom Diva, votre bio, vos réseaux et votre vitrine dans les paramètres créatrice.", "أديري اسمكِ الفني وسيرتكِ وحساباتكِ وواجهتكِ العامة من إعدادات المبدعة.")}
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3">
                     <>
@@ -327,7 +348,7 @@ export default async function SecurityPage({
                           data-testid="open-creator-settings-link"
                           className="inline-flex h-11 items-center gap-1.5 rounded-full border border-gold/50 bg-gold/[0.14] px-5 text-[14px] font-medium text-gold-soft transition-colors hover:bg-gold/[0.22]"
                         >
-                          <span>Edit Diva Profile & Settings</span>
+                          <span>{tx("Edit Diva Profile & Settings", "Modifier le profil Diva & paramètres", "تعديل ملف Diva والإعدادات")}</span>
                           <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                         </Link>
                         {creatorHandle && (
@@ -336,7 +357,7 @@ export default async function SecurityPage({
                             data-testid="view-public-creator-profile-link"
                             className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-[14px] text-ivory transition-colors hover:border-pink/50 hover:text-gold-soft"
                           >
-                            View Public Profile (<span className="ltr-isolate">@{creatorHandle}</span>)
+                            {tx("View Public Profile", "Voir le profil public", "عرض الملف العام")} (<span className="ltr-isolate">@{creatorHandle}</span>)
                           </Link>
                         )}
                     </>
@@ -346,19 +367,23 @@ export default async function SecurityPage({
                 <LuxuryPanel id="creator-application" ariaLabelledBy="apply-creator-h">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 id="apply-creator-h" className="font-display text-[26px] text-ivory">
-                      Apply to Become a Diva
+                      {tx("Apply to Become a Diva", "Postuler pour devenir Diva", "قدّمي طلباً لتصبحي Diva")}
                     </h2>
-                    <Badge tone="member">Invite-only review</Badge>
+                    <Badge tone="member">{tx("Invite-only review", "Examen sur invitation", "مراجعة بالدعوة فقط")}</Badge>
                   </div>
                   <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                    Creator Studio is reserved for approved {brand.name} creators. Submit an application with your social profiles for review by our team.
+                    {tx(
+                      `Creator Studio is reserved for approved ${brand.name} creators. Submit an application with your social profiles for review by our team.`,
+                      `Creator Studio est réservé aux créatrices ${brand.name} approuvées. Envoyez une candidature avec vos profils sociaux pour examen par notre équipe.`,
+                      `استوديو المبدعة مخصص للمبدعات المعتمدات على ${brand.name}. قدّمي طلباً مع حساباتكِ على مواقع التواصل لتراجعه فرقتنا.`,
+                    )}
                   </p>
                   <div className="mt-6">
                     <Link
                       href="/signup?mode=creator"
                       className="inline-flex h-11 items-center rounded-full border border-gold/50 bg-gold/[0.14] px-5 text-[14px] font-medium text-gold-soft transition-colors hover:bg-gold/[0.22]"
                     >
-                      Apply as a Diva →
+                      {tx("Apply as a Diva", "Postuler comme Diva", "التقديم كـ Diva")} <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                     </Link>
                   </div>
                 </LuxuryPanel>
@@ -371,19 +396,21 @@ export default async function SecurityPage({
               <LuxuryPanel accent="gold" ariaLabelledBy="mfa-h">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 id="mfa-h" className="font-display text-[26px] text-ivory">
-                    Two-Step Sign-In (TOTP MFA)
+                    {tx("Two-Step Sign-In (TOTP MFA)", "Connexion en deux étapes (TOTP MFA)", "تسجيل الدخول بخطوتين (TOTP MFA)")}
                   </h2>
                   <Badge tone={mfa.enrolled ? "vip" : "neutral"}>
-                    {mfa.enrolled ? "Enabled" : "Not enrolled"}
+                    {mfa.enrolled ? tx("Enabled", "Activée", "مفعّل") : tx("Not enrolled", "Non activée", "غير مفعّل")}
                   </Badge>
                   {mfa.mandatory && (
-                    <Badge tone="member">
-                      {viewer.role === "owner" ? "Mandatory for Owner" : "Mandatory for Creators"}
-                    </Badge>
+                    <Badge tone="member">{tx("Mandatory for Owner", "Obligatoire pour le propriétaire", "إلزامي للمالك")}</Badge>
                   )}
                 </div>
                 <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                  Protect your account with a 6-digit verification code from an authenticator app (1Password, Google Authenticator, Authy) after entering your password.
+                  {tx(
+                    "Protect your account with a 6-digit verification code from an authenticator app (1Password, Google Authenticator, Authy) after entering your password.",
+                    "Protégez votre compte avec un code à 6 chiffres issu d’une application d’authentification (1Password, Google Authenticator, Authy) après votre mot de passe.",
+                    "احمِ حسابك برمز من 6 أرقام من تطبيق مصادقة (1Password أو Google Authenticator أو Authy) بعد إدخال كلمة المرور.",
+                  )}
                 </p>
                 <div className="mt-6">
                   {mfa.enrolled ? (
@@ -399,10 +426,14 @@ export default async function SecurityPage({
 
               <LuxuryPanel ariaLabelledBy="pw-h">
                 <h2 id="pw-h" className="font-display text-[26px] text-ivory">
-                  Password
+                  {tx("Password", "Mot de passe", "كلمة المرور")}
                 </h2>
                 <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                  Use a strong unique password of at least 12 characters. Changing your password automatically signs out every other active device.
+                  {tx(
+                    "Use a strong unique password of at least 12 characters. Changing your password automatically signs out every other active device.",
+                    "Utilisez un mot de passe unique et robuste d’au moins 12 caractères. Le changer déconnecte automatiquement tous vos autres appareils.",
+                    "استخدم كلمة مرور قوية وفريدة من 12 حرفاً على الأقل. تغييرها يسجّل خروج جميع أجهزتك الأخرى تلقائياً.",
+                  )}
                 </p>
                 <div className="mt-6">
                   <PasswordForm />
@@ -414,10 +445,14 @@ export default async function SecurityPage({
           {activeSection === "notifications" && isFan && (
             <LuxuryPanel ariaLabelledBy="notif-h">
               <h2 id="notif-h" className="font-display text-[26px] text-ivory">
-                Notification Preferences
+                {tx("Notification Preferences", "Préférences de notification", "تفضيلات الإشعارات")}
               </h2>
               <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                Choose which activity updates appear in your {brand.name} notification feed and optional email digest.
+                {tx(
+                  `Choose which activity updates appear in your ${brand.name} notification feed and optional email digest.`,
+                  `Choisissez les activités affichées dans votre fil de notifications ${brand.name} et dans le résumé e-mail facultatif.`,
+                  `اختر التحديثات التي تظهر في إشعاراتك على ${brand.name} وفي ملخص البريد الاختياري.`,
+                )}
               </p>
               <div className="mt-6">
                 <PreferencesForm initial={prefs} />
@@ -428,23 +463,27 @@ export default async function SecurityPage({
           {activeSection === "billing" && isFan && (
             <LuxuryPanel accent="gold" ariaLabelledBy="billing-h">
               <h2 id="billing-h" className="font-display text-[26px] text-ivory">
-                Billing & Payments
+                {tx("Billing & Payments", "Facturation & paiements", "الفواتير والمدفوعات")}
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                Manage recurring monthly memberships, cancel upcoming renewals, and review receipts for unlocked posts and exclusive messages. Private payment details are never exposed here.
+                {tx(
+                  "Manage recurring monthly memberships, cancel upcoming renewals, and review receipts for unlocked posts and exclusive messages. Private payment details are never exposed here.",
+                  "Gérez vos abonnements mensuels, annulez les prochains renouvellements et consultez les reçus des publications et messages débloqués. Vos données de paiement ne sont jamais affichées ici.",
+                  "أدر عضوياتك الشهرية، وألغِ التجديدات القادمة، وراجع إيصالات المنشورات والرسائل المفتوحة. لا تظهر بيانات الدفع الخاصة هنا أبداً.",
+                )}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/library?tab=subscriptions"
                   className="inline-flex h-11 items-center rounded-full border border-gold/50 bg-gold/[0.14] px-5 text-[14px] font-medium text-gold-soft transition-colors hover:bg-gold/[0.22]"
                 >
-                  Manage subscriptions
+                  {tx("Manage subscriptions", "Gérer les abonnements", "إدارة الاشتراكات")}
                 </Link>
                 <Link
                   href="/library?tab=history"
                   className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-[14px] text-ivory transition-colors hover:border-gold/50"
                 >
-                  Purchase history & receipts
+                  {tx("Purchase history & receipts", "Historique & reçus", "سجل المشتريات والإيصالات")}
                 </Link>
               </div>
             </LuxuryPanel>
@@ -455,10 +494,14 @@ export default async function SecurityPage({
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 id="sess-h" className="font-display text-[26px] text-ivory">
-                    Devices & Active Sessions
+                    {tx("Devices & Active Sessions", "Appareils & sessions actives", "الأجهزة والجلسات النشطة")}
                   </h2>
                   <p className="mt-1.5 text-[14.5px] text-stone">
-                    Review devices signed into your {brand.name} account and revoke any session you don&apos;t recognize.
+                    {tx(
+                      `Review devices signed into your ${brand.name} account and revoke any session you don't recognize.`,
+                      `Vérifiez les appareils connectés à votre compte ${brand.name} et révoquez toute session inconnue.`,
+                      `راجع الأجهزة المسجّلة في حسابك على ${brand.name} وألغِ أي جلسة لا تعرفها.`,
+                    )}
                   </p>
                 </div>
                 <RevokeOthersForm />
@@ -472,17 +515,17 @@ export default async function SecurityPage({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <p className="text-[15.5px] font-medium text-ivory">
-                          {device(s.user_agent)}
+                          {deviceName(s.user_agent)}
                         </p>
-                        {s.current && <Badge tone="vip">This device</Badge>}
-                        {s.mfa && <Badge tone="member">2-step verified</Badge>}
+                        {s.current && <Badge tone="vip">{tx("This device", "Cet appareil", "هذا الجهاز")}</Badge>}
+                        {s.mfa && <Badge tone="member">{tx("2-step verified", "Vérifiée en 2 étapes", "تم التحقق بخطوتين")}</Badge>}
                       </div>
                       <p className="mt-1.5 text-[13.5px] text-stone">
-                        Signed in {when(s.created_at)} · Last active {when(s.last_seen_at)} · Expires {when(s.expires_at)}
+                        {tx("Signed in", "Connecté le", "سجّل الدخول")} {when(s.created_at, dateTag)} · {tx("Last active", "Dernière activité", "آخر نشاط")} {when(s.last_seen_at, dateTag)} · {tx("Expires", "Expire le", "تنتهي")} {when(s.expires_at, dateTag)}
                       </p>
                     </div>
                     {!s.current && (
-                      <RevokeSessionForm id={s.id} label={device(s.user_agent)} />
+                      <RevokeSessionForm id={s.id} label={deviceName(s.user_agent)} />
                     )}
                   </li>
                 ))}
@@ -493,29 +536,33 @@ export default async function SecurityPage({
           {activeSection === "support" && isFan && (
             <LuxuryPanel ariaLabelledBy="support-h">
               <h2 id="support-h" className="font-display text-[26px] text-ivory">
-                Help & Support
+                {tx("Help & Support", "Aide & assistance", "المساعدة والدعم")}
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-stone">
-                Need assistance with an unlock, subscription, privacy concern, or safety report? Manage blocked accounts or review {brand.name} policies below.
+                {tx(
+                  `Need assistance with an unlock, subscription, privacy concern, or safety report? Manage blocked accounts or review ${brand.name} policies below.`,
+                  `Besoin d’aide pour un déblocage, un abonnement, la confidentialité ou un signalement ? Gérez les comptes bloqués ou consultez les règles ${brand.name} ci-dessous.`,
+                  `تحتاج مساعدة في فتح محتوى أو اشتراك أو خصوصية أو بلاغ سلامة؟ أدر الحسابات المحظورة أو راجع سياسات ${brand.name} أدناه.`,
+                )}
               </p>
               <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
                 <Link
                   href="/account/privacy"
                   className="inline-flex h-11 items-center rounded-full border border-gold/45 bg-gold/[0.1] px-5 font-medium text-gold-soft transition-colors hover:bg-gold/[0.18]"
                 >
-                  Privacy & blocked accounts
+                  {tx("Privacy & blocked accounts", "Confidentialité & comptes bloqués", "الخصوصية والحسابات المحظورة")}
                 </Link>
                 <Link
                   href="/legal/terms"
                   className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-ivory transition-colors hover:border-gold/50"
                 >
-                  Terms of Service
+                  {tx("Terms of Service", "Conditions d’utilisation", "شروط الخدمة")}
                 </Link>
                 <Link
                   href="/legal/privacy"
                   className="inline-flex h-11 items-center rounded-full border border-line-strong px-5 text-ivory transition-colors hover:border-gold/50"
                 >
-                  Privacy Policy
+                  {tx("Privacy Policy", "Politique de confidentialité", "سياسة الخصوصية")}
                 </Link>
               </div>
             </LuxuryPanel>

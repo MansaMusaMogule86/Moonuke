@@ -62,7 +62,7 @@ export async function referralCreator(handle: string): Promise<ReferralCreator |
 export type FanSignupInput = { alias: string; email: string; password: string };
 
 /**
- * Create an active FAN account from a creator referral. Returns the new session
+ * Create a pending FAN account (with an application for the owner to approve) from a creator referral. Returns the new session
  * token and the handle to land on. Refused unless FEATURE_CREATOR_REFERRALS is on
  * and the creator is still eligible.
  */
@@ -90,8 +90,8 @@ export async function registerFanViaReferral(
     if (!c) throw new AppError("not_found", "This invite link is no longer available.");
     const u = await q
       .one<{ id: string }>(
-        `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, approved_at)
-         values ($1, $2, 'member', 'active', $3, now(), now()) returning id`,
+        `insert into app.users (email, password_hash, role, status, alias, adult_attested_at)
+         values ($1, $2, 'member', 'pending', $3, now()) returning id`,
         [email, passwordHash, alias],
       )
       .catch((e: { code?: string }) => {
@@ -99,6 +99,7 @@ export async function registerFanViaReferral(
         throw e;
       });
     await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2)`, [c.id, u!.id]);
+    await q.query(`insert into app.applications (user_id, referral_creator_id) values ($1, $2)`, [u!.id, c.id]);
     const sessionToken = await createSession(u!.id, meta.userAgent, q);
     await audit(q, { actorId: u!.id, action: "account.referral_signup", targetType: "creator", targetId: c.id, ipHash: meta.ipHash });
     return { sessionToken };

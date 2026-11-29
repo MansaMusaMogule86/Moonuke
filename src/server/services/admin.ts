@@ -129,12 +129,13 @@ export async function listApplications(viewer: Viewer, status: "pending" | "all"
   return asViewer(viewer, (q) =>
     q.query<ApplicationRow>(
       `select a.id, a.user_id, u.alias::text as alias, u.email::text as email, u.role, a.status, a.submitted_at,
-              i.note as invitation_note, ru.alias::text as referred_by
+              i.note as invitation_note, coalesce(ru.alias::text, rc.alias::text) as referred_by
          from app.applications a
          join app.users u on u.id = a.user_id
-         join app.invitations i on i.id = a.invitation_id
+         left join app.invitations i on i.id = a.invitation_id
          left join app.referral_requests r on r.id = i.referral_request_id
          left join app.users ru on ru.id = r.requester_id
+         left join app.users rc on rc.id = a.referral_creator_id
         where ($1 = 'all' or a.status = 'pending')
         order by a.submitted_at asc limit 200`,
       [status],

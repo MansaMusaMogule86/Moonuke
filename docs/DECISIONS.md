@@ -26,6 +26,9 @@
 | A19 | Phase 7 messaging: hybrid creator-controlled DMs, rich media, paid features, Blasts and layered moderation. Paid features stay disabled until a compliant provider is integrated; prioritise secure free messaging | Phase 7 brief |
 | A18 | Phase 6, the fan app: dashboard, vault, purchases, memberships with cancellation, notification centre ready for Messaging and Blasts. No payments, no new tracking, no fake transactions | Phase 6 brief |
 | A15 | Defer proposal emails, stalled-stage reminders and AI-drafted tiers or perks | Phase 4 session answers |
+| A21 | Launch stays **invitation-only** (reaffirms A1). No open fan sign-up: "Continue with Google" signs in existing accounts only and never creates one; `/signup` without a creator invite link is the creator application only | Launch debug session, 2026-11-29 |
+| A22 | Two-step sign-in is **optional for creators** (like fans). Owner MFA stays mandatory (A8) | Launch debug session, 2026-11-29 |
+| A23 | Fans who join through a creator's invite link (flag `creator_referrals`) start **pending** and need owner approval in the normal application queue, like invitation applicants | Launch debug session, 2026-11-29 |
 
 ## Confirmed defaults (owner confirmation, 2026-11-05)
 

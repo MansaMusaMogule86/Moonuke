@@ -233,7 +233,8 @@ export type PublicFanSignupInput = {
 };
 
 /**
- * Fan registration through a creator's invite link (role = 'member', status = 'active').
+ * Fan registration through a creator's invite link (role = 'member', status = 'pending'
+ *   with an application in the owner's queue; the owner approves before any access).
  * - Invitation-only: refused unless FEATURE_CREATOR_REFERRALS is on and the handle is a
  *   published, active creator. Attribution is always recorded.
  * - Supports optional anonymous fan alias (auto-generates 'Member <6-hex>' if omitted).
@@ -287,11 +288,13 @@ export async function registerPublicFan(
       throw new AppError("conflict", "That fan alias is already taken. Choose another.", "alias");
     }
 
+    // Pending until the owner approves (invitation + approval for every account).
     const user = await q.one<{ id: string }>(
-      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at, approved_at)
-       values ($1, $2, 'member', 'active', $3, $3, 'fan', now(), now()) returning id`,
+      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at)
+       values ($1, $2, 'member', 'pending', $3, $3, 'fan', now()) returning id`,
       [email, passwordHash, finalAlias],
     );
+    await q.query(`insert into app.applications (user_id, referral_creator_id) values ($1, $2)`, [user!.id, c.id]);
 
     const attributedHandle = c.handle;
     await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
@@ -316,7 +319,7 @@ export async function registerPublicFan(
     const viewer: Viewer = {
       id: user!.id,
       role: "member",
-      status: "active",
+      status: "pending",
       alias: finalAlias,
       fanAlias: finalAlias,
       preferredWorkspace: "fan",

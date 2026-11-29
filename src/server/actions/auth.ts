@@ -141,18 +141,17 @@ export async function fanSignupAction(handle: string, _prev: FormState, fd: Form
   if (!parsed.success) return { status: "error", message: "Please check the highlighted fields.", fields: fieldErrors(parsed.error), values };
 
   const meta = await requestMeta();
-  let destination = "/discover";
   try {
     await hitIp("apply", meta.ipHash, LIMITS.applySubmit);
     await hit(`signup:creator:${bucketKey("invite", handle)}`, LIMITS.applySubmit);
     const r = await registerFanViaReferral(handle, { alias: parsed.data.alias, email: parsed.data.email, password: parsed.data.password }, meta);
     await setSessionCookie(r.sessionToken);
-    destination = `/c/${r.handle}`;
   } catch (e) {
     if (isAppError(e)) return { status: "error", message: e.message, fields: e.field ? { [e.field]: e.message } : undefined, values };
     throw e;
   }
-  redirect(destination);
+  // The account waits for the owner's approval.
+  redirect("/pending");
 }
 
 /** Confirm an email address from its link. A POST (the page's button), so link scanners can't confirm by prefetching. */

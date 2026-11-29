@@ -1,6 +1,6 @@
 # Current status
 
-**Branch:** `claude/cool-noether-uvf5h7`. **Last code commit:** `96dd1d2`. **Deployed:** no. **Payments active:** no.
+**Branch:** `feat/auth-onboarding-audit-redesign` (base `claude/cool-noether-uvf5h7`). **Deployed:** no. **Payments active:** no.
 
 **Brand:** **DivaFans** (gold DF logo, black, gold and pink design system). See `docs/design-system.md` and `docs/deployment.md` §7.
 
@@ -123,6 +123,17 @@ Phases 10 and 11 (built, **switched off**; production refuses them):
 - **Restricted moderator role** (`docs/phase-11-moderators.md`): capability grants for members with MFA, reusing the existing queues, with every view and decision audited. Proposed defaults MOD1–MOD5.
 
 What's still open is in `docs/NEXT_PHASE.md`.
+
+Launch debug pass (2026-11-29, branch `feat/auth-onboarding-audit-redesign`; decisions A21–A23 in `docs/DECISIONS.md`):
+- **Invitation-only restored.** Recent commits had opened fan sign-up: Google sign-in created active accounts (and recorded 18+ without asking), and `/signup` had an open fan form. Now:
+  - Google signs in existing accounts only (`/signin?oauth=no_account` explains why otherwise).
+  - `registerPublicFan` refuses without a live creator invite link and the `creator_referrals` flag.
+  - `/signup` without an invite link is the creator application only.
+- **Invite-link fans need owner approval.** Both invite-link paths create a `pending` member plus an application (`applications.referral_creator_id`, migration `20261129000002`). The owner approves from the normal queue ("Vouched for by …").
+- **Creator MFA is optional** (owner MFA unchanged). Seeded creators keep a dev factor so the challenge path is tested.
+- **Fixed:** JS colour tokens out of sync with `tokens.css`; hard-coded brand name and domain on Studio and Account pages; browser tests behind the tabbed Settings redesign.
+- **Translated (FR/AR):** all panels on Creator Settings and Account & Settings. The form components inside Account settings (`SecurityForms.tsx`) are still English.
+- `pnpm verify` needs `pg_dump` on `PATH` for the backup drill (Windows: `C:\Program Files\PostgreSQL\18\bin`).
 
 ## Test results (last full local run: `pnpm verify`, Phase 11 working tree on `76bc22a`, PASS, 570 s)
 This was a **local** run. GitHub Actions did not run.

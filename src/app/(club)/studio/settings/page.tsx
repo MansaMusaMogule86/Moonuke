@@ -23,12 +23,30 @@ export const metadata: Metadata = { title: "Creator Settings · Studio" };
 type SettingsTab = "profile" | "social" | "verification";
 
 const statusCopy = {
-  not_started: ["Not started", "Save your profile, then confirm the statements below to request verification."],
-  submitted: ["Submitted", "The house has your request. You may be contacted to complete identity checks."],
-  in_review: ["In review", "The house is reviewing your verification."],
-  needs_more_info: ["More information needed", "The house needs more from you — see the note below, then resubmit."],
-  verified: ["Verified", "Your profile is live for members."],
-  rejected: ["Not approved", "Verification wasn't approved. You can update your details and resubmit."],
+  en: {
+    not_started: ["Not started", "Save your profile, then confirm the statements below to request verification."],
+    submitted: ["Submitted", "The house has your request. You may be contacted to complete identity checks."],
+    in_review: ["In review", "The house is reviewing your verification."],
+    needs_more_info: ["More information needed", "The house needs more from you — see the note below, then resubmit."],
+    verified: ["Verified", "Your profile is live for members."],
+    rejected: ["Not approved", "Verification wasn't approved. You can update your details and resubmit."],
+  },
+  fr: {
+    not_started: ["Non commencée", "Enregistrez votre profil, puis confirmez les déclarations ci-dessous pour demander la vérification."],
+    submitted: ["Envoyée", "La maison a reçu votre demande. Vous pourrez être contactée pour finaliser les vérifications d’identité."],
+    in_review: ["En cours d’examen", "La maison examine votre vérification."],
+    needs_more_info: ["Informations requises", "La maison a besoin d’éléments supplémentaires — voir la note ci-dessous, puis renvoyez."],
+    verified: ["Vérifiée", "Votre profil est visible par les membres."],
+    rejected: ["Non approuvée", "La vérification n’a pas été approuvée. Vous pouvez mettre à jour vos informations et renvoyer."],
+  },
+  ar: {
+    not_started: ["لم يبدأ", "احفظي ملفكِ، ثم أكّدي الإقرارات أدناه لطلب التوثيق."],
+    submitted: ["تم الإرسال", "وصل طلبكِ إلى الإدارة. قد نتواصل معكِ لإكمال التحقق من الهوية."],
+    in_review: ["قيد المراجعة", "تراجع الإدارة طلب التوثيق."],
+    needs_more_info: ["مطلوب معلومات إضافية", "تحتاج الإدارة إلى مزيد من المعلومات — راجعي الملاحظة أدناه ثم أعيدي الإرسال."],
+    verified: ["موثّقة", "ملفكِ ظاهر للأعضاء."],
+    rejected: ["لم تتم الموافقة", "لم تتم الموافقة على التوثيق. يمكنكِ تحديث بياناتكِ وإعادة الإرسال."],
+  },
 } as const;
 
 export default async function StudioSettingsPage({
@@ -57,7 +75,6 @@ export default async function StudioSettingsPage({
 
   const referralsOpen = featureEnabled("creator_referrals");
   const handle = ob.profile?.handle;
-  const [label, help] = statusCopy[ob.verification.status];
   const canSubmit = !!ob.profile && ["not_started", "needs_more_info", "rejected"].includes(ob.verification.status);
   const open = proposals.find((p) => p.status === "proposed");
   const initialChosenName = normalizeCreatorChosenName(
@@ -66,6 +83,8 @@ export default async function StudioSettingsPage({
 
   const isAr = locale === "ar";
   const isFr = locale === "fr";
+  const tx = (en: string, fr: string, ar: string) => (isAr ? ar : isFr ? fr : en);
+  const [label, help] = statusCopy[isAr ? "ar" : isFr ? "fr" : "en"][ob.verification.status];
 
   const navSections = [
     {
@@ -245,15 +264,17 @@ export default async function StudioSettingsPage({
               <LuxuryPanel accent="gold" ariaLabelledBy="creator-name-h">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="eyebrow text-gold-soft">Public identity</p>
+                    <p className="eyebrow text-gold-soft">{tx("Public identity", "Identité publique", "الهوية العامة")}</p>
                     <h2 id="creator-name-h" className="mt-1 font-display text-[26px] text-ivory">
-                      Creator Name
+                      {tx("Creator Name", "Nom de créatrice", "اسم المبدعة")}
                     </h2>
                   </div>
-                  <Badge tone="vip">Fixed prefix · Diva</Badge>
+                  <Badge tone="vip">{tx("Fixed prefix · Diva", "Préfixe fixe · Diva", "بادئة ثابتة · Diva")}</Badge>
                 </div>
                 <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-stone">
-                  Every creator on {brand.name} appears publicly as <strong className="text-ivory">Diva [chosen name]</strong>. You can update the portion after &ldquo;Diva&rdquo; at any time.
+                  {tx(`Every creator on ${brand.name} appears publicly as`, `Sur ${brand.name}, chaque créatrice apparaît publiquement sous le nom`, `تظهر كل مبدعة على ${brand.name} علناً باسم`)}{" "}
+                  <strong className="text-ivory">{tx("Diva [chosen name]", "Diva [nom choisi]", "Diva [الاسم المختار]")}</strong>.{" "}
+                  {tx("You can update the portion after “Diva” at any time.", "Vous pouvez modifier la partie après « Diva » à tout moment.", "يمكنكِ تعديل الجزء الذي يلي «Diva» في أي وقت.")}
                 </p>
                 <div className="mt-6">
                   <CreatorNameForm
@@ -267,10 +288,10 @@ export default async function StudioSettingsPage({
               <LuxuryPanel ariaLabelledBy="profile-h">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 id="profile-h" className="font-display text-[26px] text-ivory">
-                    Public Profile & Storefront
+                    {tx("Public Profile & Storefront", "Profil public & vitrine", "الملف العام والواجهة")}
                   </h2>
                   <Badge tone={ob.profile?.published ? "vip" : "neutral"}>
-                    {ob.profile?.published ? "Published" : "Private draft"}
+                    {ob.profile?.published ? tx("Published", "Publié", "منشور") : tx("Private draft", "Brouillon privé", "مسودة خاصة")}
                   </Badge>
                 </div>
                 <div className="mt-6">
@@ -287,29 +308,33 @@ export default async function StudioSettingsPage({
 
               <LuxuryPanel accent="pink" ariaLabelledBy="share-h">
                 <h2 id="share-h" className="font-display text-[24px] text-ivory">
-                  Public Creator URL & Fan Invite Link
+                  {tx("Public Creator URL & Fan Invite Link", "URL publique & lien d’invitation des fans", "الرابط العام ورابط دعوة المعجبين")}
                 </h2>
                 <p className="mt-2.5 max-w-2xl text-[14.5px] leading-relaxed text-stone">
-                  Share this link and new fans land directly on your profile with attribution preserved. Open to fans only — never grants creator privileges.
+                  {tx(
+                    "Share this link with fans you invite. They apply through it and the house approves each account before they get access. It never grants creator privileges.",
+                    "Partagez ce lien avec les fans que vous invitez. Ils postulent via ce lien et la maison approuve chaque compte avant tout accès. Il n’accorde jamais de droits de créatrice.",
+                    "شاركي هذا الرابط مع المعجبين الذين تدعينهم. يقدّمون طلبهم من خلاله وتوافق الإدارة على كل حساب قبل منحه الوصول. لا يمنح أبداً صلاحيات المبدعة.",
+                  )}
                 </p>
                 {handle ? (
                   <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                     <code className="ltr-isolate min-w-0 flex-1 truncate rounded-[var(--radius-sm)] border border-line bg-ink px-3.5 py-2.5 text-[13.5px] text-ivory">
                       {`${brand.siteUrl}/join/${handle}`}
                     </code>
-                    <CopyLink url={`${brand.siteUrl}/join/${handle}`} label="Copy invite link" className="shrink-0" />
+                    <CopyLink url={`${brand.siteUrl}/join/${handle}`} label={tx("Copy invite link", "Copier le lien", "نسخ رابط الدعوة")} className="shrink-0" />
                     <span className="shrink-0 text-[13.5px] text-stone">
-                      <span className="font-medium tabular-nums text-ivory">{referrals}</span> joined
+                      <span className="font-medium tabular-nums text-ivory">{referrals}</span> {tx("joined", "inscrits", "انضموا")}
                     </span>
                   </div>
                 ) : (
                   <p className="mt-4 text-[14.5px] text-stone">
-                    Save your profile with a username handle above to generate your public invite link.
+                    {tx("Save your profile with a username handle above to generate your public invite link.", "Enregistrez votre profil avec un identifiant ci-dessus pour générer votre lien d’invitation.", "احفظي ملفكِ مع اسم مستخدم أعلاه لإنشاء رابط الدعوة العام.")}
                   </p>
                 )}
                 {!referralsOpen && (
                   <p className="mt-4 text-[13.5px] leading-relaxed text-ash">
-                    Creator invite links aren&apos;t switched on yet, so this link is currently in preview.
+                    {tx("Creator invite links aren't switched on yet, so this link is currently in preview.", "Les liens d’invitation ne sont pas encore activés : ce lien est en aperçu.", "روابط الدعوة غير مفعّلة بعد، لذا هذا الرابط للمعاينة فقط حالياً.")}
                   </p>
                 )}
               </LuxuryPanel>
@@ -320,10 +345,14 @@ export default async function StudioSettingsPage({
             <>
               <LuxuryPanel accent="gold" ariaLabelledBy="socials-h">
                 <h2 id="socials-h" className="font-display text-[26px] text-ivory">
-                  Connected Social Accounts
+                  {tx("Connected Social Accounts", "Comptes sociaux connectés", "حسابات التواصل المرتبطة")}
                 </h2>
                 <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                  Link your active social profiles to help the house verify your identity and optionally display verified links on your {brand.name} page.
+                  {tx(
+                    `Link your active social profiles to help the house verify your identity and optionally display verified links on your ${brand.name} page.`,
+                    `Associez vos profils sociaux actifs pour aider la maison à vérifier votre identité et, si vous le souhaitez, afficher des liens vérifiés sur votre page ${brand.name}.`,
+                    `اربطي حساباتكِ النشطة لمساعدة الإدارة على التحقق من هويتكِ، ويمكنكِ عرض الروابط الموثّقة على صفحتكِ في ${brand.name}.`,
+                  )}
                 </p>
                 <div className="mt-6">
                   <SocialsManager socials={socials} />
@@ -332,15 +361,19 @@ export default async function StudioSettingsPage({
 
               <LuxuryPanel ariaLabelledBy="import-h">
                 <h2 id="import-h" className="font-display text-[26px] text-ivory">
-                  Import a Profile
+                  {tx("Import a Profile", "Importer un profil", "استيراد ملف شخصي")}
                 </h2>
                 <p className="mt-2.5 text-[15px] leading-relaxed text-stone">
-                  Bring your name, bio, and links from another platform by pasting them or choosing an export file. You review everything before anything is saved.
+                  {tx(
+                    "Bring your name, bio, and links from another platform by pasting them or choosing an export file. You review everything before anything is saved.",
+                    "Importez votre nom, votre bio et vos liens depuis une autre plateforme en les collant ou en choisissant un fichier d’export. Vous validez tout avant l’enregistrement.",
+                    "انقلي اسمكِ وسيرتكِ وروابطكِ من منصة أخرى بلصقها أو باختيار ملف تصدير. تراجعين كل شيء قبل الحفظ.",
+                  )}
                 </p>
                 <div className="mt-6">
                   {open ? (
                     <p className="text-[14.5px] text-stone">
-                      Answer the house proposal above first, then you can import.
+                      {tx("Answer the house proposal above first, then you can import.", "Répondez d’abord à la proposition de la maison ci-dessus, puis importez.", "ردّي أولاً على اقتراح الإدارة أعلاه، ثم يمكنكِ الاستيراد.")}
                     </p>
                   ) : (
                     <ImportPanel targetUserId={viewer.id} audience="creator" />
@@ -355,11 +388,11 @@ export default async function StudioSettingsPage({
               <LuxuryPanel accent="gold" ariaLabelledBy="progress-h">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <h2 id="progress-h" className="font-display text-[26px] text-ivory">
-                    Onboarding Progress
+                    {tx("Onboarding Progress", "Progression de l’intégration", "تقدّم الانضمام")}
                   </h2>
                   {onboarding.welcomeCallAt && !onboarding.stages.done.welcome && (
                     <p className="text-[13.5px] text-gold-soft">
-                      Welcome call: {new Date(onboarding.welcomeCallAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                      {tx("Welcome call:", "Appel de bienvenue :", "مكالمة الترحيب:")} {new Date(onboarding.welcomeCallAt).toLocaleString(isAr ? "ar" : isFr ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
                     </p>
                   )}
                 </div>
@@ -369,7 +402,7 @@ export default async function StudioSettingsPage({
               <LuxuryPanel ariaLabelledBy="verify-h">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 id="verify-h" className="font-display text-[26px] text-ivory">
-                    House Verification
+                    {tx("House Verification", "Vérification par la maison", "توثيق الإدارة")}
                   </h2>
                   <Badge tone={ob.verification.status === "verified" ? "vip" : ob.verification.status === "rejected" ? "live" : "neutral"}>
                     {label}
@@ -378,11 +411,15 @@ export default async function StudioSettingsPage({
                 <p className="mt-3 text-[15px] leading-relaxed text-stone">{help}</p>
                 {ob.verification.reviewNote && ob.verification.status !== "verified" && (
                   <p className="mt-4 rounded-[var(--radius-md)] border border-gold/35 bg-gold/[0.06] px-4 py-3 text-[14.5px] text-gold-soft">
-                    Note from the house: {ob.verification.reviewNote}
+                    {tx("Note from the house:", "Note de la maison :", "ملاحظة من الإدارة:")} {ob.verification.reviewNote}
                   </p>
                 )}
                 <p className="mt-4 text-[13.5px] leading-relaxed text-ash">
-                  The house completes identity and age checks directly. We never store ID documents, your legal name, or date of birth in your public profile.
+                  {tx(
+                    "The house completes identity and age checks directly. We never store ID documents, your legal name, or date of birth in your public profile.",
+                    "La maison effectue directement les vérifications d’identité et d’âge. Nous ne stockons jamais de pièce d’identité, votre nom légal ni votre date de naissance dans votre profil public.",
+                    "تُجري الإدارة التحقق من الهوية والعمر مباشرة. لا نحفظ أبداً وثائق الهوية أو اسمكِ القانوني أو تاريخ ميلادكِ في ملفكِ العام.",
+                  )}
                 </p>
                 {canSubmit ? (
                   <div className="mt-7">
@@ -390,7 +427,9 @@ export default async function StudioSettingsPage({
                   </div>
                 ) : !ob.profile ? (
                   <p className="mt-6 text-[14.5px] text-stone">
-                    Save your profile in <Link href="/studio/settings?tab=profile" className="text-gold-soft underline underline-offset-4">Diva Identity & Profile</Link> first.
+                    {tx("Save your profile in", "Enregistrez d’abord votre profil dans", "احفظي ملفكِ أولاً في")}{" "}
+                    <Link href="/studio/settings?tab=profile" className="text-gold-soft underline underline-offset-4">{navSections[0].label}</Link>
+                    {tx(" first.", ".", ".")}
                   </p>
                 ) : null}
               </LuxuryPanel>

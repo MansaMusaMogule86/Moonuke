@@ -148,7 +148,7 @@ check("draft sent for creator approval", true);
 const n = await signIn("nova@example.com", desktop, "nova-very-long-pass-1");
 // Creators with unfinished onboarding resume at /studio/settings; MFA is optional for creators (owner MFA stays mandatory).
 check("new creator resumes unfinished onboarding in studio", /\/studio\/settings/.test(n.page.url()), n.page.url());
-await n.page.goto(`${BASE}/account/security`);
+await n.page.goto(`${BASE}/account/security?section=security`);
 await n.page.getByRole("button", { name: /^Set up( two-step sign-in)?$/ }).click();
 await n.page.getByTestId("mfa-secret").waitFor();
 const novaSecret = (await n.page.getByTestId("mfa-secret").textContent()).trim();

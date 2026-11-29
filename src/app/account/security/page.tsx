@@ -324,6 +324,7 @@ export default async function SecurityPage({
                   <FanAliasForm
                     initialFanAlias={fanIdentity.displayName}
                     isCreator={viewer.role === "creator"}
+                    locale={locale}
                   />
                 </div>
               </LuxuryPanel>
@@ -417,9 +418,10 @@ export default async function SecurityPage({
                     <MfaManage
                       recoveryLeft={mfa.recoveryCodesLeft}
                       mandatory={mfa.mandatory}
+                      locale={locale}
                     />
                   ) : (
-                    <MfaSetup />
+                    <MfaSetup locale={locale} />
                   )}
                 </div>
               </LuxuryPanel>
@@ -436,7 +438,7 @@ export default async function SecurityPage({
                   )}
                 </p>
                 <div className="mt-6">
-                  <PasswordForm />
+                  <PasswordForm locale={locale} />
                 </div>
               </LuxuryPanel>
             </>
@@ -504,7 +506,7 @@ export default async function SecurityPage({
                     )}
                   </p>
                 </div>
-                <RevokeOthersForm />
+                <RevokeOthersForm locale={locale} />
               </div>
               <ul className="mt-6 divide-y divide-line border-y border-line">
                 {sessions.map((s) => (
@@ -525,7 +527,7 @@ export default async function SecurityPage({
                       </p>
                     </div>
                     {!s.current && (
-                      <RevokeSessionForm id={s.id} label={deviceName(s.user_agent)} />
+                      <RevokeSessionForm id={s.id} label={deviceName(s.user_agent)} locale={locale} />
                     )}
                   </li>
                 ))}

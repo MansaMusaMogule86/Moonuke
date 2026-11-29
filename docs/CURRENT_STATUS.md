@@ -132,21 +132,23 @@ Launch debug pass (2026-11-29, branch `feat/auth-onboarding-audit-redesign`; dec
 - **Invite-link fans need owner approval.** Both invite-link paths create a `pending` member plus an application (`applications.referral_creator_id`, migration `20261129000002`). The owner approves from the normal queue ("Vouched for by …").
 - **Creator MFA is optional** (owner MFA unchanged). Seeded creators keep a dev factor so the challenge path is tested.
 - **Fixed:** JS colour tokens out of sync with `tokens.css`; hard-coded brand name and domain on Studio and Account pages; browser tests behind the tabbed Settings redesign.
-- **Translated (FR/AR):** all panels on Creator Settings and Account & Settings. The form components inside Account settings (`SecurityForms.tsx`) are still English.
+- **Translated (FR/AR):** all panels and forms on Creator Settings and Account & Settings. Messages returned by server actions and the forms inside Creator Settings (`StudioForms.tsx`) are still English.
 - `pnpm verify` needs `pg_dump` on `PATH` for the backup drill (Windows: `C:\Program Files\PostgreSQL\18\bin`).
 
-## Test results (last full local run: `pnpm verify`, Phase 11 working tree on `76bc22a`, PASS, 570 s)
+## Test results (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
 This was a **local** run. GitHub Actions did not run.
 
 | Step | Result |
 |---|---|
 | TypeScript strict | pass |
 | Dependency audit (`pnpm audit --prod`) | no known vulnerabilities |
-| Vitest: UI and PostgreSQL security tests | 296 / 296 (30 files) |
+| Vitest: UI and PostgreSQL security tests | 466 / 466 (49 files) |
 | Production build, env-safety check | pass |
-| Browser: Phases 1–7 and hardening | 17 / 17, 70 / 70, 66 / 66, 43 / 43, 39 / 39, 41 / 41, 44 / 44, 21 / 21 |
-| Browser: safety, notices, age and regional rules (off), moderators (off) | 52 / 52, 22 / 22, 13 / 13, 11 / 11 |
-| Backup and restore drill | 59 tables, 112 policies, 82 definer functions, 26 triggers matched |
+| Browser: Phases 1–7 and hardening | 44 / 44, 70 / 70, 66 / 66, 47 / 47 *, 39 / 39, 40 / 40, 44 / 44, 21 / 21 |
+| Browser: safety, notices, age and regional rules (off), moderators (off), security monitoring, two-owner | 52 / 52, 22 / 22, 13 / 13, 11 / 11, 34 / 34, 30 / 30 |
+| Backup and restore drill | 92 tables, 166 policies, 108 definer functions, 45 triggers matched |
+
+* Phase 4 failed in that run (a test still expected creator MFA setup to be forced). After the fix and the `SecurityForms` translations, Phases 3 and 4, security monitoring, two-owner and hardening were rerun against a fresh production build: all pass (66, 47, 34, 30, 21). The whole suite was not rerun after that.
 
 ## Known issues and limitations
 - **Auth:** our own implementation; the Supabase switch is planned, not done. There's no ID-verification vendor; checks are manual.

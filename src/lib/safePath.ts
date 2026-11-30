@@ -23,6 +23,37 @@ export function sanitizeInternalPath(raw: string | null | undefined): string | n
   if (!trimmed || trimmed.length > MAX_LENGTH) return null;
   if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
   if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
+  // Disallow characters that could be used for injection (e.g., pipe or quote)
+  if (/["|]/.test(trimmed)) return null;
+  // Allow only typical URL path characters
+  if (/[^A-Za-z0-9\/\-._~?=&%]/.test(trimmed)) return null;
+  return trimmed;
+}
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_LENGTH) return null;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+  if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
+  // Disallow characters that could be used for injection (e.g., pipe or quote)
+  if (/["|]/.test(trimmed)) return null;
+  // Allow only typical URL path characters
+  if (/[^A-Za-z0-9\/\-._~?=&%]/.test(trimmed)) return null;
+  return trimmed;
+}
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_LENGTH) return null;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+  if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
+  // Disallow characters that could be used for injection (e.g., pipe or quote)\n  if (/[\"|]/.test(trimmed)) return null;
+  if (/[^A-Za-z0-9\/\-._~?=&%]/.test(trimmed)) return null;
+  return trimmed;
+}
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_LENGTH) return null;
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+  if (/[\x00-\x1F\x7F]/.test(trimmed)) return null;
   return trimmed;
 }
 

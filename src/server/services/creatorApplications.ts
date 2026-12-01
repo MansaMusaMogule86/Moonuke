@@ -359,7 +359,7 @@ export async function listCreatorApplications(viewer: Viewer): Promise<CreatorAp
  * 3. Opens a white-glove onboarding case and issues a single-use, email-locked,
  *    14-day private creator invitation link.
  * Never grants creator privileges automatically — the applicant must still
- * redeem the private invite, verify email, enroll TOTP MFA, and pass verification.
+ * redeem the private invite, verify email, and pass verification (two-step sign-in is optional, A22).
  */
 export async function approveCreatorApplicationAndInvite(
   owner: Viewer,

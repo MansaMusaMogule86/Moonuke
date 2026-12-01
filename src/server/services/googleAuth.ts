@@ -199,7 +199,7 @@ export async function exchangeGoogleCode(
  * Security invariants:
  * - Never creates creator or owner accounts.
  * - Never activates pending/suspended/disabled accounts.
- * - Always preserves mandatory TOTP MFA for creators & owners (AAL1 session when MFA is enrolled or required).
+ * - Preserves two-step sign-in: anyone with an enrolled factor gets an AAL1 session and is challenged; owners must enrol (A8). Optional for creators and fans (A22).
  */
 export async function authenticateWithGoogle(
   profile: VerifiedGoogleProfile,

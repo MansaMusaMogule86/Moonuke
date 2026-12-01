@@ -67,7 +67,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         lede={
           <p>
             Creator accounts are by invitation only. Enter the temporary password you were given separately, then
-            choose your own. Next you&apos;ll sign in and set up two-step sign-in before your studio opens.
+            choose your own. Then sign in to open your studio. Two-step sign-in is optional; you can turn it on in Account security.
           </p>
         }
       >

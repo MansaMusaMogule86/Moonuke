@@ -19,7 +19,7 @@ const browser = await chromium.launch();
 
   const desktopCta = page.getByRole("banner").getByRole("link", { name: "Log in" });
   check("mobile: header log-in collapses into the menu", !(await desktopCta.isVisible()));
-  const primary = page.locator("section[aria-labelledby=hero-title]").getByRole("link", { name: "Become a Diva" });
+  const primary = page.locator("section[aria-labelledby=hero-title]").getByRole("link", { name: "Creator Access" });
   check("mobile: primary CTA visible in the first screen", (await primary.isVisible()) && (await primary.boundingBox()).y + 56 <= 844);
   check("mobile: CTA touch targets ≥ 44px", (await primary.boundingBox()).height >= 44);
 
@@ -57,8 +57,8 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
 
   const hero = page.locator("section[aria-labelledby=hero-title]");
   check("hero: headline states the product", /Premium Space for Exclusive Creators/.test((await page.locator("#hero-title").textContent()) ?? ""));
-  check("hero: creator CTA goes to the creator section", (await hero.getByRole("link", { name: "Become a Diva" }).getAttribute("href")) === "/signup?mode=creator");
-  check("hero: discover CTA goes to the real directory", (await hero.getByRole("link", { name: "Discover Creators" }).getAttribute("href")) === "/discover");
+  check("hero: creator CTA goes to the creator section", (await hero.getByRole("link", { name: "Creator Access" }).getAttribute("href")) === "/#creators");
+  check("hero: discover CTA goes to the real directory", (await hero.getByRole("link", { name: "Sign In to Browse" }).getAttribute("href")) === "/discover");
   check("hero: portrait is the prioritised image", await page.evaluate(() => { const i = document.querySelector("section[aria-labelledby=hero-title] img"); return !!i && i.complete && i.naturalWidth > 0 && i.getAttribute("fetchpriority") === "high"; }));
   check("hero: no public registration CTA", (await page.getByRole("link", { name: /request entry|register|sign up|apply/i }).count()) === 0);
   check("header: log in and join visible", (await page.getByRole("banner").getByRole("link", { name: "Log in" }).isVisible()) && (await page.getByRole("banner").getByRole("link", { name: /^Join / }).isVisible()));

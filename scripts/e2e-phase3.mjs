@@ -162,7 +162,7 @@ async function ownerSignIn(opts = desktop) {
   await a.page.getByRole("button", { name: "Sign out all other sessions" }).click();
   await a.page.getByText("Signed out 1 other session").waitFor();
   await b.page.goto(`${BASE}/discover`);
-  check("revoked session is signed out", b.page.url().endsWith("/signin"));
+  check("revoked session is signed out", new URL(b.page.url()).pathname === "/signin", b.page.url());
 
   await a.page.goto(`${BASE}/account/security?section=security`);
   await a.page.getByRole("button", { name: /^Set up( two-step sign-in)?$/ }).click();
@@ -199,7 +199,7 @@ async function ownerSignIn(opts = desktop) {
   await a.page.getByRole("button", { name: "Change password" }).click();
   await a.page.getByText("Password changed").waitFor();
   await c.page.goto(`${BASE}/discover`);
-  check("password change signs out other sessions", c.page.url().endsWith("/signin"));
+  check("password change signs out other sessions", new URL(c.page.url()).pathname === "/signin", c.page.url());
   await a.page.goto(`${BASE}/discover`);
   check("current session survives password change", a.page.url().endsWith("/discover"));
   for (const x of [a, b, c, d]) await x.ctx.close();

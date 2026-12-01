@@ -66,7 +66,7 @@ export default async function SignInPage({
       )}
       {activated === "1" && (
         <p role="status" className="mb-8 rounded-[var(--radius-md)] border border-gold/35 bg-gold/[0.06] px-4 py-3 text-[14px] text-gold-soft">
-          Your creator account is active. Sign in with your new password; you&apos;ll set up two-step sign-in next.
+          Your creator account is active. Sign in with your new password.
         </p>
       )}
       {reset === "1" && (

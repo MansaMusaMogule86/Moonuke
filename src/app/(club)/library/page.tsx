@@ -156,7 +156,7 @@ export default async function MyAccessPage({ searchParams }: { searchParams?: SP
             <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {vault.items.map((item) => (
                 <li key={item.id} className="flex flex-col">
-                  <PostTile post={toPostView(item)} />
+                  <PostTile post={toPostView(item)} locale={locale} />
                   <div className="mt-2.5 flex items-center justify-between px-1 text-[12px]">
                     <Link
                       href={`/c/${item.creator.handle}`}

@@ -1,6 +1,8 @@
 import { Badge, LockGlyph } from "@/components/ui/Badge";
+import type { Locale } from "@/lib/i18n";
 import type { PostView } from "@/server/services/club";
 import { CheckoutButton } from "./CheckoutButton";
+import { PostActions } from "./PostActions";
 import { ReportButton } from "./SafetyButtons";
 
 const accessLabel = {
@@ -16,7 +18,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
  * Locked posts render from the teaser only — the server never sent their body
  * or media. The veil is a generic gradient, not a blurred copy of the asset.
  */
-export function PostTile({ post, vipTierId, memberTierId, canReport = false }: { post: PostView; vipTierId?: string; memberTierId?: string; canReport?: boolean }) {
+export function PostTile({ post, vipTierId, memberTierId, canReport = false, locale }: { post: PostView; locale: Locale; vipTierId?: string; memberTierId?: string; canReport?: boolean }) {
   const locked = !post.unlocked;
   return (
     <article id={`post-${post.id}`} className="group scroll-mt-24 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-ink-2" aria-label={`${accessLabel[post.access]} post: ${post.teaser}`}>
@@ -75,8 +77,9 @@ export function PostTile({ post, vipTierId, memberTierId, canReport = false }: {
         {!locked && post.body && <p className="mt-2 text-[13px] leading-relaxed text-stone">{post.body}</p>}
         <div className="mt-2 flex items-center justify-between gap-3">
           <p className="text-[12px] text-ash">{date(post.publishedAt)} · {kindLabel(post)}</p>
-          {canReport && <ReportButton targetType="post" targetId={post.id} label={`post: ${post.teaser}`} compact />}
+          {canReport && <ReportButton targetType="post" targetId={post.id} label={`post: ${post.teaser}`} locale={locale} compact />}
         </div>
+        {!locked && <PostActions postId={post.id} teaser={post.teaser} liked={post.liked} likes={post.likes} locale={locale} />}
       </div>
     </article>
   );

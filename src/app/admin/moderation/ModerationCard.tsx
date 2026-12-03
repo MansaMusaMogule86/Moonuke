@@ -20,6 +20,7 @@ const reasonLabel: Record<string, string> = {
   illegal_content: "Illegal content",
 };
 const sevTone = { 3: "live", 2: "vip", 1: "neutral" } as const;
+const targetLabel: Record<QueueRow["target_type"], string> = { post: "Post", message: "Message", comment: "Comment", creator: "Creator", user: "Creator" };
 const sevLabel = { 3: "Critical", 2: "High", 1: "Normal" } as const;
 
 /**
@@ -32,6 +33,7 @@ export function ModerationCard({ row, canSuspend = true }: { row: QueueRow; canS
   const [escalating, setEscalating] = useState(false);
   const status = (state.data?.status as QueueRow["status"]) ?? row.status;
   const hidden = state.data?.postHidden ? state.data.postHidden === "true" : !!row.post_hidden;
+  const hideable = row.target_type === "post" || row.target_type === "comment";
   const closed = status === "actioned" || status === "dismissed";
 
   return (
@@ -40,11 +42,11 @@ export function ModerationCard({ row, canSuspend = true }: { row: QueueRow; canS
         <Badge tone={sevTone[row.severity]}>{sevLabel[row.severity]}</Badge>
         <Badge tone="neutral">{reasonLabel[row.reason]}</Badge>
         <Badge tone={closed ? "locked" : status === "escalated" ? "vip" : "member"}>{status.replace("_", " ")}</Badge>
-        {row.target_type === "post" && hidden && <Badge tone="locked">Post hidden</Badge>}
+        {hideable && hidden && <Badge tone="locked">{targetLabel[row.target_type]} hidden</Badge>}
         {row.similar_open > 0 && <span className="text-[12px] text-gold-soft">+{row.similar_open} other open report{row.similar_open === 1 ? "" : "s"} on this</span>}
       </div>
       <p className="mt-4 text-[15px] text-ivory">
-        <span className="text-stone">{row.target_type === "post" ? "Post" : row.target_type === "message" ? "Message" : "Creator"}:</span> {row.target_label ?? "—"}{" "}
+        <span className="text-stone">{targetLabel[row.target_type]}:</span> {row.target_label ?? "—"}{" "}
         {row.target_type === "message" && (
           <Link href={`/admin/messaging/report/${row.id}`} className="text-[13px] text-gold underline decoration-gold/40 underline-offset-4">
             Review message (logged)
@@ -80,11 +82,11 @@ export function ModerationCard({ row, canSuspend = true }: { row: QueueRow; canS
           ) : (
             <>
               {status === "open" && <Submit name="action" value="in_review" variant="outline" className="h-10 px-4 text-[13px]">Mark in review</Submit>}
-              {row.target_type === "post" &&
+              {hideable &&
                 (hidden ? (
-                  <Submit name="action" value="restore_post" variant="outline" className="h-10 px-4 text-[13px]">Restore post</Submit>
+                  <Submit name="action" value={`restore_${row.target_type}`} variant="outline" className="h-10 px-4 text-[13px]">Restore {row.target_type}</Submit>
                 ) : (
-                  <Submit name="action" value="hide_post" className="h-10 px-4 text-[13px]">Hide post</Submit>
+                  <Submit name="action" value={`hide_${row.target_type}`} className="h-10 px-4 text-[13px]">Hide {row.target_type}</Submit>
                 ))}
               {canSuspend && row.target_user_id && row.target_status === "active" && (
                 <Submit name="action" value="suspend_user" variant="outline" className="h-10 px-4 text-[13px]">Suspend account</Submit>

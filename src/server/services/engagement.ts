@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { asViewer } from "@/server/db";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
+import { formatCreatorPublicName } from "@/lib/creatorName";
+import { scoreMessage } from "@/server/messaging/risk";
 import { audit } from "./audit";
 import { deliverNotification } from "./notifications";
 
@@ -37,34 +39,52 @@ export async function unlikePost(viewer: Viewer, postId: string): Promise<{ like
   });
 }
 
-export type PostComment = { id: string; postId: string; authorId: string; body: string; createdAt: string };
+export type PostComment = { id: string; author: string; byCreator: boolean; mine: boolean; canRemove: boolean; body: string; createdAt: string };
 
-export async function commentOnPost(viewer: Viewer, postId: string, body: string): Promise<PostComment> {
-  assertFan(viewer);
-  const clean = body.trim().replace(/\s+/g, " ");
-  if (!clean || clean.length > 1000) throw new AppError("validation", "Keep comments between 1 and 1000 characters.", "body");
+/** Newest first. Author ids never leave the database; fans see each other only as "Member". */
+export async function listComments(viewer: Viewer, postId: string): Promise<PostComment[]> {
   return asViewer(viewer, async (q) => {
     const ok = await q.one<{ ok: boolean }>(`select app.can_view_post($1) as ok`, [postId]);
     if (!ok?.ok) throw new AppError("not_found", "Post not found.");
-    const row = await q.one<{ id: string; created_at: Date }>(
-      `insert into app.post_comments (post_id, author_id, body) values ($1, $2, $3) returning id, created_at`,
-      [postId, viewer.id, clean],
+    const rows = await q.query<{ id: string; body: string; created_at: Date; author: string; by_creator: boolean; mine: boolean; can_remove: boolean }>(
+      `select * from app.list_post_comments($1)`,
+      [postId],
     );
-    await audit(q, { actorId: viewer.id, action: "post.comment", targetType: "post", targetId: postId });
-    return { id: row!.id, postId, authorId: viewer.id, body: clean, createdAt: new Date(row!.created_at).toISOString() };
+    return rows.map((r) => ({
+      id: r.id,
+      author: r.by_creator ? formatCreatorPublicName(r.author) : r.author,
+      byCreator: r.by_creator,
+      mine: r.mine,
+      canRemove: r.can_remove,
+      body: r.body,
+      createdAt: new Date(r.created_at).toISOString(),
+    }));
   });
 }
 
-export async function listComments(viewer: Viewer, postId: string): Promise<PostComment[]> {
+export async function commentOnPost(viewer: Viewer, postId: string, body: string): Promise<{ id: string }> {
   assertFan(viewer);
+  const clean = body.trim().replace(/\s+/g, " ");
+  if (!clean || clean.length > 1000) throw new AppError("validation", "Keep comments between 1 and 1000 characters.", "body");
+  // Comments have no house review queue, so text a message would hold is refused (same rule as Blasts).
+  const risk = scoreMessage(clean, { recentSameBody: 0, accountAgeHours: 1000 });
+  if (risk.action !== "send") throw new AppError("validation", risk.message ?? "That comment can't be posted. Remove anything that could read as a threat or scam.", "body");
   return asViewer(viewer, async (q) => {
-    const ok = await q.one<{ ok: boolean }>(`select app.can_view_post($1) as ok`, [postId]);
+    const ok = await q.one<{ ok: boolean; paused: boolean }>(`select app.can_view_post($1) as ok, app.messaging_restricted($2) as paused`, [postId, viewer.id]);
     if (!ok?.ok) throw new AppError("not_found", "Post not found.");
-    const rows = await q.query<{ id: string; author_id: string; body: string; created_at: Date }>(
-      `select id, author_id, body, created_at from app.post_comments where post_id = $1 and hidden_at is null order by created_at limit 200`,
-      [postId],
-    );
-    return rows.map((r) => ({ id: r.id, postId, authorId: r.author_id, body: r.body, createdAt: new Date(r.created_at).toISOString() }));
+    if (ok.paused) throw new AppError("forbidden", "Your messaging is paused, so you can't comment right now.");
+    const row = await q.one<{ id: string }>(`insert into app.post_comments (post_id, author_id, body) values ($1, $2, $3) returning id`, [postId, viewer.id, clean]);
+    await audit(q, { actorId: viewer.id, action: "post.comment", targetType: "post", targetId: postId });
+    return { id: row!.id };
+  });
+}
+
+/** The author, the post's creator or the house may remove a comment. */
+export async function removeComment(viewer: Viewer, commentId: string): Promise<void> {
+  await asViewer(viewer, async (q) => {
+    const r = await q.one<{ ok: boolean }>(`select app.remove_post_comment($1) as ok`, [commentId]);
+    if (!r?.ok) throw new AppError("not_found", "Comment not found.");
+    await audit(q, { actorId: viewer.id, action: "post.comment_remove", targetType: "comment", targetId: commentId });
   });
 }
 

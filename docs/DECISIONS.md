@@ -29,6 +29,8 @@
 | A21 | Launch stays **invitation-only** (reaffirms A1). No open fan sign-up: "Continue with Google" signs in existing accounts only and never creates one; `/signup` without a creator invite link is the creator application only | Launch debug session, 2026-11-29 |
 | A22 | Two-step sign-in is **optional for creators** (like fans). Owner MFA stays mandatory (A8) | Launch debug session, 2026-11-29 |
 | A23 | Fans who join through a creator's invite link (flag `creator_referrals`) start **pending** and need owner approval in the normal application queue, like invitation applicants | Launch debug session, 2026-11-29 |
+| A24 | **No Supabase.** The production database and the app run on the owner's Hostinger VPS. Supersedes the planned Supabase Auth switch (A3). `supabase/migrations` stays: it is the app's own schema history | Session, 2026-12-03 |
+| A25 | Build the likes and comments screens | Session, 2026-12-03 |
 
 ## Confirmed defaults (owner confirmation, 2026-11-05)
 

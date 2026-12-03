@@ -116,7 +116,7 @@ export const referralSchema = z.object({
 export const decisionSchema = z.object({ id: uuid, note });
 
 export const reportSchema = z.object({
-  targetType: z.enum(["creator", "post", "message"]),
+  targetType: z.enum(["creator", "post", "message", "comment"]),
   targetId: uuid,
   reason: z.enum(["harassment", "impersonation", "spam", "copyright", "other", "underage_concern", "non_consensual", "illegal_content"], { message: "Choose a reason." }),
   details: z.string().trim().max(2000).optional().transform((v) => (v ? v : undefined)),
@@ -124,7 +124,7 @@ export const reportSchema = z.object({
 
 export const moderateSchema = z.object({
   id: uuid,
-  action: z.enum(["in_review", "dismiss", "hide_post", "restore_post", "suspend_user", "escalate", "resolve"]),
+  action: z.enum(["in_review", "dismiss", "hide_post", "restore_post", "hide_comment", "restore_comment", "suspend_user", "escalate", "resolve"]),
   note,
   escalationRef: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/club/CheckoutButton";
+import { PostActions } from "@/components/club/PostActions";
 import { CreatorPlate } from "@/components/club/CreatorPlate";
 import { Portrait } from "@/components/ui/Portrait";
 import { formatLocalizedDate, formatPlural, t, type MessageKey } from "@/lib/i18n";
@@ -218,6 +219,7 @@ export default async function FanHomePage() {
                               : t(locale, "home.locked.members")}
                         </p>
                       )}
+                      {item.unlocked && <PostActions postId={item.id} teaser={item.teaser} liked={item.liked} locale={locale} />}
                     </div>
 
                     {/* One obvious primary action */}

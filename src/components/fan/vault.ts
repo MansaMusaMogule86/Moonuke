@@ -13,4 +13,5 @@ export const toPostView = (i: VaultItem): PostView => ({
   unlocked: true,
   body: i.body,
   media: i.media,
+  liked: i.liked,
 });

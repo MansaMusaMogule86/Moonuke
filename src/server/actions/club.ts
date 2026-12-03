@@ -7,6 +7,7 @@ import { requestMeta, requireViewer } from "@/server/auth/request";
 import { isAppError } from "@/server/errors";
 import { quote, setFollow, type Quote } from "@/server/services/club";
 import { processSandboxCheckout, type CheckoutOutcome, type CheckoutResult } from "@/server/services/checkout";
+import { commentOnPost, likePost, listComments, removeComment, unlikePost, type PostComment } from "@/server/services/engagement";
 import { hit, LIMITS } from "@/server/services/rateLimit";
 import { requestReferral } from "@/server/services/referrals";
 import { fieldErrors, referralSchema, uuid } from "@/server/validation";
@@ -72,6 +73,57 @@ export async function completeCheckoutAction(input: {
     revalidatePath("/messages");
     if (result.creatorHandle) revalidatePath(`/c/${result.creatorHandle}`);
     return { ok: true, result };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+type Failed = { ok: false; message: string };
+
+export async function likeAction(postId: string, like: boolean): Promise<{ ok: true } | Failed> {
+  const viewer = await requireViewer("club.follow");
+  if (!uuid.safeParse(postId).success) return { ok: false, message: "Invalid request." };
+  try {
+    await hit(`like:${viewer.id}`, LIMITS.postWrite);
+    await (like ? likePost : unlikePost)(viewer, postId);
+    return { ok: true };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+export async function commentsAction(postId: string): Promise<{ ok: true; comments: PostComment[]; canComment: boolean } | Failed> {
+  const viewer = await requireViewer("club.discover");
+  if (!uuid.safeParse(postId).success) return { ok: false, message: "Invalid request." };
+  try {
+    return { ok: true, comments: await listComments(viewer, postId), canComment: viewer.role !== "owner" };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+export async function addCommentAction(postId: string, body: string): Promise<{ ok: true; comments: PostComment[] } | Failed> {
+  const viewer = await requireViewer("club.follow");
+  if (!uuid.safeParse(postId).success || typeof body !== "string") return { ok: false, message: "Invalid request." };
+  try {
+    await hit(`comment:${viewer.id}`, LIMITS.messageSend);
+    await commentOnPost(viewer, postId, body);
+    return { ok: true, comments: await listComments(viewer, postId) };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+export async function removeCommentAction(commentId: string): Promise<{ ok: true } | Failed> {
+  const viewer = await requireViewer("club.discover");
+  if (!uuid.safeParse(commentId).success) return { ok: false, message: "Invalid request." };
+  try {
+    await removeComment(viewer, commentId);
+    return { ok: true };
   } catch (e) {
     if (isAppError(e)) return { ok: false, message: e.message };
     throw e;

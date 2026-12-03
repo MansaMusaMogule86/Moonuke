@@ -98,6 +98,10 @@ export type PostView = {
   /** Present only when unlocked. Locked bodies never leave the server. */
   body?: string | null;
   media?: string[];
+  /** Whether this viewer liked it. Absent when they can't like it (locked, own post, the house). */
+  liked?: boolean;
+  /** Like count: the post's creator and the house only. */
+  likes?: number;
 };
 
 export type Profile = {
@@ -139,12 +143,14 @@ export async function getProfile(viewer: Viewer, handle: string): Promise<Profil
            from app.tiers where creator_id = $1 and active order by kind, sort, price_cents`,
         [c.user_id],
       );
-    const posts = await q.query<{ id: string; access: PostView["access"]; teaser: string; media_kind: PostView["mediaKind"]; media_count: number; published_at: Date; price_cents: number | null; currency: string; unlocked: boolean; body: string | null; media: unknown[] | null }>(
+    const posts = await q.query<{ id: string; access: PostView["access"]; teaser: string; media_kind: PostView["mediaKind"]; media_count: number; published_at: Date; price_cents: number | null; currency: string; unlocked: boolean; body: string | null; media: unknown[] | null; liked: boolean; likes: number }>(
         `select p.id, p.access, p.teaser, p.media_kind, p.media_count, p.published_at, p.price_cents, p.currency,
+                exists (select 1 from app.post_likes l where l.post_id = p.id and l.fan_id = $2) as liked,
+                (select count(*)::int from app.post_likes l where l.post_id = p.id) as likes,
                 (pc.post_id is not null) as unlocked, pc.body, pc.media
            from app.posts p left join app.post_content pc on pc.post_id = p.id
           where p.creator_id = $1 and p.published_at <= now() order by p.published_at desc limit 60`,
-        [c.user_id],
+        [c.user_id, viewer.id],
       );
     const sub = await q.one<{ kind: "member" | "vip" }>(
         `select t.kind from app.subscriptions s join app.tiers t on t.id = s.tier_id
@@ -181,7 +187,8 @@ export async function getProfile(viewer: Viewer, handle: string): Promise<Profil
           unlocked: p.unlocked,
         };
         if (!p.unlocked) return base;
-        return { ...base, body: p.body, media: (p.media ?? []).map((_, i) => signMediaUrl(p.id, i, viewer.id)) };
+        const seesCount = viewer.role === "owner" || viewer.id === c.user_id;
+        return { ...base, body: p.body, media: (p.media ?? []).map((_, i) => signMediaUrl(p.id, i, viewer.id)), ...(seesCount ? { likes: p.likes } : { liked: p.liked }) };
       }),
       viewer: { following: !!follow, tier: sub?.kind ?? null, isSelf: viewer.id === c.user_id },
     };

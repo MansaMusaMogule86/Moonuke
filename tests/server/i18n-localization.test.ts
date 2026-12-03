@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
+  type MessageKey,
   SUPPORTED_LOCALES,
   findMissingTranslationKeys,
   formatLocalizedDate,
@@ -9,6 +11,7 @@ import {
   localeDirection,
   normalizeLocale,
   t,
+  translateServerError,
 } from "@/lib/i18n";
 
 describe("DivaFans i18n & Arabic RTL Localization", () => {
@@ -65,6 +68,18 @@ describe("DivaFans i18n & Arabic RTL Localization", () => {
     expect(formatPlural("ar", 15, "photos")).toBe("15 صورة");
     expect(formatPlural("en", 1, "photos")).toBe("1 photo");
     expect(formatPlural("en", 4, "photos")).toBe("4 photos");
+  });
+
+  it("translates server errors, and leaves unknown ones unchanged", () => {
+    expect(translateServerError("fr", "Choose a reason.")).toBe("Choisissez un motif.");
+    expect(translateServerError("fr", "Something new.")).toBe("Something new.");
+    // The English text is the lookup key, so it must still match what the server sends.
+    const source = ["services/engagement", "services/safety", "services/rateLimit", "messaging/risk", "actions/club", "actions/safety", "validation"]
+      .map((p) => readFileSync(`src/server/${p}.ts`, "utf8"))
+      .join("");
+    for (const key of getAllMessageKeys("en").filter((k) => k.startsWith("serverError."))) {
+      expect(source, key).toContain(`"${t("en", key as MessageKey)}"`);
+    }
   });
 
   it("formats dates according to active locale", () => {

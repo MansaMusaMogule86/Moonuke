@@ -135,6 +135,12 @@ Launch debug pass (2026-11-29, branch `feat/auth-onboarding-audit-redesign`; dec
 - **Translated (FR/AR):** all panels and forms on Creator Settings and Account & Settings. Messages returned by server actions and the forms inside Creator Settings (`StudioForms.tsx`) are still English.
 - `pnpm verify` needs `pg_dump` on `PATH` for the backup drill (Windows: `C:\Program Files\PostgreSQL\18\bin`).
 
+Likes and comments (2026-12-03, decision A25): on unlocked posts in creator profiles and the fan library.
+- **Proposed defaults, awaiting the owner:** other fans see a commenter only as "Member", while the post's creator and the house see the alias; like counts are visible to the creator and the house only.
+- The author, the post's creator or the house can remove a comment. It is hidden, not deleted.
+- Comments use the message safety rules and respect blocks and messaging pauses. Members can report a comment; it appears in Admin → Moderation, where the house can hide or restore it, and critical reports hide it at once. When the house hides a comment, its author gets an in-app notification, except during a safeguarding case or when a critical report hid it automatically.
+- The like, comment and report screens are in English, French and Arabic, including their error messages. Server errors elsewhere in the app are still English.
+
 ## Test results (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
 This was a **local** run. GitHub Actions did not run.
 

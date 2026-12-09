@@ -141,6 +141,12 @@ Likes and comments (2026-12-03, decision A25): on unlocked posts in creator prof
 - Comments use the message safety rules and respect blocks and messaging pauses. Members can report a comment; it appears in Admin → Moderation, where the house can hide or restore it, and critical reports hide it at once. When the house hides a comment, its author gets an in-app notification, except during a safeguarding case or when a critical report hid it automatically.
 - The like, comment and report screens are in English, French and Arabic, including their error messages. Server errors elsewhere in the app are still English.
 
+Creator uploads (2026-12-09, decision A29):
+- **Photos and videos on posts:** Studio → Posts → New post has "Add photos or videos" (progress bars, reorder, remove). Files stream to `/api/uploads`, are checked by their bytes, have photo GPS/camera data removed, count against a 5 GB quota, and are stored privately under `MEDIA_DIR`. Fans see them through `/api/media` (signed, per-viewer, 5 minutes; video supports seeking); sets get previous/next controls.
+- **Safety:** every post with uploaded files waits for owner approval in /admin/safety/review (database-enforced, migration `20261212000001`). There is no automated CSAM hash-matching yet.
+- **Disappearing posts:** "Disappears after 24 hours / 7 / 30 days" (not pay-per-view). The daily maintenance job deletes the post; unused files are deleted after 7 days.
+- **Turning it on (VPS):** in `deploy/app.env` set `FEATURE_UPLOADS=on`, `STORAGE_PROVIDER=disk`, `SCAN_PROVIDER=house_review`; the `media` volume comes from `deploy/docker-compose.override.yml`. Not backed up by `backup.sh` yet.
+
 Creator workflow fixes (2026-12-09, decisions A26–A28):
 - **Invitation form:** after an error, Role no longer jumps back to Member (React's form reset turned a refused Creator invite into a Member invite on the second click). Creator invites require the creator's email and are single-use.
 - **Creator addresses:** the two-address limit in code is gone. Approving a creator application or issuing a Creator invitation adds the address (owner at AAL2, RLS, migration `20261211000001`).

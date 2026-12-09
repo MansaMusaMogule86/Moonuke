@@ -1,8 +1,8 @@
 import "server-only";
-import { asViewer } from "@/server/db";
+import { asViewer, system } from "@/server/db";
 import { can, type Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { signMediaUrl } from "@/server/media/sign";
+import { mediaSrc } from "@/server/media/sign";
 import { formatMoney, providerFor, type Money } from "@/server/payments";
 import type { PortraitStudy } from "@/components/ui/Portrait";
 import { formatCreatorPublicName } from "@/lib/creatorName";
@@ -188,7 +188,7 @@ export async function getProfile(viewer: Viewer, handle: string): Promise<Profil
         };
         if (!p.unlocked) return base;
         const seesCount = viewer.role === "owner" || viewer.id === c.user_id;
-        return { ...base, body: p.body, media: (p.media ?? []).map((_, i) => signMediaUrl(p.id, i, viewer.id)), ...(seesCount ? { likes: p.likes } : { liked: p.liked }) };
+        return { ...base, body: p.body, media: (p.media ?? []).map((m, i) => mediaSrc(p.id, i, viewer.id, m)), ...(seesCount ? { likes: p.likes } : { liked: p.liked }) };
       }),
       viewer: { following: !!follow, tier: sub?.kind ?? null, isSelf: viewer.id === c.user_id },
     };
@@ -196,12 +196,23 @@ export async function getProfile(viewer: Viewer, handle: string): Promise<Profil
 }
 
 /** Media lookup for the signed media route — re-checked under RLS. */
-export async function getEntitledMedia(viewer: Viewer, postId: string, index: number): Promise<PortraitStudy | null> {
+export type EntitledMedia = { study: PortraitStudy } | { file: { key: string; mime: string } };
+
+/** The media item if this viewer may see it now (RLS: can_view_post, incl. the review gate). */
+export async function getEntitledMedia(viewer: Viewer, postId: string, index: number): Promise<EntitledMedia | null> {
   if (!can(viewer, "club.discover")) return null;
-  return asViewer(viewer, async (q) => {
-    const row = await q.one<{ media: { study: PortraitStudy }[] }>(`select media from app.post_content where post_id = $1`, [postId]);
-    return row?.media?.[index]?.study ?? null;
+  const item = await asViewer(viewer, async (q) => {
+    const row = await q.one<{ media: { study?: PortraitStudy; upload?: string }[] }>(`select media from app.post_content where post_id = $1`, [postId]);
+    return row?.media?.[index] ?? null;
   });
+  if (!item) return null;
+  if (item.study) return { study: item.study };
+  if (!item.upload) return null;
+  // The upload row belongs to the creator, so the lookup is privileged; the entitlement was checked above.
+  const u = await system((q) =>
+    q.one<{ storage_key: string; sniffed_mime: string }>(`select storage_key, sniffed_mime from app.media_uploads where id = $1 and status = 'clean'`, [item.upload]),
+  );
+  return u ? { file: { key: u.storage_key, mime: u.sniffed_mime } } : null;
 }
 
 // ---------------------------------------------------------------- follow

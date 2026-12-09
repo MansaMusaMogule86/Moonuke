@@ -1,5 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { readFile, rm } from "node:fs/promises";
+import { env } from "@/server/env";
 import { system } from "@/server/db";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
@@ -7,6 +9,7 @@ import { requireFeature } from "@/server/flags";
 import { openCase } from "@/server/services/safeguarding";
 import { audit } from "@/server/services/audit";
 import { validateFile } from "./signature";
+import { stripImageMetadata } from "./stripMetadata";
 import type { SafetyScanner, StorageAdapter } from "./types";
 
 /**
@@ -33,13 +36,50 @@ function canUpload(v: Viewer, purpose: Purpose) {
   return v.role === "creator";
 }
 
-export const UPLOAD_LIMITS = { pendingPerUser: 10, abandonAfterHours: 24 } as const;
+export const UPLOAD_LIMITS = { pendingPerUser: 10, abandonAfterHours: 24, unattachedAfterDays: 7 } as const;
 
-export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime: string, bytes: Uint8Array, deps: Deps) {
+/**
+ * Either the bytes, or a temp file the upload route already streamed to disk
+ * (with its size, first bytes and sha256). Temp files are always removed.
+ */
+export type UploadSource = { bytes: Uint8Array } | { file: string; size: number; head: Uint8Array; sha256: string };
+
+/** Bytes counted against a creator's quota: everything stored that isn't deleted, abandoned or rejected. */
+export async function storageUsed(ownerId: string): Promise<number> {
+  const r = await system((q) =>
+    q.one<{ n: string }>(`select coalesce(sum(size_bytes), 0)::text as n from app.media_uploads where owner_id = $1 and status in ('pending', 'uploaded', 'scanning', 'clean', 'quarantined')`, [ownerId]),
+  );
+  return Number(r?.n ?? 0);
+}
+export const quotaBytes = () => Math.round(env().MEDIA_QUOTA_GB * 1024 ** 3);
+
+export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime: string, source: Uint8Array | UploadSource, deps: Deps) {
+  const src: UploadSource = source instanceof Uint8Array ? { bytes: source } : source;
+  const tmp = "file" in src ? src.file : null;
+  try {
+    return await ingest(viewer, purpose, declaredMime, src, deps);
+  } finally {
+    if (tmp) await rm(tmp, { force: true }).catch(() => {});
+  }
+}
+
+async function ingest(viewer: Viewer, purpose: Purpose, declaredMime: string, src: UploadSource, deps: Deps) {
   gate(deps);
   if (!canUpload(viewer, purpose)) throw new AppError("forbidden", "Not allowed.");
-  const verdict = validateFile(bytes.subarray(0, 64), declaredMime, bytes.byteLength);
+  const head = "bytes" in src ? src.bytes.subarray(0, 64) : src.head;
+  const declaredSize = "bytes" in src ? src.bytes.byteLength : src.size;
+  const verdict = validateFile(head, declaredMime, declaredSize);
   if (!verdict.ok) throw new AppError("validation", verdict.reason, "file");
+
+  // Images are small: load them and strip camera/location metadata before anything is stored.
+  let bytes: Uint8Array | null = "bytes" in src ? src.bytes : null;
+  if (verdict.sniffed.kind === "image") bytes = stripImageMetadata(bytes ?? new Uint8Array(await readFile((src as { file: string }).file)), verdict.sniffed.mime);
+  const size = bytes ? bytes.byteLength : declaredSize;
+  const sha256 = bytes ? createHash("sha256").update(bytes).digest("hex") : (src as { sha256: string }).sha256;
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new AppError("validation", "Upload failed. Please try again.");
+  if ((await storageUsed(viewer.id)) + size > quotaBytes()) {
+    throw new AppError("validation", `You've reached your ${env().MEDIA_QUOTA_GB} GB storage limit. Delete posts or unused uploads to make room.`, "file");
+  }
 
   const id = await system(async (q) => {
     const open = await q.one<{ n: number }>(`select count(*)::int as n from app.media_uploads where owner_id = $1 and status in ('pending', 'uploaded', 'scanning')`, [viewer.id]);
@@ -48,7 +88,7 @@ export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime
     const row = await q.one<{ id: string }>(
       `insert into app.media_uploads (owner_id, purpose, declared_mime, sniffed_mime, size_bytes, sha256, storage_key)
        values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [viewer.id, purpose, declaredMime.slice(0, 100), verdict.sniffed.mime, bytes.byteLength, createHash("sha256").update(bytes).digest("hex"), key],
+      [viewer.id, purpose, declaredMime.slice(0, 100), verdict.sniffed.mime, size, sha256, key],
     );
     return { id: row!.id, key };
   });
@@ -56,7 +96,9 @@ export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime
   // Private storage first, then scan. A failure at any step leaves a state
   // the cleanup job can resolve; the object is never readable until 'clean'.
   try {
-    await deps.storage.put(id.key, bytes, verdict.sniffed.mime);
+    if (bytes) await deps.storage.put(id.key, bytes, verdict.sniffed.mime);
+    else if (deps.storage.adopt) await deps.storage.adopt(id.key, (src as { file: string }).file);
+    else await deps.storage.put(id.key, new Uint8Array(await readFile((src as { file: string }).file)), verdict.sniffed.mime);
     await setState(id.id, "scanning");
   } catch {
     await setState(id.id, "rejected", "storage error");
@@ -67,9 +109,10 @@ export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime
   if (blocked) {
     await setState(id.id, "quarantined", "blocked fingerprint");
     await system((q) => audit(q, { actorId: null, action: "media.blocked_fingerprint", targetType: "media", targetId: id.id, metadata: { owner: viewer.id } }));
-    return { id: id.id, status: "quarantined" as const };
+    return { id: id.id, status: "quarantined" as const, kind: verdict.sniffed.kind };
   }
-  const scan = await deps.scanner.scan(bytes, verdict.sniffed.mime);
+  const scanBytes = deps.scanner.readsBytes === false ? new Uint8Array() : (bytes ?? new Uint8Array(await readFile((src as { file: string }).file).catch(() => Buffer.alloc(0))));
+  const scan = await deps.scanner.scan(scanBytes, verdict.sniffed.mime);
   if (scan.verdict === "clean") {
     await setState(id.id, "clean");
   } else if (scan.verdict === "match") {
@@ -83,7 +126,7 @@ export async function uploadMedia(viewer: Viewer, purpose: Purpose, declaredMime
   } else {
     await setState(id.id, "uploaded", "scan pending retry");
   }
-  return { id: id.id, status: scan.verdict === "clean" ? "clean" : scan.verdict === "match" ? "quarantined" : "uploaded" };
+  return { id: id.id, status: scan.verdict === "clean" ? ("clean" as const) : scan.verdict === "match" ? ("quarantined" as const) : ("uploaded" as const), kind: verdict.sniffed.kind };
 }
 
 async function setState(id: string, status: string, reason?: string) {

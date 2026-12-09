@@ -27,7 +27,7 @@ export function PostTile({ post, vipTierId, memberTierId, canReport = false, loc
         {locked ? (
           <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_20%,#2a2433_0%,#14131a_45%,#050505_100%)]" />
         ) : (
-          <ProtectedMedia src={post.media?.[0] ?? ""} alt={post.teaser} className="transition-transform duration-[1400ms] ease-lux group-hover:scale-[1.03]" />
+          <ProtectedMedia src={post.media ?? []} alt={post.teaser} className="transition-transform duration-[1400ms] ease-lux group-hover:scale-[1.03]" />
         )}
         <div className="absolute left-4 top-4 flex flex-wrap gap-2">
           <Badge tone={post.access === "vip" ? "vip" : post.access === "ppv" ? "locked" : "member"}>

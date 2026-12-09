@@ -9,8 +9,9 @@ import { audit } from "./audit";
 
 // =====================================================================
 // Creator studio — posts. Drafts, scheduling and publishing.
-// Media stays placeholder (no storage yet): the server derives a study from
-// the post id; clients never send media.
+// Media is either the creator's own clean uploads (A29; the database checks
+// ownership and status and holds the post for review) or, without uploads, a
+// placeholder study derived from the post id.
 // =====================================================================
 
 export const POST_LIMITS = {
@@ -21,6 +22,8 @@ export const POST_LIMITS = {
   priceMax: 100_000,
   setMax: 50,
   scheduleMaxDays: 365,
+  /** "Disappears after" choices in days (A29). */
+  expiryDays: [1, 7, 30] as readonly number[],
 } as const;
 
 export type PostAccess = "preview" | "members" | "vip" | "ppv";
@@ -42,6 +45,9 @@ export type StudioPost = {
   review: "not_required" | "pending" | "approved" | "rejected";
   reviewNote: string | null;
   hiddenReason: string | null;
+  expiresAt: string | null;
+  /** Attached uploads, in order (empty for placeholder posts). */
+  uploads: { id: string; kind: "image" | "video" }[];
 };
 
 export type PostInput = {
@@ -54,6 +60,10 @@ export type PostInput = {
   /** draft: unpublished; now: publish immediately; schedule: publish at `scheduleAt`. */
   publish: "draft" | "now" | "schedule";
   scheduleAt?: Date;
+  /** Upload ids to attach, in order. Undefined keeps the current media. */
+  uploads?: string[];
+  /** Delete the post this many days after saving; null keeps it. Undefined leaves it unchanged. */
+  expiresInDays?: number | null;
 };
 
 function assertCreator(v: Viewer) {
@@ -111,10 +121,42 @@ export function normalizePost(input: PostInput, now = new Date()) {
   const verdict = checkText(teaser, body);
   if (!verdict.ok) throw new AppError("validation", "That post can't be published here. Remove any reference to minors, youth or non-consent.", "body");
 
-  return { access: input.access, priceCents, teaser, body, mediaKind: input.mediaKind, mediaCount, publishedAt };
+  if (input.uploads && (input.uploads.length > POST_LIMITS.setMax || new Set(input.uploads).size !== input.uploads.length)) {
+    throw new AppError("validation", `Attach up to ${POST_LIMITS.setMax} different files.`, "uploads");
+  }
+  let expiresAt: Date | null | undefined;
+  if (input.expiresInDays != null) {
+    if (!POST_LIMITS.expiryDays.includes(input.expiresInDays)) throw new AppError("validation", "Choose when it disappears.", "expires");
+    if (input.access === "ppv") throw new AppError("validation", "Pay-per-view posts can't disappear: buyers keep access.", "expires");
+    expiresAt = new Date(now.getTime() + input.expiresInDays * 86_400_000);
+  } else if (input.expiresInDays === null) expiresAt = null;
+
+  return { access: input.access, priceCents, teaser, body, mediaKind: input.mediaKind, mediaCount, publishedAt, uploads: input.uploads, expiresAt };
 }
 
-type Row = { id: string; access: PostAccess; price_cents: number | null; teaser: string; body: string | null; media_kind: StudioPost["mediaKind"]; media_count: number; published_at: Date | null; hidden_at: Date | null; purchased: boolean; updated_at: Date; review_state: StudioPost["review"]; review_note: string | null; hidden_reason: string | null };
+type Q = Parameters<Parameters<typeof asViewer>[1]>[0];
+type UploadItem = { upload: string; kind: "image" | "video"; sha256: string };
+
+/** The creator's own clean uploads, in the given order, as post media items (RLS: owners see only their own rows). */
+async function uploadItems(q: Q, creatorId: string, ids: string[]): Promise<UploadItem[]> {
+  if (ids.length === 0) return [];
+  const rows = await q.query<{ id: string; sha256: string; sniffed_mime: string }>(
+    `select id, sha256, sniffed_mime from app.media_uploads where id = any($1::uuid[]) and owner_id = $2 and status = 'clean' and purpose = 'post'`,
+    [ids, creatorId],
+  );
+  const by = new Map(rows.map((r) => [r.id, r]));
+  return ids.map((id) => {
+    const r = by.get(id);
+    if (!r) throw new AppError("validation", "One of the files isn't ready or was removed. Upload it again.", "uploads");
+    return { upload: id, kind: r.sniffed_mime.startsWith("video/") ? "video" : "image", sha256: r.sha256 };
+  });
+}
+
+/** Format follows the files: one image, one video, or a set. */
+const formatOf = (items: UploadItem[]) =>
+  items.length > 1 ? { mediaKind: "set" as const, mediaCount: items.length } : { mediaKind: items[0].kind, mediaCount: 1 };
+
+type Row = { id: string; access: PostAccess; price_cents: number | null; teaser: string; body: string | null; media_kind: StudioPost["mediaKind"]; media_count: number; published_at: Date | null; hidden_at: Date | null; purchased: boolean; updated_at: Date; review_state: StudioPost["review"]; review_note: string | null; hidden_reason: string | null; expires_at: Date | null; media: { upload?: string; kind?: "image" | "video" }[] | null };
 const toPost = (r: Row): StudioPost => ({
   id: r.id,
   access: r.access,
@@ -131,9 +173,11 @@ const toPost = (r: Row): StudioPost => ({
   review: r.review_state,
   reviewNote: r.review_note,
   hiddenReason: r.hidden_reason,
+  expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : null,
+  uploads: (r.media ?? []).filter((m) => m.upload).map((m) => ({ id: m.upload!, kind: m.kind ?? "image" })),
 });
 const SELECT = `select p.id, p.access, p.price_cents, p.teaser, pc.body, p.media_kind, p.media_count, p.published_at, p.hidden_at,
-                       app.post_has_purchases(p.id) as purchased, p.updated_at, p.review_state, p.review_note, p.hidden_reason
+                       app.post_has_purchases(p.id) as purchased, p.updated_at, p.review_state, p.review_note, p.hidden_reason, p.expires_at, pc.media
                   from app.posts p left join app.post_content pc on pc.post_id = p.id`;
 
 export async function myPosts(creator: Viewer): Promise<StudioPost[]> {
@@ -154,6 +198,8 @@ const dbError = (e: unknown): never => {
   const hint = (e as { hint?: string }).hint;
   if (hint === "legal_hold") throw new AppError("conflict", "This post is preserved for a legal reason, so it can't be changed or deleted.");
   if (hint === "blocked_media") throw new AppError("validation", "This media can't be published here.");
+  if (hint === "invalid_upload") throw new AppError("validation", "One of the files isn't ready or was removed. Upload it again.", "uploads");
+  if ((e as { constraint?: string }).constraint === "posts_expiry_not_ppv") throw new AppError("validation", "Pay-per-view posts can't disappear: buyers keep access.", "expires");
   if (code === "42501") throw new AppError("conflict", "This post has been bought, so its access and publish time are fixed.");
   if (code === "23503") throw new AppError("validation", "Save your profile first.");
   throw e;
@@ -165,14 +211,17 @@ export async function createPost(creator: Viewer, input: PostInput): Promise<str
   return asViewer(creator, async (q) => {
     const profile = await q.one(`select 1 from app.creators where user_id = $1`, [creator.id]);
     if (!profile) throw new AppError("validation", "Save your profile first.");
+    const items = await uploadItems(q, creator.id, p.uploads ?? []);
+    const fmt = items.length ? formatOf(items) : { mediaKind: p.mediaKind, mediaCount: p.mediaCount };
     const row = await q
       .one<{ id: string }>(
-        `insert into app.posts (creator_id, access, price_cents, teaser, media_kind, media_count, published_at) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-        [creator.id, p.access, p.priceCents, p.teaser, p.mediaKind, p.mediaCount, p.publishedAt],
+        `insert into app.posts (creator_id, access, price_cents, teaser, media_kind, media_count, published_at, expires_at) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+        [creator.id, p.access, p.priceCents, p.teaser, fmt.mediaKind, fmt.mediaCount, p.publishedAt, p.expiresAt ?? null],
       )
       .catch(dbError);
-    await q.query(`insert into app.post_content (post_id, body, media) values ($1, $2, $3)`, [row!.id, p.body || null, JSON.stringify([{ study: studyFor(row!.id) }])]);
-    await audit(q, { actorId: creator.id, action: "post.create", targetType: "post", targetId: row!.id, metadata: { access: p.access, state: stateOf(p.publishedAt) } });
+    const media = items.length ? items : [{ study: studyFor(row!.id) }];
+    await q.query(`insert into app.post_content (post_id, body, media) values ($1, $2, $3)`, [row!.id, p.body || null, JSON.stringify(media)]).catch(dbError);
+    await audit(q, { actorId: creator.id, action: "post.create", targetType: "post", targetId: row!.id, metadata: { access: p.access, state: stateOf(p.publishedAt), uploads: items.length } });
     return row!.id;
   });
 }
@@ -186,6 +235,9 @@ export async function updatePost(creator: Viewer, id: string, input: PostInput):
       [id, creator.id],
     );
     if (!cur) throw new AppError("not_found", "Post not found.");
+    if (cur.purchased && p.uploads) throw new AppError("conflict", "Members have bought this post, so its media is fixed.");
+    const items = p.uploads ? await uploadItems(q, creator.id, p.uploads) : null;
+    const fmt = items?.length ? formatOf(items) : { mediaKind: p.mediaKind, mediaCount: p.mediaCount };
     // Editing an already-published post keeps its original publish time.
     // (Kept in SQL: JS Dates would drop Postgres microseconds.)
     const keep = input.publish === "now" && !!cur.published_at && cur.published_at.getTime() <= Date.now();
@@ -195,11 +247,16 @@ export async function updatePost(creator: Viewer, id: string, input: PostInput):
         `update app.posts set access = $3, price_cents = $4, teaser = $5, media_kind = $6, media_count = $7,
                 published_at = case when $9::boolean then published_at else $8::timestamptz end
           where id = $1 and creator_id = $2 returning 1`,
-        [id, creator.id, p.access, p.priceCents, p.teaser, p.mediaKind, p.mediaCount, p.publishedAt, keep],
+        [id, creator.id, p.access, p.priceCents, p.teaser, fmt.mediaKind, fmt.mediaCount, p.publishedAt, keep],
       )
       .catch(dbError);
     if (!r) throw new AppError("not_found", "Post not found.");
     await q.query(`update app.post_content set body = $2 where post_id = $1`, [id, p.body || null]).catch(dbError);
+    if (items) {
+      const media = items.length ? items : [{ study: studyFor(id) }];
+      await q.query(`update app.post_content set media = $2 where post_id = $1 and media is distinct from $2::jsonb`, [id, JSON.stringify(media)]).catch(dbError);
+    }
+    if (p.expiresAt !== undefined) await q.query(`update app.posts set expires_at = $3 where id = $1 and creator_id = $2`, [id, creator.id, p.expiresAt]).catch(dbError);
     await audit(q, { actorId: creator.id, action: "post.update", targetType: "post", targetId: id, metadata: { access: p.access, state: stateOf(publishedAt) } });
   });
 }

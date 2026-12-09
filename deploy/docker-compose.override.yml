@@ -1,0 +1,13 @@
+# Private media storage for creator uploads (A29). Kept in its own file so the
+# main compose file can carry server-local edits; `docker compose` reads this
+# automatically. Back it up with the database (see docs/deployment-vps.md).
+services:
+  app:
+    volumes:
+      - media:/data/media
+  cron:
+    volumes:
+      - media:/data/media
+
+volumes:
+  media:

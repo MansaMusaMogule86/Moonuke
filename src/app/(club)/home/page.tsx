@@ -173,7 +173,7 @@ export default async function FanHomePage() {
                 <div className="grid gap-5 p-5 md:grid-cols-[240px_1fr]">
                   <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-md)] border border-line bg-ink">
                     {item.unlocked && item.media?.[0] ? (
-                      <ProtectedMedia src={item.media[0]} alt="" />
+                      <ProtectedMedia src={item.media} alt="" />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_50%_30%,rgba(201,164,107,0.18),transparent_70%),#100d13] p-5 text-center">
                         <span className="grid h-11 w-11 place-items-center rounded-full border border-gold/40 bg-obsidian/80 text-gold">

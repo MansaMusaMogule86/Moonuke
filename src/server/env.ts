@@ -50,8 +50,14 @@ const schema = z.object({
   // Public by design; never put the secret or service-role key in a NEXT_PUBLIC_ variable.
   NEXT_PUBLIC_SUPABASE_URL: z.string().regex(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/, "NEXT_PUBLIC_SUPABASE_URL must be https://<project-ref>.supabase.co").optional(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().regex(/^sb_publishable_[A-Za-z0-9_-]{20,}$/, "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable key (sb_publishable_…), never a secret key").optional(),
-  STORAGE_PROVIDER: z.enum(["none", "mock"]).default("none"),
-  SCAN_PROVIDER: z.enum(["none", "mock"]).default("none"),
+  // A29: "disk" stores private files under MEDIA_DIR on the server; "house_review" means automated
+  // checks only (file type, blocked fingerprints, metadata stripping) and every post with uploaded
+  // media waits for the owner's review, enforced in the database.
+  STORAGE_PROVIDER: z.enum(["none", "mock", "disk"]).default("none"),
+  SCAN_PROVIDER: z.enum(["none", "mock", "house_review"]).default("none"),
+  MEDIA_DIR: z.string().default("/data/media"),
+  /** Per-creator storage quota in GB (clean, attached and pending uploads; deleted files don't count). */
+  MEDIA_QUOTA_GB: z.coerce.number().positive().max(1000).default(5),
   // Phase 10: age assurance and geographic restrictions. OFF until the owner
   // approves a vendor and the jurisdictions (L-1, L-2, P-2).
   FEATURE_AGE_ASSURANCE: z.enum(["on", "off"]).default("off"),
@@ -95,7 +101,10 @@ export function productionProblems(e: z.infer<typeof schema>): string[] {
   if (e.AI_PROVIDER === "anthropic" && !e.ANTHROPIC_API_KEY) p.push("AI_PROVIDER=anthropic requires ANTHROPIC_API_KEY.");
   // No real provider is integrated or approved, so these can't be enabled in production yet.
   if (e.FEATURE_PAYMENTS === "on") p.push("FEATURE_PAYMENTS=on: no payment provider is integrated or approved (A10).");
-  if (e.FEATURE_UPLOADS === "on") p.push("FEATURE_UPLOADS=on: no approved storage and content-safety scanning provider (A10).");
+  if (e.FEATURE_UPLOADS === "on" && (e.STORAGE_PROVIDER !== "disk" || e.SCAN_PROVIDER !== "house_review")) {
+    p.push("FEATURE_UPLOADS=on needs STORAGE_PROVIDER=disk and SCAN_PROVIDER=house_review (A29).");
+  }
+  if (e.FEATURE_UPLOADS === "on" && !e.MEDIA_DIR.startsWith("/")) p.push("MEDIA_DIR must be an absolute path.");
   if (e.STORAGE_PROVIDER === "mock" || e.SCAN_PROVIDER === "mock") p.push("Mock storage/scanning providers are for tests only.");
   if (e.FEATURE_AGE_ASSURANCE === "on") p.push("FEATURE_AGE_ASSURANCE=on: no age-assurance vendor is approved (P-2).");
   if (e.AGE_PROVIDER === "mock") p.push("Mock age-assurance provider is for tests only.");

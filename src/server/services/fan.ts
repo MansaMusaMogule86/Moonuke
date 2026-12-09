@@ -2,7 +2,7 @@ import "server-only";
 import { asViewer } from "@/server/db";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { signMediaUrl } from "@/server/media/sign";
+import { mediaSrc } from "@/server/media/sign";
 import { formatMoney } from "@/server/payments";
 import type { PortraitStudy } from "@/components/ui/Portrait";
 import { formatCreatorPublicName } from "@/lib/creatorName";
@@ -177,7 +177,7 @@ export async function myVault(viewer: Viewer, opts: { creatorHandle?: string; be
         mediaKind: r.media_kind,
         mediaCount: r.media_count,
         publishedAt: new Date(r.published_at).toISOString(),
-        media: (r.media ?? []).map((_, i) => signMediaUrl(r.id, i, viewer.id)),
+        media: (r.media ?? []).map((m, i) => mediaSrc(r.id, i, viewer.id, m)),
         liked: r.liked,
         creator: creatorOf(r)!,
       })),
@@ -392,7 +392,7 @@ export async function myHomeFeed(viewer: Viewer, opts: { limit?: number } = {}):
       return {
         ...base,
         body: r.body,
-        media: (r.media ?? []).map((_, i) => signMediaUrl(r.id, i, viewer.id)),
+        media: (r.media ?? []).map((m, i) => mediaSrc(r.id, i, viewer.id, m)),
         liked: r.liked,
       };
     });

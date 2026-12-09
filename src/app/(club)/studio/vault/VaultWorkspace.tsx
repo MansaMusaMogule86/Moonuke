@@ -104,8 +104,8 @@ export function VaultWorkspace({
             </h2>
             <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-stone">
               {uploadsEnabled
-                ? "Select photos or videos to stage in your private creator vault. All media is delivered via short-lived signed URLs after server-side entitlement checks."
-                : "Local staging preview is active. Live object-storage ingestion is gated by FEATURE_UPLOADS until the production R2/S3 bucket is connected."}
+                ? "This is a preview on your device only. To publish photos or videos, add them to a post in Posts → New post."
+                : "This is a preview on your device only. Uploads aren't switched on yet."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

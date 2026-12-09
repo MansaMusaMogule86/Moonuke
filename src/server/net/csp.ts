@@ -15,7 +15,7 @@ export function buildCsp(nonce: string, { dev = false, https = false } = {}): st
     `img-src 'self' data: blob:`,
     `font-src 'self'`,
     `connect-src 'self'${dev ? " ws:" : ""}`,
-    `media-src 'self'`,
+    `media-src 'self' blob:`, // blob: for the local preview of a video being uploaded
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

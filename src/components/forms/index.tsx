@@ -7,10 +7,10 @@ import { cn } from "@/lib/cn";
 import type { FormState } from "@/lib/forms";
 
 /** Submit button that shows the loading state while its form's action runs. */
-export function Submit({ children, variant = "gold", className, name, value }: { children: ReactNode; variant?: "gold" | "outline" | "ghost" | "quiet"; className?: string; name?: string; value?: string }) {
+export function Submit({ children, variant = "gold", className, name, value, disabled }: { children: ReactNode; variant?: "gold" | "outline" | "ghost" | "quiet"; className?: string; name?: string; value?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" loading={pending} variant={variant} className={className} name={name} value={value}>
+    <Button type="submit" loading={pending} disabled={disabled} variant={variant} className={className} name={name} value={value}>
       {children}
     </Button>
   );

@@ -51,7 +51,7 @@ export async function ClubShell({
   const copy = getWorkspaceCopy(locale);
   const crm = await onCrmHost();
   // Owners get no fan/creator navigation: their areas are the header tabs (or the CRM tabs on the CRM address).
-  const showNav = viewer.role !== "owner";
+  const showNav = !(viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id));
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
   const studioIdentity = resolveWorkspaceIdentity(viewer, "studio", locale);
 

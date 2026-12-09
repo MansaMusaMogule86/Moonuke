@@ -100,7 +100,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
         </nav>
       </div>
 
-      <nav aria-label="Categories" className="-mx-5 mt-8 overflow-x-auto px-5 md:mx-0 md:px-0">
+      <nav aria-label="Categories" className="mk-scroll-x -mx-5 mt-8 overflow-x-auto px-5 md:mx-0 md:px-0">
         <ul className="flex w-max gap-2 md:w-auto md:flex-wrap">
           <li>
             <Chip href={href({ category: "" })} active={!category}>{t(locale, "discover.allCategories")}</Chip>

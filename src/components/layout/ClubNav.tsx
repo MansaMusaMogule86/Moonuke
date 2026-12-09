@@ -262,12 +262,13 @@ export function ClubHeaderControls({
         <form action={signOutAction}>
           <button
             type="submit"
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] text-stone transition-colors hover:bg-ivory/[0.06] hover:text-ivory"
+            aria-label={copy.signOut}
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[12px] text-stone sm:px-3 transition-colors hover:bg-ivory/[0.06] hover:text-ivory"
           >
             <svg aria-hidden viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M13 14l4-4-4-4M17 10H8" />
             </svg>
-            {copy.signOut}
+            <span className="hidden sm:inline">{copy.signOut}</span>
           </button>
         </form>
       </div>

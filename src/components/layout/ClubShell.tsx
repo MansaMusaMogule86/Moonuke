@@ -151,7 +151,7 @@ export async function ClubShell({
         texture="smoke"
       />
       <header className="sticky top-0 z-50 border-b border-line bg-ink/82 backdrop-blur-xl">
-        <div className="mx-auto flex h-[70px] max-w-[1600px] items-center justify-between gap-4 px-5 md:px-8">
+        <div className="mx-auto flex h-[70px] max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 md:px-8">
           <Link href={homeHref} className="flex items-center gap-3 rounded-md">
             <span className="sr-only">{`${brand.name} — Home`}</span>
             <Symbol size={36} />

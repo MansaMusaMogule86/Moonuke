@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RETURN_PATH_HEADER, returnPathFor } from "@/lib/safePath";
 import { buildCsp } from "@/server/net/csp";
+import { crmRoute, hostnameOf } from "@/lib/crmHost";
 
 /**
  * Per-request CSP nonce. Runs before every page render (not static assets,
@@ -9,6 +10,9 @@ import { buildCsp } from "@/server/net/csp";
  * itself on the server.
  */
 export function proxy(request: NextRequest) {
+  const route = crmRoute(request.headers.get("host"), request.nextUrl.pathname, process.env.CRM_HOST);
+  if (route === "home") return NextResponse.redirect(new URL("/crm", request.url));
+
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV === "development",
@@ -24,8 +28,13 @@ export function proxy(request: NextRequest) {
   if (returnPath) requestHeaders.set(RETURN_PATH_HEADER, returnPath);
   requestHeaders.set("Content-Security-Policy", csp);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // "block" renders the normal branded 404 by rewriting to a path that doesn't exist.
+  const response =
+    route === "block"
+      ? NextResponse.rewrite(new URL("/_not-found-crm", request.url), { request: { headers: requestHeaders } })
+      : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  if (process.env.CRM_HOST && hostnameOf(request.headers.get("host")) === hostnameOf(process.env.CRM_HOST)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

@@ -212,16 +212,23 @@ export async function activateProvisionedAccount(token: string, input: Activatio
 }
 
 /** Bootstrap the single platform owner (CLI / seed only). */
-export async function createOwner(input: { email: string; password: string; alias: string }) {
+/**
+ * Creates one of the two platform owners on its reserved account id (the database only
+ * lets those ids hold the owner role). Once both exist, registers them in
+ * app.platform_owners with the 50/50 allocation; with only one, that step waits.
+ */
+export async function createOwner(input: { id: string; email: string; password: string; alias: string }) {
   const passwordHash = await hashPassword(input.password);
   return system(async (q) => {
     const row = await q.one<{ id: string }>(
-      `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, approved_at)
-       values ($1, $2, 'owner', 'active', $3, now(), now()) returning id`,
-      [input.email, passwordHash, input.alias],
+      `insert into app.users (id, email, password_hash, role, status, alias, adult_attested_at, approved_at, email_verified_at)
+       values ($1, $2, $3, 'owner', 'active', $4, now(), now(), now()) returning id`,
+      [input.id, input.email, passwordHash, input.alias],
     );
     await audit(q, { actorId: row!.id, action: "owner.bootstrap", targetType: "user", targetId: row!.id });
-    return row!.id;
+    await q.query(`select app.enroll_verified_owners()`);
+    const n = await q.one<{ n: number }>(`select count(*)::int as n from app.platform_owners where status = 'active'`);
+    return { id: row!.id, registered: n!.n === 2 };
   });
 }
 

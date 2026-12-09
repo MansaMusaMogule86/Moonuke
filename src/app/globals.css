@@ -430,3 +430,7 @@
   from { transform: scale(1.08) translate3d(-2%, 0, 0); }
   to { transform: scale(1.16) translate3d(2%, -2%, 0); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .mk-ring-spin { animation: mk-ring-spin 60s linear infinite; }
+}
+@keyframes mk-ring-spin { to { transform: rotate(360deg); } }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/Button";
 import { CREATOR_ACCESS, directoryItem, shouldPrefetch } from "@/config/navigation";
 
@@ -28,7 +29,7 @@ const TRUST = [
  * Reconstructed as live, responsive, accessible HTML and CSS over the clean,
  * text-free extracted hero artwork (/assets/brand/divafans-hero-smoky.webp).
  * Preserves the obsidian/charcoal smoky atmosphere, champagne gold highlights,
- * neon pink lighting, diva line-art illustration, circular glow and pink waves.
+ * neon pink lighting, drifting smoke and the gold DF monogram in a glowing ring.
  */
 export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
   const directory = directoryItem(canBrowse);
@@ -40,22 +41,33 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
       {/* Level 1 Cinematic atmospheric underglow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 smoke-cinematic" />
 
-      {/* Approved smoky diva artwork: compact framed stage on mobile, unchanged full-bleed stage on desktop (1024px+) */}
-      <div className="hero-mobile-stage relative mt-[56px] h-[24svh] min-h-[172px] max-h-[210px] w-full overflow-hidden sm:mt-[64px] sm:h-[28svh] sm:max-h-[250px] md:h-[32svh] md:max-h-[300px] lg:absolute lg:inset-0 lg:-z-10 lg:mt-0 lg:h-full lg:min-h-0 lg:max-h-none lg:overflow-visible">
-        <div className="mk-parallax relative h-full w-full">
+      {/* Smoke + gold monogram stage: real drifting smoke, a glowing gold ring and the DF mark. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/atmosphere-smoke.jpg"
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="mk-smoke-drift absolute inset-0 h-full w-full object-cover opacity-[0.55] mix-blend-screen [mask-image:radial-gradient(110%_95%_at_70%_45%,#000_30%,transparent_100%)]"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(38%_42%_at_72%_42%,rgb(216_173_82/0.20)_0%,transparent_70%),radial-gradient(34%_36%_at_80%_70%,rgb(245_42_139/0.16)_0%,transparent_72%),linear-gradient(90deg,#050405_0%,rgb(5_4_5/0.75)_40%,transparent_75%)]" />
+      </div>
+
+      <div className="hero-mobile-stage relative mt-[56px] grid h-[30svh] min-h-[200px] max-h-[260px] place-items-center sm:mt-[64px] lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-full lg:max-h-none lg:w-[52%]">
+        <div className="mk-parallax relative grid aspect-square w-[min(56vw,240px)] place-items-center lg:w-[min(36vw,520px)]">
+          <span aria-hidden className="absolute inset-0 rounded-full border border-gold/35 shadow-[0_0_80px_rgb(216_173_82/0.25),inset_0_0_60px_rgb(245_42_139/0.12)]" />
+          <span aria-hidden className="mk-ring-spin absolute inset-[7%] rounded-full border border-dashed border-gold/20" />
+          <span aria-hidden className="absolute inset-[18%] rounded-full bg-[radial-gradient(closest-side,rgb(216_173_82/0.18),transparent)] blur-xl" />
           <Image
-            src="/assets/brand/divafans-hero-smoky.webp"
+            src={brand.monogram.src}
             alt=""
-            fill
+            width={brand.monogram.width}
+            height={brand.monogram.height}
             preload
             fetchPriority="high"
-            sizes="100vw"
-            className="object-contain object-[74%_center] max-lg:scale-[1.24] max-lg:origin-[74%_42%] max-lg:mix-blend-lighten lg:scale-100 lg:object-cover lg:object-[66%_center] lg:[mask-image:linear-gradient(to_bottom,black_88%,transparent_100%)] xl:object-center"
-          />
-          {/* Subtle readability veil on the left for desktop */}
-          <div
-            aria-hidden
-            className="pointer-events-none hidden lg:absolute lg:inset-0 lg:block lg:bg-[linear-gradient(90deg,#080709_0%,color-mix(in_srgb,var(--mk-ink)_86%,transparent)_34%,color-mix(in_srgb,var(--mk-ink)_25%,transparent)_54%,transparent_72%)]"
+            sizes="(min-width: 1024px) 36vw, 56vw"
+            className="relative w-[58%] mix-blend-screen [mask-image:radial-gradient(closest-side,#000_70%,transparent_100%)]"
           />
         </div>
       </div>

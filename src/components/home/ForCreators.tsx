@@ -50,7 +50,7 @@ export function ForCreators() {
               Looking to follow creators instead? Fans join through a creator&apos;s own invitation link.
             </p>
           </div>
-          <div className="mk-reveal relative mt-8 overflow-hidden rounded-[var(--radius-xl)] border border-gold/40 bg-[linear-gradient(145deg,rgb(34_22_35/0.86)_0%,rgb(12_10_14/0.94)_60%,rgb(52_16_31/0.55)_100%)] p-6 shadow-[inset_0_1px_0_rgb(243_213_138/0.28),0_24px_56px_-22px_rgba(0,0,0,0.9)]">
+          <div className="mk-reveal relative mt-8 overflow-hidden rounded-[var(--radius-xl)] border border-gold/40 bg-[linear-gradient(145deg,rgb(16_13_17/0.9)_0%,rgb(12_10_14/0.94)_60%,rgb(52_16_31/0.55)_100%)] p-6 shadow-[inset_0_1px_0_rgb(243_213_138/0.28),0_24px_56px_-22px_rgba(0,0,0,0.9)]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[radial-gradient(closest-side,rgb(245_42_139/0.18),transparent)]"

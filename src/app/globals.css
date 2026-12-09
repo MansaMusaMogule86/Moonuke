@@ -421,3 +421,12 @@
 /* Protected creator media: no iOS long-press menu, never printed. */
 .mk-protected, .mk-protected img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
 @media print { .mk-protected { visibility: hidden; } }
+
+/* Landing-page smoke drifts slowly across each section. */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-smoke-drift { animation: mk-smoke-drift 38s ease-in-out infinite alternate; }
+}
+@keyframes mk-smoke-drift {
+  from { transform: scale(1.08) translate3d(-2%, 0, 0); }
+  to { transform: scale(1.16) translate3d(2%, -2%, 0); }
+}

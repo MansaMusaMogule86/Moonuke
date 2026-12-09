@@ -10,7 +10,7 @@ import {
   setWorkspaceCookie,
 } from "@/server/auth/request";
 import { system } from "@/server/db";
-import { googleAuthEnabled } from "@/server/env";
+import { env, googleAuthEnabled } from "@/server/env";
 import { isAppError } from "@/server/errors";
 import {
   authenticateWithGoogle,
@@ -28,12 +28,12 @@ export async function GET(request: NextRequest) {
   jar.delete(GOOGLE_OAUTH_COOKIE);
 
   if (!googleAuthEnabled()) {
-    return NextResponse.redirect(new URL("/signin?oauth=unavailable", request.url));
+    return NextResponse.redirect(new URL("/signin?oauth=unavailable", env().APP_URL));
   }
 
   const errorParam = request.nextUrl.searchParams.get("error");
   if (errorParam) {
-    return NextResponse.redirect(new URL("/signin?oauth=cancelled", request.url));
+    return NextResponse.redirect(new URL("/signin?oauth=cancelled", env().APP_URL));
   }
 
   const code = request.nextUrl.searchParams.get("code");
@@ -41,13 +41,13 @@ export async function GET(request: NextRequest) {
   const payload = decodeGoogleOAuthCookie(rawStateCookie);
 
   if (!code || !state || !payload) {
-    return NextResponse.redirect(new URL("/signin?oauth=failed", request.url));
+    return NextResponse.redirect(new URL("/signin?oauth=failed", env().APP_URL));
   }
 
   const stateBuf = Buffer.from(state);
   const expectedBuf = Buffer.from(payload.state);
   if (stateBuf.length !== expectedBuf.length || !timingSafeEqual(stateBuf, expectedBuf)) {
-    return NextResponse.redirect(new URL("/signin?oauth=failed", request.url));
+    return NextResponse.redirect(new URL("/signin?oauth=failed", env().APP_URL));
   }
 
   try {
@@ -92,9 +92,9 @@ export async function GET(request: NextRequest) {
 
     const fallbackNext = payload.next ?? (r.attributedHandle ? `/c/${r.attributedHandle}` : null);
     const destination = await resolvePostLoginDestination(r.viewer, fallbackNext);
-    return NextResponse.redirect(new URL(destination, request.url));
+    return NextResponse.redirect(new URL(destination, env().APP_URL));
   } catch (e) {
     const reason = isAppError(e) && e.code === "not_found" ? "no_account" : "failed";
-    return NextResponse.redirect(new URL(`/signin?oauth=${reason}`, request.url));
+    return NextResponse.redirect(new URL(`/signin?oauth=${reason}`, env().APP_URL));
   }
 }

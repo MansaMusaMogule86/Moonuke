@@ -7,7 +7,7 @@ import {
 
 export async function GET(request: NextRequest) {
   if (!googleAuthEnabled()) {
-    return NextResponse.redirect(new URL("/signin?oauth=unavailable", request.url));
+    return NextResponse.redirect(new URL("/signin?oauth=unavailable", env().APP_URL));
   }
 
   const next = request.nextUrl.searchParams.get("next");

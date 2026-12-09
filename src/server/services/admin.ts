@@ -1,5 +1,5 @@
 import "server-only";
-import { creatorEmailAllowed, normalizeEmail } from "@/server/auth/creatorAllowlist";
+import { allowCreatorEmail, creatorEmailAllowed, normalizeEmail } from "@/server/auth/creatorAllowlist";
 import { recordAdminAction } from "@/server/security/monitor";
 import { asViewer, type Q } from "@/server/db";
 import { randomToken, sha256 } from "@/server/auth/crypto";
@@ -65,10 +65,21 @@ async function insertInvitation(q: Q, viewer: Viewer, input: NewInvitation, meta
   return { id: row!.id, token, expiresAt: row!.expires_at, emailed };
 }
 
-/** Returns the raw token exactly once. Only its hash is stored. */
+/**
+ * Returns the raw token exactly once. Only its hash is stored.
+ * A creator invitation from the owner's form approves its address as a creator
+ * address in the same transaction (A26), so a refused invitation adds nothing.
+ */
 export async function createInvitation(viewer: Viewer, input: NewInvitation, meta: Meta = {}) {
   assert(viewer, "invitations.manage");
-  return asViewer(viewer, (q) => insertInvitation(q, viewer, input, meta));
+  return asViewer(viewer, async (q) => {
+    if (input.role === "creator") {
+      if (!input.email) throw new AppError("validation", "Enter the creator's email address. Creator invitations only work for that address.", "email");
+      if (input.maxUses !== 1) throw new AppError("validation", "Creator invitations are single-use.", "maxUses");
+      await allowCreatorEmail(q, input.email);
+    }
+    return insertInvitation(q, viewer, input, meta);
+  });
 }
 
 export type InvitationRow = {

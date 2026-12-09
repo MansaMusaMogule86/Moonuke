@@ -141,6 +141,12 @@ Likes and comments (2026-12-03, decision A25): on unlocked posts in creator prof
 - Comments use the message safety rules and respect blocks and messaging pauses. Members can report a comment; it appears in Admin → Moderation, where the house can hide or restore it, and critical reports hide it at once. When the house hides a comment, its author gets an in-app notification, except during a safeguarding case or when a critical report hid it automatically.
 - The like, comment and report screens are in English, French and Arabic, including their error messages. Server errors elsewhere in the app are still English.
 
+Creator workflow fixes (2026-12-09, decisions A26–A28):
+- **Invitation form:** after an error, Role no longer jumps back to Member (React's form reset turned a refused Creator invite into a Member invite on the second click). Creator invites require the creator's email and are single-use.
+- **Creator addresses:** the two-address limit in code is gone. Approving a creator application or issuing a Creator invitation adds the address (owner at AAL2, RLS, migration `20261211000001`).
+- **Fan → creator:** a signed-in fan who opens a Creator invitation for their own email becomes a pending creator for owner approval.
+- **Sign-out on two addresses:** with `CRM_HOST` set, one session cookie covers the main site and the CRM address, so signing out of one signs out of both.
+
 ## Test results (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
 This was a **local** run. GitHub Actions did not run.
 

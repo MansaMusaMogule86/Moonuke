@@ -41,18 +41,29 @@ function IssuedLink({ state }: { state: FormState }) {
 
 export function CreateInvitationForm({ emailEnabled }: { emailEnabled: boolean }) {
   const [state, action] = useActionState(createInvitationAction, idle);
+  const v = state.status === "error" ? state.values : undefined;
+  const [role, setRole] = useState(v?.role ?? "member");
+  const creator = role === "creator";
   return (
-    <form action={action} className="space-y-7" noValidate>
+    // Keyed on the result so every field re-mounts with the echoed values after an error, and resets after success.
+    <form key={JSON.stringify(state)} action={action} className="space-y-7" noValidate>
       <div className="grid gap-7 sm:grid-cols-2">
-        <Select label="Role" name="role" defaultValue="member" error={state.fields?.role}>
+        <Select label="Role" name="role" value={role} onChange={(e) => setRole(e.target.value)} error={state.fields?.role}>
           <option value="member">Member</option>
           <option value="creator">Creator</option>
         </Select>
-        <Field label="Lock to email (optional)" name="email" type="email" error={state.fields?.email} />
-        <Field label="Uses" name="maxUses" type="number" min={1} max={100} defaultValue={1} error={state.fields?.maxUses} />
-        <Field label="Expires in (days)" name="expiresInDays" type="number" min={1} max={30} defaultValue={7} error={state.fields?.expiresInDays} />
+        <Field
+          label={creator ? "Creator's email" : "Lock to email (optional)"}
+          name="email"
+          type="email"
+          defaultValue={v?.email}
+          hint={creator ? "Required. Only this address can use the link, and it becomes an approved creator address." : undefined}
+          error={state.fields?.email}
+        />
+        <Field key={role} label="Uses" name="maxUses" type="number" min={1} max={100} defaultValue={creator ? 1 : (v?.maxUses ?? 1)} readOnly={creator} hint={creator ? "Creator links are single-use." : undefined} error={state.fields?.maxUses} />
+        <Field label="Expires in (days)" name="expiresInDays" type="number" min={1} max={30} defaultValue={v?.expiresInDays ?? 7} error={state.fields?.expiresInDays} />
       </div>
-      <Field label="Private note" name="note" maxLength={500} hint="Only you see this." error={state.fields?.note} />
+      <Field label="Private note" name="note" maxLength={500} hint="Only you see this." defaultValue={v?.note} error={state.fields?.note} />
       {emailEnabled ? (
         <Check name="sendEmail">Also email the invitation to the locked address. The link is still shown to you once.</Check>
       ) : (

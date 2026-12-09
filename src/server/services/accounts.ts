@@ -89,7 +89,15 @@ export async function redeemInvitation(
               exists(select 1 from app.users where alias = $2) as alias_taken`,
       [input.email, finalAlias],
     );
-    if (clash?.email_taken) throw new AppError("conflict", "An account with this email already exists. Sign in instead.", "email");
+    if (clash?.email_taken) {
+      throw new AppError(
+        "conflict",
+        inv.intended_role === "creator"
+          ? "You already have a fan account with this email. Sign in, then open this invitation link again to turn it into a creator account."
+          : "An account with this email already exists. Sign in instead.",
+        "email",
+      );
+    }
     if (clash?.alias_taken) throw new AppError("conflict", "That alias is taken. Choose another.", "alias");
 
     const user = await q.one<{ id: string }>(
@@ -119,6 +127,58 @@ export async function redeemInvitation(
     contextFromMeta(meta),
   );
   return { sessionToken: done.sessionToken, userId: done.userId };
+}
+
+/**
+ * A signed-in fan accepts a creator invitation bound to their own address
+ * (decision A27). In one transaction: consumes the invitation, turns the
+ * account into a PENDING creator under the chosen Diva name (the fan alias is
+ * kept for Fan View), and puts its application back in the owner's queue.
+ * Runs privileged because the app role can't change roles; the database guard
+ * still requires the address to be on the creator allowlist.
+ */
+export async function upgradeToCreatorWithInvitation(
+  token: string,
+  viewer: Viewer,
+  chosenName: string,
+  meta: { ipHash: string | null },
+): Promise<void> {
+  if (!TOKEN_RE.test(token)) throw new AppError("invalid_invitation", INVALID);
+  if (viewer.role !== "member") throw new AppError("forbidden", "Only a fan account can be turned into a creator account.");
+  const name = validateCreatorChosenName(chosenName);
+  if (!name.ok) throw new AppError("validation", name.error, "alias");
+  const safety = checkText(name.chosenName);
+  if (!safety.ok) throw new AppError("validation", safety.reason ?? "Choose another creator name.", "alias");
+
+  await system(async (q) => {
+    const inv = await q.one<{ id: string }>(
+      `update app.invitations set use_count = use_count + 1
+        where token_hash = $1 and intended_role = 'creator' and email = $2 and revoked_at is null
+          and expires_at > now() and use_count < max_uses and activates_user_id is null
+        returning id`,
+      [sha256(token), viewer.email],
+    );
+    // Same message for every failure, including a link issued to another address.
+    if (!inv || !(await creatorEmailAllowed(q, viewer.email))) throw new AppError("invalid_invitation", INVALID);
+    const taken = await q.one(`select 1 from app.users where id <> $1 and (alias = $2 or fan_alias = $2)`, [viewer.id, name.publicName]);
+    if (taken) throw new AppError("conflict", "That creator name is taken. Choose another.", "alias");
+    const user = await q.one<{ id: string }>(
+      `update app.users
+          set role = 'creator', status = 'pending', fan_alias = coalesce(fan_alias, alias), alias = $2,
+              preferred_workspace = 'studio', invitation_id = $3, updated_at = now()
+        where id = $1 and role = 'member' and status = 'active' returning id`,
+      [viewer.id, name.publicName, inv.id],
+    );
+    if (!user) throw new AppError("forbidden", "Only an active fan account can be turned into a creator account.");
+    await q.query(
+      `insert into app.applications (user_id, invitation_id) values ($1, $2)
+       on conflict (user_id) do update set invitation_id = excluded.invitation_id, status = 'pending',
+         submitted_at = now(), decided_at = null, decided_by = null, decision_note = null`,
+      [viewer.id, inv.id],
+    );
+    await q.query(`update app.onboarding_cases set user_id = $1, updated_at = now() where invitation_id = $2 and user_id is null`, [viewer.id, inv.id]);
+    await audit(q, { actorId: viewer.id, action: "application.submit", targetType: "invitation", targetId: inv.id, ipHash: meta.ipHash, metadata: { role: "creator", upgradedFromMember: true } });
+  });
 }
 
 /**

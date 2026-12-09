@@ -25,7 +25,7 @@ export default async function PendingPage() {
       lede={
         <p>
           Thank you, {viewer.alias}. Our team approves every new account. Once yours is approved, sign in again
-          to start following creators.
+          {viewer.role === "creator" ? " to open your Studio." : " to start following creators."}
         </p>
       }
     >

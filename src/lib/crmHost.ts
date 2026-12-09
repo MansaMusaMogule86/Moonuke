@@ -30,3 +30,25 @@ export function crmRoute(hostHeader: string | null | undefined, path: string, cr
   }
   return underPrefix(path, "/crm") ? "block" : "pass";
 }
+
+/**
+ * Parent domain shared by the main site and the CRM host (www.divafans.io + crm.divafans.io → divafans.io),
+ * so one session cookie covers both addresses (decision A28). Undefined without a CRM host, on
+ * localhost/IPs, or when the two hosts share no parent of at least two labels.
+ * shortcut: no public-suffix list (sibling hosts under e.g. co.uk would yield "co.uk", which browsers reject), fine for divafans.io; add a PSL check before using a multi-label TLD.
+ */
+export function sharedCookieDomain(appUrl: string | undefined, crmHost: string | undefined): string | undefined {
+  const crm = hostnameOf(crmHost);
+  let app = "";
+  try {
+    app = new URL(appUrl ?? "").hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+  if (!crm || !app || /^[\d.]+$/.test(app) || !app.includes(".")) return undefined;
+  const a = app.split(".").reverse();
+  const c = crm.split(".").reverse();
+  const common: string[] = [];
+  for (let i = 0; i < Math.min(a.length, c.length) && a[i] === c[i]; i++) common.push(a[i]);
+  return common.length >= 2 ? common.reverse().join(".") : undefined;
+}

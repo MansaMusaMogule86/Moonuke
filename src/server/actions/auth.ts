@@ -6,13 +6,13 @@ import { after } from "next/server";
 import { deliverPending } from "@/server/email/outbox";
 import { requestPasswordReset, resetPassword } from "@/server/services/recovery";
 import type { FormState } from "@/lib/forms";
-import { clearSession, getViewer, LOCALE_COOKIE, requestMeta, setLocaleCookie, setSessionCookie, setWorkspaceCookie } from "@/server/auth/request";
+import { clearSession, getViewer, LOCALE_COOKIE, requestMeta, requireViewer, setLocaleCookie, setSessionCookie, setWorkspaceCookie } from "@/server/auth/request";
 import { isTrustedDevice } from "@/server/auth/trustedDevice";
 import { normalizeLocale } from "@/lib/i18n";
 import { system } from "@/server/db";
 import { bucketKey } from "@/server/auth/crypto";
 import { isAppError } from "@/server/errors";
-import { activateProvisionedAccount, redeemInvitation, registerPublicFan, resendVerificationEmail, signIn } from "@/server/services/accounts";
+import { activateProvisionedAccount, redeemInvitation, registerPublicFan, resendVerificationEmail, signIn, upgradeToCreatorWithInvitation } from "@/server/services/accounts";
 import { RECRUIT_COOKIE } from "@/server/auth/request";
 import { APPLICATION_SOCIAL_PLATFORMS, submitCreatorApplication, type ApplicationSocialPlatform } from "@/server/services/creatorApplications";
 import { captureCreatorReferralAtSignup, resolveRecruitmentCode } from "@/server/services/creatorReferralsAndWithdrawals";
@@ -78,6 +78,23 @@ export async function signInAction(_prev: FormState, fd: FormData): Promise<Form
     throw e;
   }
   redirect(destination);
+}
+
+/** A signed-in fan accepts a creator invitation issued to their own address (A27). */
+export async function upgradeToCreatorAction(token: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { alias: str(fd, "alias") };
+  const viewer = await requireViewer();
+  const meta = await requestMeta();
+  try {
+    await hitIp("apply", meta.ipHash, LIMITS.applySubmit);
+    await hit(`apply:token:${bucketKey("invite", token)}`, LIMITS.applySubmit);
+    await upgradeToCreatorWithInvitation(token, viewer, values.alias, meta);
+  } catch (e) {
+    if (isAppError(e)) return { status: "error", message: e.message, fields: e.field ? { [e.field]: e.message } : undefined, values };
+    throw e;
+  }
+  await setWorkspaceCookie("studio");
+  redirect("/pending");
 }
 
 export async function applyAction(token: string, _prev: FormState, fd: FormData): Promise<FormState> {

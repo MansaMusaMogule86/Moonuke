@@ -24,7 +24,7 @@ export function EarningsInteractivePanel({
   minWithdrawalCents,
   defaultCurrency,
 }: {
-  recruitmentLink: CreatorRecruitmentLink;
+  recruitmentLink: CreatorRecruitmentLink | null;
   payoutAccount: CreatorPayoutAccountView | null;
   waitlistEntry: {
     residenceCountry: string;
@@ -70,6 +70,7 @@ export function EarningsInteractivePanel({
   const [withdrawPending, startWithdraw] = useTransition();
 
   const handleCopyRecruitment = () => {
+    if (!recruitmentLink) return;
     const url =
       typeof window !== "undefined"
         ? `${window.location.origin}${recruitmentLink.recruitmentPath}`
@@ -169,6 +170,12 @@ export function EarningsInteractivePanel({
           the referred creator&apos;s 85% allocation. Single-level only (no multi-level commissions).
         </p>
 
+        {!recruitmentLink ? (
+          <p className="mt-4 text-[13px] text-stone">
+            Your recruitment link appears once you&apos;ve saved your public profile in{" "}
+            <a href="/studio/settings" className="text-gold-soft underline underline-offset-4">Settings</a>.
+          </p>
+        ) : (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
@@ -181,6 +188,7 @@ export function EarningsInteractivePanel({
             {copied ? "Copied Link" : "Copy Recruitment Link"}
           </Button>
         </div>
+        )}
         <p className="mt-2 text-[11px] text-ash">
           Keep this link separate from your fan profile link. Referral commissions depend on actual eligible sales by active referred creators; no income is guaranteed.
         </p>

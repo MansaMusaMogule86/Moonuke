@@ -184,7 +184,7 @@ export default async function EarningsPage() {
 
         {e.referredCreators.length === 0 ? (
           <Empty>
-            You haven&apos;t recruited any creators yet. Share your unique creator recruitment link ({e.recruitmentLink.recruitmentPath}) to earn 10% of the platform fee (1.5% of eligible purchases) from creators you directly refer.
+            You haven&apos;t recruited any creators yet. Share your unique creator recruitment link{e.recruitmentLink ? ` (${e.recruitmentLink.recruitmentPath})` : ""} to earn 10% of the platform fee (1.5% of eligible purchases) from creators you directly refer.
           </Empty>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { myDetailedStudioEarnings } from "@/server/services/earnings";
 import {
   captureCreatorReferralAtSignup,
   confirmCreatorReferralOnboarding,
@@ -39,7 +40,7 @@ async function makeCreator(email: string, alias: string, handle: string) {
 
 describe("creator recruitment redemption journey", () => {
   it("resolves only live recruitment links", async () => {
-    const link = await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.isadora));
+    const link = (await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.isadora)))!;
     expect(link.recruitmentPath).toBe(`/recruit/${link.recruitmentCode}`);
     expect(await resolveRecruitmentCode(link.recruitmentCode)).toMatchObject({ creatorId: s.creatorIds.isadora });
     expect(await resolveRecruitmentCode("nope-missing")).toBeNull();
@@ -48,7 +49,7 @@ describe("creator recruitment redemption journey", () => {
 
   it("captures attribution at signup with self, duplicate, and cycle guards", async () => {
     const referrer = await viewer(s.creatorIds.isadora);
-    const link = await getOrCreateCreatorRecruitmentLink(referrer);
+    const link = (await getOrCreateCreatorRecruitmentLink(referrer))!;
     const referred = await makeCreator("recruit.a@test.local", "Recruit A", "recruita");
 
     const first = await captureCreatorReferralAtSignup({ referredUserId: referred.id, recruitmentCode: link.recruitmentCode });
@@ -59,7 +60,7 @@ describe("creator recruitment redemption journey", () => {
     expect(again.referrerCreatorId).toBe(s.creatorIds.isadora);
 
     // A different referrer can never silently replace the attribution.
-    const other = await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.zara));
+    const other = (await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.zara)))!;
     await expect(
       captureCreatorReferralAtSignup({ referredUserId: referred.id, recruitmentCode: other.recruitmentCode }),
     ).rejects.toMatchObject({ code: "conflict" });
@@ -73,7 +74,7 @@ describe("creator recruitment redemption journey", () => {
     const b = await makeCreator("recruit.b@test.local", "Recruit B", "recruitb");
     await captureCreatorReferralAtSignup({ referredUserId: b.id, recruitmentCode: link.recruitmentCode });
     const bViewer = await viewer(b.id);
-    const bOwn = await getOrCreateCreatorRecruitmentLink(bViewer);
+    const bOwn = (await getOrCreateCreatorRecruitmentLink(bViewer))!;
     await expect(
       captureCreatorReferralAtSignup({ referredUserId: s.creatorIds.isadora, recruitmentCode: bOwn.recruitmentCode }),
     ).rejects.toMatchObject({ code: "validation" });
@@ -86,7 +87,7 @@ describe("creator recruitment redemption journey", () => {
 
   it("confirmation requires explicit terms and exposes only the creator's own attribution", async () => {
     const referrer = await viewer(s.creatorIds.isadora);
-    const link = await getOrCreateCreatorRecruitmentLink(referrer);
+    const link = (await getOrCreateCreatorRecruitmentLink(referrer))!;
     const referred = await makeCreator("recruit.c@test.local", "Recruit C", "recruitc");
     await captureCreatorReferralAtSignup({ referredUserId: referred.id, recruitmentCode: link.recruitmentCode });
 
@@ -108,7 +109,7 @@ describe("creator recruitment redemption journey", () => {
 
   it("commissions accrue only on confirmed attribution (1.5% of eligible sale)", async () => {
     const referrer = await viewer(s.creatorIds.isadora);
-    const link = await getOrCreateCreatorRecruitmentLink(referrer);
+    const link = (await getOrCreateCreatorRecruitmentLink(referrer))!;
     const referred = await makeCreator("recruit.d@test.local", "Recruit D", "recruitd");
     await system((q) =>
       q.query(`update app.users set created_at = now() - interval '30 days' where id = any ($1)`, [[referred.id, s.memberId]]),
@@ -150,10 +151,20 @@ describe("creator recruitment redemption journey", () => {
   });
 
   it("fan invite links stay separate from creator recruitment links", async () => {
-    const link = await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.isadora));
+    const link = (await getOrCreateCreatorRecruitmentLink(await viewer(s.creatorIds.isadora)))!;
     expect(link.recruitmentPath.startsWith("/recruit/")).toBe(true);
     expect(link.recruitmentPath.startsWith("/join/")).toBe(false);
     // Recruitment codes never resolve as fan invite handles and vice versa.
     expect(await resolveRecruitmentCode("isadora")).toBeNull();
+  });
+});
+
+describe("creator without a saved profile", () => {
+  it("gets no recruitment link (instead of a crash), and the earnings page data still loads", async () => {
+    const id = s.creatorIds.aurelio;
+    await system((q) => q.query(`delete from app.creators where user_id = $1`, [id]));
+    const v = await viewer(id);
+    expect(await getOrCreateCreatorRecruitmentLink(v)).toBeNull();
+    expect((await myDetailedStudioEarnings(v)).recruitmentLink).toBeNull();
   });
 });

@@ -111,7 +111,8 @@ function validateMaskedLast4(rawLast4: string, bankName: string): string {
 // 1. Direct Creator Recruitment Links (Separate from Fan Invite Links)
 // ----------------------------------------------------------------------------
 
-export async function getOrCreateCreatorRecruitmentLink(viewer: Viewer): Promise<CreatorRecruitmentLink> {
+/** Null until the creator has saved their public profile (the link points at it). */
+export async function getOrCreateCreatorRecruitmentLink(viewer: Viewer): Promise<CreatorRecruitmentLink | null> {
   assertActiveCreator(viewer);
   return system(async (q) => {
     const existing = await q.one<{
@@ -134,7 +135,8 @@ export async function getOrCreateCreatorRecruitmentLink(viewer: Viewer): Promise
       `select handle::text from app.creators where user_id = $1`,
       [viewer.id],
     );
-    const baseSlug = (creator?.handle ?? viewer.id.slice(0, 8))
+    if (!creator) return null;
+    const baseSlug = creator.handle
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "")
       .slice(0, 20);

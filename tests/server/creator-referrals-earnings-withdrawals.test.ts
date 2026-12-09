@@ -101,7 +101,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     const miriamViewer = await viewer(miriam.id);
     const britneyViewer = await viewer(britney.id);
 
-    const link = await getOrCreateCreatorRecruitmentLink(miriamViewer);
+    const link = (await getOrCreateCreatorRecruitmentLink(miriamViewer))!;
     expect(link.recruitmentPath).toMatch(/^\/recruit\/diva-miriam-/);
 
     const preview = await resolveRecruitmentCode(link.recruitmentCode);
@@ -169,9 +169,9 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     const britneyViewer = await viewer(britney.id);
     const jadeCreatorViewer = await viewer(jadeCreator.id);
 
-    const miriamLink = await getOrCreateCreatorRecruitmentLink(miriamViewer);
-    const britneyLink = await getOrCreateCreatorRecruitmentLink(britneyViewer);
-    const jadeLink = await getOrCreateCreatorRecruitmentLink(jadeCreatorViewer);
+    const miriamLink = (await getOrCreateCreatorRecruitmentLink(miriamViewer))!;
+    const britneyLink = (await getOrCreateCreatorRecruitmentLink(britneyViewer))!;
+    const jadeLink = (await getOrCreateCreatorRecruitmentLink(jadeCreatorViewer))!;
 
     // Self-referral is blocked
     await expect(
@@ -306,7 +306,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
 
     const miriamViewer = await viewer(miriam.id);
     const britneyViewer = await viewer(britney.id);
-    const link = await getOrCreateCreatorRecruitmentLink(miriamViewer);
+    const link = (await getOrCreateCreatorRecruitmentLink(miriamViewer))!;
     await captureCreatorReferralAtSignup({ referredUserId: britney.id, recruitmentCode: link.recruitmentCode });
     await confirmCreatorReferralOnboarding(britneyViewer, { acceptReferralTerms: true });
 
@@ -656,7 +656,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
 
     const miriamViewer = await viewer(miriam.id);
     const britneyViewer = await viewer(britney.id);
-    const link = await getOrCreateCreatorRecruitmentLink(miriamViewer);
+    const link = (await getOrCreateCreatorRecruitmentLink(miriamViewer))!;
     await captureCreatorReferralAtSignup({ referredUserId: britney.id, recruitmentCode: link.recruitmentCode });
     await confirmCreatorReferralOnboarding(britneyViewer, { acceptReferralTerms: true });
 

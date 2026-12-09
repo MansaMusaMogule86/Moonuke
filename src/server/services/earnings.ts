@@ -125,7 +125,7 @@ export type DetailedStudioEarnings = {
   payouts: PayoutRow[];
   detailedPayouts: DetailedPayoutRow[];
   ledgerAdjustments: LedgerAdjustmentRow[];
-  recruitmentLink: CreatorRecruitmentLink;
+  recruitmentLink: CreatorRecruitmentLink | null;
   referredCreators: ReferredCreatorRow[];
   referralCommissions: ReferralCommissionRow[];
   payoutAccount: CreatorPayoutAccountView | null;

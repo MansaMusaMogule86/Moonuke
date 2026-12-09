@@ -52,7 +52,7 @@ async function createTestCreator(handle: string, creatorName: string, email: str
 async function miriamRecruitsBritney() {
   const miriam = await createTestCreator("miriam", "Miriam", "miriam@divafans.test");
   const britney = await createTestCreator("britney", "Britney", "britney@divafans.test");
-  const link = await getOrCreateCreatorRecruitmentLink(await viewer(miriam.id));
+  const link = (await getOrCreateCreatorRecruitmentLink(await viewer(miriam.id)))!;
   await captureCreatorReferralAtSignup({ referredUserId: britney.id, recruitmentCode: link.recruitmentCode });
   await confirmCreatorReferralOnboarding(await viewer(britney.id), { acceptReferralTerms: true });
   // Miriam also invited one fan.

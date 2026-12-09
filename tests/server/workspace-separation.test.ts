@@ -302,7 +302,7 @@ describe("Fan View & Creator Studio Workspace and Identity Separation", () => {
 
     // 12. Fan invitation link (/join/[handle]) vs Creator recruitment link (/recruit/[code])
     const fanInvitePath = `/join/isadora-lune`;
-    const creatorRecruitment = await getOrCreateCreatorRecruitmentLink(creatorViewer);
+    const creatorRecruitment = (await getOrCreateCreatorRecruitmentLink(creatorViewer))!;
     expect(creatorRecruitment.recruitmentPath).toContain("/recruit/");
     expect(fanInvitePath).not.toBe(creatorRecruitment.recruitmentPath);
 

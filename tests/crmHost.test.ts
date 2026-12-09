@@ -15,7 +15,7 @@ describe("CRM host gate", () => {
       expect(crmRoute(CRM, p, CRM)).toBe("pass");
     }
     for (const p of ["/discover", "/c/mira", "/studio", "/owner", "/owner/payouts", "/account", "/crmx", "/adminx", "/divamira"]) {
-      expect(crmRoute(CRM, p, CRM)).toBe("block");
+      expect(crmRoute(CRM, p, CRM)).toBe("main");
     }
   });
 

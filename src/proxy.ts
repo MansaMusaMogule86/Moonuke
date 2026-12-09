@@ -12,6 +12,10 @@ import { crmRoute, hostnameOf } from "@/lib/crmHost";
 export function proxy(request: NextRequest) {
   const route = crmRoute(request.headers.get("host"), request.nextUrl.pathname, process.env.CRM_HOST);
   if (route === "home") return NextResponse.redirect(new URL("/crm", request.url));
+  // Club, owner and other main-site pages linked from the CRM open on the main site.
+  if (route === "main" && process.env.APP_URL) {
+    return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, process.env.APP_URL));
+  }
 
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce, {

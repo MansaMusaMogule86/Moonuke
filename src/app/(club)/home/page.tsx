@@ -1,3 +1,4 @@
+import { ProtectedMedia } from "@/components/club/ProtectedMedia";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/club/CheckoutButton";
@@ -92,7 +93,7 @@ export default async function FanHomePage() {
             <div className="relative mt-7">
               <Link
                 href="/discover"
-                className="inline-flex h-11 items-center rounded-full bg-[linear-gradient(180deg,var(--mk-gold-soft)_0%,var(--mk-gold)_100%)] px-6 text-[14px] font-medium tracking-[0.04em] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_10px_28px_-10px_rgb(216_173_88/0.65)] transition hover:brightness-105"
+                className="inline-flex h-11 items-center rounded-full bg-[linear-gradient(180deg,var(--mk-fill-gold-soft)_0%,var(--mk-fill-gold)_100%)] px-6 text-[14px] font-medium tracking-[0.04em] text-on-gold shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_10px_28px_-10px_rgb(216_173_88/0.65)] transition hover:brightness-105"
               >
                 {t(locale, "home.exploreCreators")}
               </Link>
@@ -172,13 +173,7 @@ export default async function FanHomePage() {
                 <div className="grid gap-5 p-5 md:grid-cols-[240px_1fr]">
                   <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-md)] border border-line bg-ink">
                     {item.unlocked && item.media?.[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.media[0]}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
+                      <ProtectedMedia src={item.media[0]} alt="" />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_50%_30%,rgba(201,164,107,0.18),transparent_70%),#100d13] p-5 text-center">
                         <span className="grid h-11 w-11 place-items-center rounded-full border border-gold/40 bg-obsidian/80 text-gold">

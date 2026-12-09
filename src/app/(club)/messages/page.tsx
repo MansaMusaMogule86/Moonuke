@@ -50,7 +50,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: SP
               {t(locale, "messages.title")}
             </h1>
             {unreadTotal > 0 && (
-              <span className="rounded-full bg-gold px-3 py-1 text-[12px] font-semibold text-ink">
+              <span className="rounded-full bg-fill-gold px-3 py-1 text-[12px] font-semibold text-on-gold">
                 {unreadTotal} {t(locale, "nav.unread")}
               </span>
             )}
@@ -111,7 +111,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: SP
           </p>
           <Link
             href="/discover"
-            className="mt-5 inline-flex h-10 items-center rounded-full bg-gold px-5 text-[13px] font-medium text-ink hover:bg-gold-soft"
+            className="mt-5 inline-flex h-10 items-center rounded-full bg-fill-gold px-5 text-[13px] font-medium text-on-gold hover:bg-gold-soft"
           >
             {t(locale, "home.exploreCreators")}
           </Link>

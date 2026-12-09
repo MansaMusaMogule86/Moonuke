@@ -27,7 +27,7 @@ export function HowItWorks() {
             >
               <div className="flex items-center justify-between">
                 <div className="inline-flex items-center gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/45 bg-[radial-gradient(circle_at_30%_30%,rgb(216_173_82/0.20),rgb(8_7_9/0.9)_75%)] font-display text-[24px] leading-none text-gold-soft shadow-[0_0_20px_-6px_rgba(216,173,82,0.45)]">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/45 bg-[radial-gradient(circle_at_30%_30%,rgb(216_173_82/0.20),color-mix(in_srgb,var(--mk-ink)_90%,transparent)_75%)] font-display text-[24px] leading-none text-gold-soft shadow-[0_0_20px_-6px_rgba(216,173,82,0.45)]">
                     {`0${i + 1}`}
                   </span>
                   <span className="eyebrow text-[10.5px] text-gold/85">{`Step 0${i + 1}`}</span>

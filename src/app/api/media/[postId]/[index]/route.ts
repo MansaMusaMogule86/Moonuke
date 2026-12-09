@@ -1,3 +1,4 @@
+import { hmac } from "@/server/auth/crypto";
 import { getViewer } from "@/server/auth/request";
 import { gateRequest } from "@/server/compliance/access";
 import { studySvg } from "@/server/media/placeholder";
@@ -34,7 +35,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ postId: 
   const study = await getEntitledMedia(viewer, postId, i);
   if (!study) return deny();
 
-  const svg = studySvg(study);
+  // Leak tracing: the fan's alias plus a short code only the house can match back to the account.
+  const code = hmac(`media-mark:${viewer.id}`).slice(0, 8).toUpperCase();
+  const svg = studySvg(study, `@${viewer.fanAlias ?? viewer.alias} ${code}`);
   return new Response(svg, {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",

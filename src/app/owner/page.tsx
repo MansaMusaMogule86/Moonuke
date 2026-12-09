@@ -1,3 +1,4 @@
+import { AnimatedValue } from "@/components/ui/AnimatedValue";
 import Link from "next/link";
 import { formatMinorCurrency } from "@/components/owner/OwnerShell";
 import { requireViewer } from "@/server/auth/request";
@@ -131,23 +132,23 @@ export default async function OwnerOverviewPage() {
               data-testid={`metric-${m.key}`}
               className={
                 m.tone === "pink"
-                  ? "rounded-xl border border-[#ff2e93]/45 bg-[#130d16]/90 p-5 shadow-[0_0_28px_-12px_rgba(255,46,147,0.35)]"
+                  ? "rounded-xl border border-pink/45 bg-ink-3/90 p-5 shadow-[0_0_28px_-12px_rgba(255,46,147,0.35)]"
                   : m.tone === "gold"
-                    ? "rounded-xl border border-gold/40 bg-[#121015]/90 p-5"
-                    : "rounded-xl border border-line bg-[#100e14]/85 p-5"
+                    ? "rounded-xl border border-gold/40 bg-ink-3/90 p-5"
+                    : "rounded-xl border border-line bg-ink-2/85 p-5"
               }
             >
               <p className="text-[11px] uppercase tracking-[0.16em] text-stone">{m.label}</p>
               <p
                 className={
                   m.tone === "pink"
-                    ? "mt-2 font-display text-[28px] leading-none text-[#ff85c0]"
+                    ? "mt-2 font-display text-[28px] leading-none text-pink-soft"
                     : m.tone === "gold"
                       ? "mt-2 font-display text-[28px] leading-none text-gold-soft"
                       : "mt-2 font-display text-[28px] leading-none text-ivory"
                 }
               >
-                {m.value}
+                <AnimatedValue value={m.value} />
               </p>
               <p className="mt-2.5 text-[12px] leading-snug text-stone">{m.sub}</p>
             </article>
@@ -159,7 +160,7 @@ export default async function OwnerOverviewPage() {
         <section
           aria-label="Empty financial activity state"
           data-testid="overview-empty-state"
-          className="rounded-2xl border border-line bg-[#100e14]/75 p-7"
+          className="rounded-2xl border border-line bg-ink-2/75 p-7"
         >
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
@@ -198,7 +199,7 @@ export default async function OwnerOverviewPage() {
           <CalculateDistributionForm />
 
           {periods.length === 0 ? (
-            <div className="rounded-xl border border-line bg-[#100e14]/70 p-6 text-[13px] text-stone">
+            <div className="rounded-xl border border-line bg-ink-2/70 p-6 text-[13px] text-stone">
               No distribution periods have been created yet. Use the calculator above to snapshot a period.
             </div>
           ) : (
@@ -216,7 +217,7 @@ export default async function OwnerOverviewPage() {
                   <li
                     key={p.id}
                     data-testid={`period-card-${p.id}`}
-                    className="rounded-xl border border-line bg-[#100e14]/90 p-5"
+                    className="rounded-xl border border-line bg-ink-2/90 p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -250,7 +251,7 @@ export default async function OwnerOverviewPage() {
                       </div>
                       <div>
                         <dt className="text-[11px] text-stone">My 50% Allocation</dt>
-                        <dd className="font-medium text-[#ff85c0]">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</dd>
+                        <dd className="font-medium text-pink-soft">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</dd>
                       </div>
                     </dl>
 
@@ -301,7 +302,7 @@ export default async function OwnerOverviewPage() {
 
           <div
             data-testid="my-private-destination-card"
-            className="rounded-xl border border-gold/35 bg-[#100e14]/90 p-6"
+            className="rounded-xl border border-gold/35 bg-ink-2/90 p-6"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] uppercase tracking-[0.2em] text-gold-soft">
@@ -337,7 +338,7 @@ export default async function OwnerOverviewPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-line bg-[#100e14]/85 p-6">
+          <div className="rounded-xl border border-line bg-ink-2/85 p-6">
             <h3 className="font-display text-[19px] text-ivory">
               Platform Activity Snapshot
             </h3>

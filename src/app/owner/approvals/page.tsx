@@ -9,7 +9,7 @@ export default async function OwnerApprovalsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-gold/35 bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="approvals-heading">
+      <section className="rounded-2xl border border-gold/35 bg-ink-2/90 p-6 md:p-8" aria-labelledby="approvals-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
           Section 8 · Dual-Owner Approval Governance
         </p>
@@ -23,7 +23,7 @@ export default async function OwnerApprovalsPage() {
       </section>
 
       {periods.length === 0 ? (
-        <div className="rounded-xl border border-line bg-[#100e14]/80 p-7 text-[13px] text-stone">
+        <div className="rounded-xl border border-line bg-ink-2/80 p-7 text-[13px] text-stone">
           No distribution periods are currently awaiting approval.
         </div>
       ) : (
@@ -38,7 +38,7 @@ export default async function OwnerApprovalsPage() {
             const myApproved = owner.id === "OWNER_001" ? jadeApproved : kaelApproved;
 
             return (
-              <article key={p.id} className="rounded-xl border border-line bg-[#100e14]/90 p-6">
+              <article key={p.id} className="rounded-xl border border-line bg-ink-2/90 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-[20px] text-ivory">
@@ -46,7 +46,7 @@ export default async function OwnerApprovalsPage() {
                     </h3>
                     <p className="text-[12px] text-stone">
                       Net Distributable: {formatMinorCurrency(p.distributableAmountMinor, p.currency)} · My 50%:{" "}
-                      <strong className="text-[#ff85c0]">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</strong>
+                      <strong className="text-pink-soft">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</strong>
                     </p>
                   </div>
                   <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[11px] uppercase tracking-[0.15em] text-gold-soft">
@@ -55,13 +55,13 @@ export default async function OwnerApprovalsPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border border-line bg-[#0b090e]/90 p-3.5 text-[13px]">
+                  <div className="rounded-lg border border-line bg-ink-2/90 p-3.5 text-[13px]">
                     <span className="block text-[11px] uppercase tracking-[0.14em] text-stone">OWNER_001 · Jade</span>
                     <span className={jadeApproved ? "mt-1 block font-medium text-gold-soft" : "mt-1 block text-stone"}>
                       {jadeApproved ? `Approved (v${p.calculationVersion})` : "Awaiting Jade's MFA Approval"}
                     </span>
                   </div>
-                  <div className="rounded-lg border border-line bg-[#0b090e]/90 p-3.5 text-[13px]">
+                  <div className="rounded-lg border border-line bg-ink-2/90 p-3.5 text-[13px]">
                     <span className="block text-[11px] uppercase tracking-[0.14em] text-stone">OWNER_002 · Kael Veyre</span>
                     <span className={kaelApproved ? "mt-1 block font-medium text-gold-soft" : "mt-1 block text-stone"}>
                       {kaelApproved ? `Approved (v${p.calculationVersion})` : "Awaiting Kael Veyre's MFA Approval"}

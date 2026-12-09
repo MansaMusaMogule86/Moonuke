@@ -8,7 +8,7 @@ export default async function OwnerSettingsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="settings-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="settings-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
           Identity, Security & Governance Configuration
         </p>
@@ -21,31 +21,31 @@ export default async function OwnerSettingsPage() {
         </p>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Owner Registry ID</dt>
             <dd className="mt-1 font-display text-[22px] text-ivory">{owner.id}</dd>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Platform Display Identity</dt>
             <dd className="mt-1 font-display text-[22px] text-ivory">{owner.displayName}</dd>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Economic Ownership</dt>
             <dd className="mt-1 font-display text-[22px] text-gold-soft">
               {owner.percentageDisplay} ({owner.percentageBasisPoints} bps)
             </dd>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Private Payout Account</dt>
             <dd className="mt-1 font-display text-[22px] text-ivory">{myDestination.accountCode}</dd>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Provisional Platform Fee</dt>
             <dd className="mt-1 font-display text-[22px] text-ivory">
               {overview.provisionalPlatformFeeBps / 100}% ({overview.provisionalPlatformFeeBps} bps)
             </dd>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <dt className="text-[11px] uppercase tracking-[0.16em] text-stone">Session Assurance Level</dt>
             <dd className="mt-1 font-display text-[22px] text-gold-soft">AAL{viewer.aal} · MFA Verified</dd>
           </div>

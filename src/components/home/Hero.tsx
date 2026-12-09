@@ -35,7 +35,7 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-ink lg:min-h-[min(100svh,937px)]"
+      className="mk-force-dark relative isolate overflow-hidden bg-ink text-ivory lg:min-h-[min(100svh,937px)]"
     >
       {/* Level 1 Cinematic atmospheric underglow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 smoke-cinematic" />
@@ -55,7 +55,7 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
           {/* Subtle readability veil on the left for desktop */}
           <div
             aria-hidden
-            className="pointer-events-none hidden lg:absolute lg:inset-0 lg:block lg:bg-[linear-gradient(90deg,#080709_0%,rgb(8_7_9/0.86)_34%,rgb(8_7_9/0.25)_54%,transparent_72%)]"
+            className="pointer-events-none hidden lg:absolute lg:inset-0 lg:block lg:bg-[linear-gradient(90deg,#080709_0%,color-mix(in_srgb,var(--mk-ink)_86%,transparent)_34%,color-mix(in_srgb,var(--mk-ink)_25%,transparent)_54%,transparent_72%)]"
           />
         </div>
       </div>

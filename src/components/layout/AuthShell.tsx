@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { brand } from "@/config/brand";
 import { t, type Locale } from "@/lib/i18n";
 import { switchLocaleAction } from "@/server/actions/workspace";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 /**
  * Shell for sign-in, invitation, pending, reset and age-check screens.
@@ -28,6 +29,8 @@ export function AuthShell({
   children: ReactNode;
 }) {
   const localeSwitcher = (
+    <div className="flex items-center gap-2">
+    <ThemeToggle />
     <form action={switchLocaleAction} className="flex items-center">
       <input type="hidden" name="returnTo" value={returnTo} />
       <div
@@ -60,6 +63,7 @@ export function AuthShell({
         ))}
       </div>
     </form>
+    </div>
   );
 
   return (

@@ -17,8 +17,8 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
   return (
     <ClubShell viewer={viewer} unread={unread} locale={locale}>
       <div className="mx-auto max-w-[1400px] px-5 pb-28 pt-12 md:px-10 md:pt-16">
-        <p className="eyebrow mb-4">Operations CRM · house only</p>
-        <CrmTabs />
+        <div className="mk-tilt-in"><p className="eyebrow mb-4">Operations CRM · house only</p>
+        <CrmTabs /></div>
         <div className="mt-10">{children}</div>
       </div>
     </ClubShell>

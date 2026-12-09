@@ -99,7 +99,7 @@ export default async function StudioOverviewPage() {
         <KpiCard label="Published posts" value={a.posts.published} sub={`${a.posts.draft} draft · ${a.posts.scheduled} scheduled`} href="/studio/posts" accent="pink" />
       </section>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-12">
+      <div className="mt-8 grid gap-6 lg:grid-cols-12 [&>*]:min-w-0">
         <div className="space-y-6 lg:col-span-8">
           <LuxuryPanel ariaLabelledBy="content-h">
             <div className="flex items-center justify-between gap-3">

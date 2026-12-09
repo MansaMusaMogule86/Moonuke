@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { brand } from "@/config/brand";
 import { primaryNav, shouldPrefetch } from "@/config/navigation";
 import { cn } from "@/lib/cn";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 /**
  * Public navigation. Labels and destinations come from the single map in
@@ -43,6 +44,7 @@ export function SiteHeader({ overlay = false, canBrowse = false }: { overlay?: b
         className={cn(
           "inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-[520ms]",
           overlay ? "fixed" : "sticky",
+          overlay && !solid && "mk-force-dark",
           solid
             ? "border-b border-line bg-ink/88 backdrop-blur-md"
             : "bg-gradient-to-b from-ink/80 via-ink/35 to-transparent",
@@ -68,6 +70,7 @@ export function SiteHeader({ overlay = false, canBrowse = false }: { overlay?: b
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <Button
               href="/signin"
               size="sm"

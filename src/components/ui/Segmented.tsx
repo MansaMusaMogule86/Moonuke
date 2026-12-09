@@ -38,7 +38,7 @@ export function Segmented<T extends string>({
             className={cn(
               "relative cursor-pointer rounded-full px-4 py-1.5 text-[13px] tracking-[0.04em] transition-colors duration-[260ms]",
               "has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-soft",
-              active ? "text-ink" : "text-stone hover:text-ivory",
+              active ? "text-on-gold" : "text-stone hover:text-ivory",
             )}
           >
             <input
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({
             {active && (
               <motion.span
                 layoutId={`seg-${name}`}
-                className="absolute inset-0 rounded-full bg-gold"
+                className="absolute inset-0 rounded-full bg-fill-gold"
                 transition={{ type: "spring", stiffness: 380, damping: 34 }}
               />
             )}

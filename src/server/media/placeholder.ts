@@ -7,7 +7,18 @@ import type { PortraitStudy } from "@/components/ui/Portrait";
  * Phase 5 replaces this with streaming from private object storage.
  * All inputs are validated enums / numbers — nothing user-controlled is interpolated as markup.
  */
-export function studySvg(s: PortraitStudy): string {
+const xml = (t: string) => t.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Tiled diagonal text burned into the image, so any screenshot carries the viewer's mark. */
+function watermark(mark: string): string {
+  const t = xml(mark.slice(0, 60));
+  const rows = Array.from({ length: 9 }, (_, r) =>
+    `<text x="${(r % 2) * -60 - 40}" y="${r * 58 + 10}" font-family="Arial, sans-serif" font-size="11" letter-spacing="1.5">${`${t} · `.repeat(4)}</text>`,
+  ).join("");
+  return `<g transform="rotate(-28 150 200)" fill="#ffffff" fill-opacity="0.13" stroke="#000" stroke-opacity="0.08" stroke-width="0.3" pointer-events="none">${rows}</g>`;
+}
+
+export function studySvg(s: PortraitStudy, mark?: string): string {
   const hair = (["long", "bun", "crop", "wrap"] as const).includes(s.hair) ? s.hair : "long";
   const left = s.light !== "right";
   const tilt = clamp(Number(s.tilt ?? 0), -15, 15);
@@ -55,6 +66,7 @@ ${hairFront}
 <path d="M18 420 C 26 330, 84 292, 126 276 M 174 276 C 216 292, 274 330, 282 420" fill="none" stroke="url(#rim)" stroke-width="1.6"/>
 ${adornment}
 </g>
+${mark ? watermark(mark) : ""}
 </svg>`;
 }
 

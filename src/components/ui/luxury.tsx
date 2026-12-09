@@ -1,3 +1,4 @@
+import { AnimatedValue } from "./AnimatedValue";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Symbol } from "@/components/brand/Symbol";
@@ -201,7 +202,7 @@ export function LuxuryStatCard({
           )}
         />
       </div>
-      <p className="mt-3 font-display text-[34px] leading-none tabular-nums text-ivory md:text-[38px]">{value}</p>
+      <p className="mt-3 font-display text-[34px] leading-none tabular-nums text-ivory md:text-[38px]">{typeof value === "string" ? <AnimatedValue value={value} /> : value}</p>
       {sub && <p className="mt-2 text-[12.5px] text-ash">{sub}</p>}
     </>
   );
@@ -251,10 +252,10 @@ export function LuxuryTierCard({
       className={cn(
         "group relative flex flex-col overflow-hidden rounded-[var(--radius-xl)] border p-7 transition-all duration-[280ms] hover:-translate-y-0.5 md:p-9",
         isVip
-          ? "border-gold/60 bg-[linear-gradient(150deg,rgb(38_26_38/0.92)_0%,rgb(14_11_17/0.96)_55%,rgb(52_16_31/0.68)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.40),0_28px_68px_-22px_rgba(216,173,82,0.28),0_0_40px_-14px_rgba(245,42,139,0.22)] hover:border-gold"
+          ? "border-gold/60 bg-[linear-gradient(150deg,rgb(38_26_38/0.92)_0%,color-mix(in_srgb,var(--mk-ink-2)_96%,transparent)_55%,rgb(52_16_31/0.68)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.40),0_28px_68px_-22px_rgba(216,173,82,0.28),0_0_40px_-14px_rgba(245,42,139,0.22)] hover:border-gold"
           : kind === "member"
             ? "border-gold/38 bg-[linear-gradient(155deg,rgb(26_20_29/0.90)_0%,rgb(12_10_14/0.96)_58%,rgb(42_15_29/0.52)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.24),0_22px_52px_-24px_rgba(0,0,0,0.92)] hover:border-gold/65"
-            : "border-gold/28 bg-[linear-gradient(155deg,rgb(22_17_24/0.86)_0%,rgb(10_8_12/0.94)_60%,rgb(30_12_22/0.42)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.18),0_20px_48px_-24px_rgba(0,0,0,0.9)] hover:border-gold/55",
+            : "border-gold/28 bg-[linear-gradient(155deg,color-mix(in_srgb,var(--mk-ink-3)_86%,transparent)_0%,color-mix(in_srgb,var(--mk-ink)_94%,transparent)_60%,rgb(30_12_22/0.42)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.18),0_20px_48px_-24px_rgba(0,0,0,0.9)] hover:border-gold/55",
         className,
       )}
     >

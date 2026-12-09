@@ -45,7 +45,7 @@ export default async function OwnerRevenuePage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="waterfall-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="waterfall-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">Section 6 · Financial Waterfall</p>
         <h2 id="waterfall-heading" className="mt-1 font-display text-[26px] text-ivory">
           Platform Revenue & Waterfall Ledger
@@ -55,14 +55,14 @@ export default async function OwnerRevenuePage() {
           payments. Creator contractual liabilities ({overview.creatorContractualShareBps / 100}%) are deducted first.
         </p>
 
-        <div className="mt-6 divide-y divide-line rounded-xl border border-line bg-[#0b090e]/90">
+        <div className="mt-6 divide-y divide-line rounded-xl border border-line bg-ink-2/90">
           {waterfallRows.map((row) => (
             <div key={row.step} className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center">
               <div>
                 <p
                   className={
                     row.highlight === "pink"
-                      ? "font-medium text-[#ff85c0]"
+                      ? "font-medium text-pink-soft"
                       : row.highlight === "gold"
                         ? "font-medium text-gold-soft"
                         : "font-medium text-ivory"
@@ -75,7 +75,7 @@ export default async function OwnerRevenuePage() {
               <span
                 className={
                   row.highlight === "pink"
-                    ? "font-display text-[22px] text-[#ff85c0]"
+                    ? "font-display text-[22px] text-pink-soft"
                     : row.highlight === "gold"
                       ? "font-display text-[22px] text-gold-soft"
                       : "font-display text-[20px] text-ivory"
@@ -91,7 +91,7 @@ export default async function OwnerRevenuePage() {
       <RecordDeductionsForms />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="expenses-list-heading">
+        <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="expenses-list-heading">
           <h3 id="expenses-list-heading" className="font-display text-[20px] text-ivory">
             Approved Operating Expenses
           </h3>
@@ -112,7 +112,7 @@ export default async function OwnerRevenuePage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="reserves-list-heading">
+        <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="reserves-list-heading">
           <h3 id="reserves-list-heading" className="font-display text-[20px] text-ivory">
             Active Reserves & FX Conversions
           </h3>

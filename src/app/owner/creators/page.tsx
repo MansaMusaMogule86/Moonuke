@@ -8,7 +8,7 @@ export default async function OwnerCreatorsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="creators-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="creators-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">

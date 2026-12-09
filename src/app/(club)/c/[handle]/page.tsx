@@ -178,7 +178,7 @@ export default async function CreatorPage({
               <li key={t.id} className={cn("flex flex-col rounded-[var(--radius-xl)] border p-7 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] md:p-10", isVip ? "border-gold/45 bg-ink-3 shadow-[0_0_48px_-20px_rgba(216,173,82,0.3)]" : "border-line bg-ink-2")}>
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="eyebrow text-gold">{isVip ? "VIP Tier" : "Member Tier"}</p>
+                    <p className="eyebrow text-gold-soft">{isVip ? "VIP Tier" : "Member Tier"}</p>
                     <h3 className={cn("mt-2 font-display text-[40px] leading-none", isVip ? "text-metal" : "text-ivory")}>{t.name}</h3>
                   </div>
                   {seatsLeft != null && (

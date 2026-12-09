@@ -50,9 +50,9 @@ export default async function CrmMessagesPage() {
       <Section id="by-creator-h" title="By creator" aside={<Link href="/admin/messaging" className="text-[13px] text-gold-soft hover:underline">House review queue</Link>}>
         <div role="region" aria-label="Messages by creator" tabIndex={0} className="overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
           <table className="w-full min-w-[820px] text-left text-[13px]">
-            <thead className="border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
+            <thead className="whitespace-nowrap border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
               <tr>
-                <th scope="col" className="px-4 py-3">Creator</th>
+                <th scope="col" className="sticky start-0 z-10 min-w-[200px] bg-ink-2 px-4 py-3">Creator</th>
                 <th scope="col" className="px-3 py-3 text-right">Chats</th>
                 <th scope="col" className="px-3 py-3 text-right">Active 30d</th>
                 <th scope="col" className="px-3 py-3 text-right">From fans 30d</th>
@@ -64,7 +64,7 @@ export default async function CrmMessagesPage() {
             <tbody className="divide-y divide-line">
               {rows.map((c) => (
                 <tr key={c.id} className="hover:bg-ink-3">
-                  <th scope="row" className="px-4 py-3 font-normal">
+                  <th scope="row" className="sticky start-0 z-10 min-w-[220px] bg-ink-2 px-4 py-3 font-normal">
                     <Link href={`/crm/creators/${c.handle}`} className="text-ivory hover:text-gold-soft">{c.name}</Link>
                   </th>
                   <td className="px-3 py-3 text-right tabular-nums text-stone">{num(c.conversations)}</td>

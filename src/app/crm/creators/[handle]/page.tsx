@@ -62,7 +62,7 @@ export default async function CrmCreatorPage({ params }: { params: Promise<{ han
         />
       </div>
 
-      <div className="grid gap-x-8 lg:grid-cols-2">
+      <div className="grid gap-x-8 lg:grid-cols-2 [&>*]:min-w-0">
         <Section id="tiers-h" title="Membership levels">
           <ul className="divide-y divide-line rounded-[var(--radius-lg)] border border-line bg-ink-2">
             {d.tiers.map((t) => (
@@ -81,9 +81,9 @@ export default async function CrmCreatorPage({ params }: { params: Promise<{ han
         </Section>
 
         <Section id="posts-h" title="Recent posts">
-          <div role="region" aria-label="Recent posts" tabIndex={0} className="overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div role="region" aria-label="Recent posts table" tabIndex={0} className="overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[520px] text-left text-[13px]">
-              <thead className="border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
+              <thead className="whitespace-nowrap border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
                 <tr>
                   <th scope="col" className="px-4 py-3">Post</th>
                   <th scope="col" className="px-3 py-3 text-right">Likes</th>
@@ -94,7 +94,7 @@ export default async function CrmCreatorPage({ params }: { params: Promise<{ han
               <tbody className="divide-y divide-line">
                 {d.recentPosts.map((p) => (
                   <tr key={p.id}>
-                    <th scope="row" className="px-4 py-3 font-normal">
+                    <th scope="row" className="sticky start-0 z-10 min-w-[220px] bg-ink-2 px-4 py-3 font-normal">
                       <span className="block max-w-[260px] truncate text-ivory">{p.teaser ?? "Untitled post"}</span>
                       <span className="block text-[12px] text-ash">
                         {p.access} · {p.publishedAt ? fmtDate(p.publishedAt) : "draft"}{p.hidden ? " · hidden" : ""}{p.reviewState !== "approved" && p.reviewState !== "not_required" ? ` · ${p.reviewState}` : ""}

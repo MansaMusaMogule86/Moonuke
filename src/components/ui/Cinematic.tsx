@@ -35,20 +35,23 @@ export function CinematicBackdrop({
       )}
     >
       {/* Layer 1: Deep black foundation with subtle tonal variation */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#08070a_0%,#100d13_48%,#08070a_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--mk-ink)_0%,var(--mk-ink-2)_48%,var(--mk-ink)_100%)]" />
 
       {/* Layer 2: Atmospheric gold & magenta radial lighting */}
       <div
         className={cn(
           "absolute inset-0",
           variant === "studio" &&
-            "bg-[radial-gradient(58%_42%_at_82%_8%,rgb(242_41_136/0.11)_0%,transparent_68%),radial-gradient(52%_40%_at_18%_4%,rgb(216_173_88/0.10)_0%,transparent_68%),radial-gradient(70%_55%_at_50%_100%,rgb(52_16_31/0.35)_0%,transparent_75%)]",
+            "bg-[radial-gradient(58%_42%_at_82%_8%,rgb(242_41_136/0.18)_0%,transparent_68%),radial-gradient(52%_40%_at_18%_4%,rgb(216_173_88/0.15)_0%,transparent_68%),radial-gradient(90%_40%_at_30%_100%,rgb(242_41_136/0.12)_0%,transparent_70%),radial-gradient(70%_55%_at_50%_100%,rgb(52_16_31/0.35)_0%,transparent_75%)]",
           variant === "ambient" &&
-            "bg-[radial-gradient(62%_46%_at_16%_10%,rgb(216_173_88/0.12)_0%,transparent_68%),radial-gradient(55%_44%_at_86%_18%,rgb(242_41_136/0.11)_0%,transparent_68%),radial-gradient(78%_60%_at_50%_0%,rgb(52_16_31/0.44)_0%,transparent_76%)]",
+            "bg-[radial-gradient(60%_46%_at_14%_6%,rgb(216_173_88/0.16)_0%,transparent_68%),radial-gradient(50%_44%_at_88%_14%,rgb(242_41_136/0.20)_0%,transparent_68%),radial-gradient(90%_40%_at_70%_100%,rgb(242_41_136/0.14)_0%,transparent_70%),radial-gradient(78%_60%_at_50%_0%,rgb(52_16_31/0.5)_0%,transparent_76%)]",
           variant === "auth" &&
             "bg-[radial-gradient(70%_55%_at_75%_25%,rgb(216_173_88/0.15)_0%,transparent_68%),radial-gradient(62%_50%_at_25%_78%,rgb(242_41_136/0.15)_0%,transparent_68%),radial-gradient(85%_70%_at_50%_50%,rgb(52_16_31/0.48)_0%,transparent_80%)]",
         )}
       />
+
+      {/* Layer 2b: slow gold light sweep */}
+      <div className="mk-sweep" />
 
       {/* Layer 3: Subtle silk smoke / luminous ribbon texture */}
       {imgSrc && (
@@ -61,10 +64,10 @@ export function CinematicBackdrop({
           className={cn(
             "lux-mask-soft absolute inset-x-0 top-0 h-[72vh] w-full object-cover mix-blend-screen",
             variant === "studio"
-              ? "opacity-[0.11]"
+              ? "opacity-[0.2]"
               : variant === "auth"
                 ? "opacity-[0.20]"
-                : "opacity-[0.15]",
+                : "opacity-[0.24]",
           )}
         />
       )}

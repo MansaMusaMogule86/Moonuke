@@ -90,7 +90,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
                 <Link
                   href={href({ sort: s.value })}
                   aria-current={sort === s.value ? "true" : undefined}
-                  className={cn("block rounded-full px-4 py-2 text-[13px] transition-colors", sort === s.value ? "bg-gold text-ink" : "text-stone hover:text-ivory")}
+                  className={cn("block rounded-full px-4 py-2 text-[13px] transition-colors", sort === s.value ? "bg-fill-gold text-on-gold" : "text-stone hover:text-ivory")}
                 >
                   {s.label}
                 </Link>
@@ -148,14 +148,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
             <section aria-label={t(locale, "discover.sort.featured")} className="mt-8 grid gap-x-6 gap-y-12 md:grid-cols-12">
               <div className="md:col-span-6"><CreatorPlate c={lead[0]} size="hero" locale={locale} /></div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:col-span-6 md:grid-cols-2 md:gap-x-6 md:self-end">
-                <div className="md:mt-0"><CreatorPlate c={lead[1]} delay={0.08} locale={locale} /></div>
-                <div className="md:-mt-24"><CreatorPlate c={lead[2]} delay={0.16} locale={locale} /></div>
+                <div><CreatorPlate c={lead[1]} delay={0.08} locale={locale} /></div>
+                <div><CreatorPlate c={lead[2]} delay={0.16} locale={locale} /></div>
               </div>
             </section>
           )}
-          <section aria-label={t(locale, "discover.eyebrow")} className={cn("grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4 md:gap-x-6", lead.length ? "mt-20 md:mt-28" : "mt-8")}>
+          <section aria-label={t(locale, "discover.eyebrow")} className={cn("grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-x-5 gap-y-10 md:gap-x-6", lead.length ? "mt-20 md:mt-28" : "mt-8")}>
             {rest.map((c, i) => (
-              <div key={c.id} className={cn(editorial && i % 4 === 1 && "md:mt-16", editorial && i % 4 === 3 && "md:mt-8")}>
+              <div key={c.id}>
                 <CreatorPlate c={c} delay={(i % 4) * 0.06} locale={locale} />
               </div>
             ))}

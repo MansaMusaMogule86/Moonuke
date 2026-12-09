@@ -29,7 +29,7 @@ export function Faq() {
           lede="Clear answers on invitations, memberships, privacy and safety."
           className="lg:col-span-4"
         />
-        <div className="divide-y divide-gold/18 overflow-hidden rounded-[var(--radius-xl)] border border-gold/30 bg-[linear-gradient(155deg,rgb(24_18_27/0.88)_0%,rgb(11_9_13/0.95)_62%,rgb(38_14_26/0.48)_100%)] px-5 py-2 shadow-[inset_0_1px_0_rgb(243_213_138/0.22),0_24px_60px_-24px_rgba(0,0,0,0.92)] md:px-8 lg:col-span-8">
+        <div className="divide-y divide-gold/18 overflow-hidden rounded-[var(--radius-xl)] border border-gold/30 bg-[linear-gradient(155deg,rgb(24_18_27/0.88)_0%,color-mix(in_srgb,var(--mk-ink)_95%,transparent)_62%,rgb(38_14_26/0.48)_100%)] px-5 py-2 shadow-[inset_0_1px_0_rgb(243_213_138/0.22),0_24px_60px_-24px_rgba(0,0,0,0.92)] md:px-8 lg:col-span-8">
           {QA.map(([q, a]) => (
             <details key={q} className="group">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 text-[16.5px] font-medium text-ivory transition-colors hover:text-gold-soft [&::-webkit-details-marker]:hidden">

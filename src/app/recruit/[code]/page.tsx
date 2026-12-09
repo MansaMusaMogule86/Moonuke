@@ -60,7 +60,7 @@ export default async function CreatorRecruitmentLandingPage({
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
             href={`/signup?mode=creator&recruit=${encodeURIComponent(referrer.recruitmentCode)}`}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-gold px-6 text-[13px] font-medium text-ink transition hover:bg-gold-soft"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-fill-gold px-6 text-[13px] font-medium text-on-gold transition hover:bg-gold-soft"
           >
             Apply as a Diva
           </Link>

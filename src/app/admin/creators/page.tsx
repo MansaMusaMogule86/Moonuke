@@ -31,7 +31,7 @@ export default async function CreatorsAdminPage({ searchParams }: { searchParams
             ["all", "All creators"],
           ].map(([v, l]) => (
             <li key={v}>
-              <Link href={v === "pending" ? "/admin/creators" : "/admin/creators?view=all"} aria-current={view === v ? "page" : undefined} className={cn("block rounded-full px-4 py-2 text-[13px]", view === v ? "bg-gold text-ink" : "text-stone hover:text-ivory")}>
+              <Link href={v === "pending" ? "/admin/creators" : "/admin/creators?view=all"} aria-current={view === v ? "page" : undefined} className={cn("block rounded-full px-4 py-2 text-[13px]", view === v ? "bg-fill-gold text-on-gold" : "text-stone hover:text-ivory")}>
                 {l}
               </Link>
             </li>

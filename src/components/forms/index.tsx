@@ -99,9 +99,9 @@ export function Check({ name, children, error, defaultChecked }: { name: string;
           defaultChecked={defaultChecked}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-e` : undefined}
-          className="peer mt-1 h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-ink transition-colors checked:border-gold checked:bg-gold focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-gold-soft"
+          className="peer mt-1 h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-ink transition-colors checked:border-fill-gold checked:bg-fill-gold focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-gold-soft"
         />
-        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none -ml-8 mt-1 h-5 w-5 shrink-0 p-0.5 text-ink opacity-0 peer-checked:opacity-100">
+        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none -ml-8 mt-1 h-5 w-5 shrink-0 p-0.5 text-on-gold opacity-0 peer-checked:opacity-100">
           <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
         <span className="pl-0">{children}</span>

@@ -365,7 +365,7 @@ export function VaultWorkspace({
                       aria-label={`Select ${item.teaser}`}
                       className={`flex h-8 w-8 items-center justify-center rounded-full border text-[12px] transition-colors ${
                         isSelected
-                          ? "border-gold bg-gold text-ink"
+                          ? "border-gold bg-fill-gold text-on-gold"
                           : "border-line-strong bg-ink/80 text-ivory hover:border-gold"
                       }`}
                     >

@@ -37,27 +37,22 @@ export function CreatorPlate({
           </div>
         )}
       </ImageReveal>
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className={cn("truncate font-display text-ivory transition-colors group-hover:text-gold-soft", hero ? "text-[30px] md:text-[40px]" : "text-[19px] md:text-[22px]")}>
-            {c.display_name}
-          </p>
-          <p className="mt-0.5 truncate text-[12px] text-stone">
-            <span className="ltr-isolate">@{c.handle}</span> · <span className="uppercase tracking-[0.14em] text-ash">{c.discipline}{c.city ? ` · ${c.city}` : ""}</span>
-          </p>
-        </div>
-        <div className="shrink-0 pt-1 text-end text-[12px] text-stone">
-          <span className="block tabular-nums text-ivory">
-            {formatPlural(locale, c.members, "subscribers")}
-          </span>
-        </div>
+      <div className="mt-4 min-w-0">
+        <p className={cn("truncate font-display text-ivory transition-colors group-hover:text-gold-soft", hero ? "text-[30px] md:text-[40px]" : "text-[20px] md:text-[22px]")}>
+          {c.display_name}
+        </p>
+        <p className="mt-0.5 truncate text-[12px] text-stone">
+          <span className="ltr-isolate">@{c.handle}</span>
+          {c.discipline && <> · <span className="uppercase tracking-[0.14em] text-ash">{c.discipline}{c.city ? ` · ${c.city}` : ""}</span></>}
+        </p>
+        <p className="mt-1 text-[12px] tabular-nums text-ash">{formatPlural(locale, c.members, "subscribers")}</p>
       </div>
       {c.tagline && (
         <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-stone">
           {c.tagline}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+      <div className="mt-3 flex flex-col gap-2.5 border-t border-line pt-3">
         {fromLabel ? (
           <p className="text-[12px] text-stone">
             {t(locale, "creator.subscribeFrom")}{" "}
@@ -69,7 +64,7 @@ export function CreatorPlate({
         ) : (
           <p className="text-[12px] text-ash">{t(locale, "creator.profile")}</p>
         )}
-        <span className="inline-flex items-center gap-1 rounded-full border border-line-strong px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-ivory transition-colors group-hover:border-gold/50 group-hover:text-gold-soft">
+        <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-ivory transition-colors group-hover:border-gold/50 group-hover:text-gold-soft">
           <span>{t(locale, "home.viewCreator")}</span>
           <span aria-hidden="true" className="inline-block rtl-flip">→</span>
         </span>

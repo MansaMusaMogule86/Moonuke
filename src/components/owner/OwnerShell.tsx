@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OwnerWorkspaceTabs } from "./OwnerWorkspaceTabs";
 import type { ReactNode } from "react";
 import { brand } from "@/config/brand";
 import { Symbol } from "@/components/brand/Symbol";
@@ -8,6 +9,8 @@ import { signOutAction } from "@/server/actions/auth";
 import { can, type Permission, type Viewer } from "@/server/auth/permissions";
 import type { ResolvedOwner } from "@/server/services/ownerFinance";
 import { OwnerNav, type OwnerNavItem } from "./OwnerNav";
+import { CinematicBackdrop } from "@/components/ui/Cinematic";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const ALL_NAV_ITEMS: { href: string; label: string; permission: Permission }[] = [
   { href: "/owner", label: "Overview", permission: "owner.dashboard.view" },
@@ -49,14 +52,9 @@ export function OwnerShell({
   );
 
   return (
-    <div
-      className="min-h-[100svh] bg-[#08070a] text-[#f4efe8]"
-      style={{
-        backgroundImage:
-          "radial-gradient(900px 420px at 16% 0%, rgba(214, 179, 106, 0.09), transparent 70%), radial-gradient(760px 360px at 86% 6%, rgba(255, 46, 147, 0.07), transparent 72%)",
-      }}
-    >
-      <header className="sticky top-0 z-50 border-b border-line bg-[#08070a]/85 backdrop-blur-md">
+    <div className="relative isolate min-h-[100svh] text-ivory">
+      <CinematicBackdrop variant="ambient" texture="smoke" />
+      <header className="sticky top-0 z-50 border-b border-line bg-ink/85 backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between gap-4 px-5 md:px-10">
           <div className="flex items-center gap-4">
             <Link href="/owner" className="flex items-center gap-3 rounded-md">
@@ -64,53 +62,47 @@ export function OwnerShell({
               <Symbol size={34} />
               <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
             </Link>
-            <span className="hidden h-4 w-px bg-line sm:inline-block" aria-hidden />
-            <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-gold-soft">
-              Executive Governance
-            </span>
           </div>
+          <OwnerWorkspaceTabs className="hidden lg:block" />
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="hidden rounded-full border border-line-strong px-3.5 py-1.5 text-[12px] text-stone transition-colors hover:border-gold/50 hover:text-ivory md:inline-block"
-            >
-              House Operations
-            </Link>
-            <Link
-              href="/discover"
-              className="hidden rounded-full border border-line-strong px-3.5 py-1.5 text-[12px] text-stone transition-colors hover:border-gold/50 hover:text-ivory lg:inline-block"
-            >
-              Club View
-            </Link>
-            <div className="hidden text-right text-[12px] leading-tight sm:block" data-testid="owner-identity-pill">
-              <span className="block font-medium text-ivory">{owner.displayName}</span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-gold-soft">
-                {owner.id} · {owner.percentageDisplay} Share
-              </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <ThemeToggle />
+            <div className="flex shrink-0 items-center gap-1 rounded-full border border-line-strong bg-ink-2/70 p-1">
+              <div className="hidden items-center gap-2.5 ps-1 pe-2 xl:flex" data-testid="owner-identity-pill">
+                <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-[linear-gradient(180deg,var(--mk-fill-gold-soft),var(--mk-fill-gold))] font-display text-[14px] text-on-gold">
+                  {owner.displayName.charAt(0)}
+                </span>
+                <span className="text-start leading-tight">
+                  <span className="block text-[13px] font-medium text-ivory">{owner.displayName}</span>
+                  <span className="block whitespace-nowrap text-[10px] uppercase tracking-[0.16em] text-gold-soft">
+                    {owner.id}
+                  </span>
+                </span>
+              </div>
+              <form action={signOutAction}>
+                <Submit variant="ghost" className="h-8 px-3 text-[12px]">
+                  Sign out
+                </Submit>
+              </form>
             </div>
-            <form action={signOutAction}>
-              <Submit variant="ghost" className="h-9 px-3.5 text-[12px]">
-                Sign out
-              </Submit>
-            </form>
           </div>
         </div>
+        <OwnerWorkspaceTabs className="px-5 pb-3 lg:hidden" />
       </header>
 
       <div className="mx-auto max-w-[1480px] px-5 py-8 md:px-10 md:py-10">
         <section
           aria-label="Authenticated owner summary"
-          className="relative mb-8 overflow-hidden rounded-2xl border border-gold/25 bg-[#100e14]/85 p-6 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md md:p-8"
+          className="mk-tilt-in relative mb-8 overflow-hidden rounded-2xl border border-gold/25 bg-ink-2/70 p-6 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md md:p-8"
         >
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
                   data-testid="owner-code-badge"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#ff2e93]/45 bg-[#ff2e93]/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#ff85c0]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-pink/45 bg-pink/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-pink-soft"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#ff2e93]" aria-hidden />
+                  <span className="h-1.5 w-1.5 rounded-full bg-pink" aria-hidden />
                   {owner.id}
                 </span>
                 <span
@@ -140,19 +132,19 @@ export function OwnerShell({
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:shrink-0">
-              <div className="rounded-xl border border-line bg-[#0b090e]/90 px-4 py-3">
+              <div className="rounded-xl border border-line bg-ink-2/90 px-4 py-3">
                 <span className="block text-[10px] uppercase tracking-[0.18em] text-stone">Display Identity</span>
                 <span data-testid="owner-display-name" className="mt-1 block font-display text-[19px] text-ivory">
                   {owner.displayName}
                 </span>
               </div>
-              <div className="rounded-xl border border-line bg-[#0b090e]/90 px-4 py-3">
+              <div className="rounded-xl border border-line bg-ink-2/90 px-4 py-3">
                 <span className="block text-[10px] uppercase tracking-[0.18em] text-stone">Ownership Share</span>
                 <span data-testid="owner-ownership-pct" className="mt-1 block font-display text-[19px] text-gold-soft">
                   {owner.percentageDisplay}
                 </span>
               </div>
-              <div className="col-span-2 rounded-xl border border-line bg-[#0b090e]/90 px-4 py-3 sm:col-span-1">
+              <div className="col-span-2 rounded-xl border border-line bg-ink-2/90 px-4 py-3 sm:col-span-1">
                 <span className="block text-[10px] uppercase tracking-[0.18em] text-stone">Payout Scope</span>
                 <span data-testid="owner-private-account" className="mt-1 block font-display text-[19px] text-ivory">
                   {accountCode} Only

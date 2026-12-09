@@ -210,3 +210,62 @@ export function attentionFlags(c: CrmCreatorRow, now = Date.now()): string[] {
   if (c.status === "suspended") flags.push("Suspended");
   return flags;
 }
+
+/* ---------- affiliation: who brought whom, and what it earned ---------- */
+
+export type AffiliateRecruit = {
+  id: string;
+  handle: string;
+  name: string;
+  status: "captured" | "confirmed" | "revoked";
+  confirmedAt: Date | null;
+  /** Per currency; empty until the recruit has sales. Cents are net of refunded commission. */
+  earnings: { currency: string; salesCents: number; commissionCents: number; rateBps: number }[];
+};
+export type AffiliateRow = {
+  id: string;
+  handle: string;
+  name: string;
+  fansBrought: number;
+  creatorsBrought: number;
+  creatorsConfirmed: number;
+  recruits: AffiliateRecruit[];
+  /** Net commission per currency across all recruits. */
+  commission: Record<string, number>;
+};
+
+export async function crmAffiliates(owner: Viewer): Promise<AffiliateRow[]> {
+  assertOwner(owner);
+  return asViewer(owner, async (q) => {
+    const [creators, totals, links] = await Promise.all([
+      q.query<{ id: string; handle: string; name: string }>(`select c.user_id as id, c.handle::text as handle, c.display_name as name from app.creators c`),
+      q.query<{ creator_id: string; fans_brought: number; creators_brought: number; creators_confirmed: number }>(`select * from app.crm_affiliate_totals()`),
+      q.query<{
+        referrer_id: string; referred_id: string; status: AffiliateRecruit["status"]; confirmed_at: Date | null;
+        currency: string | null; sales_cents: string; commission_cents: string; refunded_cents: string; rate_bps: number | null;
+      }>(`select * from app.crm_affiliate_links()`),
+    ]);
+    const byId = new Map(creators.map((c) => [c.id, c]));
+    const rows = new Map<string, AffiliateRow>();
+    for (const t of totals) {
+      const c = byId.get(t.creator_id);
+      if (!c) continue;
+      rows.set(c.id, { ...c, fansBrought: t.fans_brought, creatorsBrought: t.creators_brought, creatorsConfirmed: t.creators_confirmed, recruits: [], commission: {} });
+    }
+    for (const l of links) {
+      const row = rows.get(l.referrer_id);
+      const who = byId.get(l.referred_id);
+      if (!row || !who) continue;
+      let r = row.recruits.find((x) => x.id === who.id);
+      if (!r) row.recruits.push((r = { ...who, status: l.status, confirmedAt: l.confirmed_at, earnings: [] }));
+      if (l.currency) {
+        const net = Number(l.commission_cents) - Number(l.refunded_cents);
+        r.earnings.push({ currency: l.currency, salesCents: Number(l.sales_cents), commissionCents: net, rateBps: l.rate_bps ?? 0 });
+        row.commission[l.currency] = (row.commission[l.currency] ?? 0) + net;
+      }
+    }
+    return [...rows.values()]
+      .filter((r) => r.fansBrought + r.creatorsBrought > 0)
+      .sort((a, b) => b.creatorsBrought + b.fansBrought - (a.creatorsBrought + a.fansBrought));
+  });
+}

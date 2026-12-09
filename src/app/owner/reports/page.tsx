@@ -8,7 +8,7 @@ export default async function OwnerReportsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="reports-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="reports-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
           Section 6 & 7 · Reconciliation & Statements
         </p>
@@ -21,7 +21,7 @@ export default async function OwnerReportsPage() {
         </p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">Ledger Reconciliation</span>
             <p className="mt-2 font-display text-[24px] text-gold-soft">
               {overview.reconciliationExceptionsCount === 0
@@ -29,22 +29,22 @@ export default async function OwnerReportsPage() {
                 : `${overview.reconciliationExceptionsCount} Exception(s)`}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">Finalized / Simulated Periods</span>
             <p className="mt-2 font-display text-[24px] text-ivory">
               {periods.filter((p) => p.status === "SIMULATED").length}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">My Simulated Payouts</span>
-            <p className="mt-2 font-display text-[24px] text-[#ff85c0]">
+            <p className="mt-2 font-display text-[24px] text-pink-soft">
               {formatMinorCurrency(overview.simulatedDistributionsMinor)}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="period-ledger-heading">
+      <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="period-ledger-heading">
         <h3 id="period-ledger-heading" className="font-display text-[20px] text-ivory">
           Period Waterfall & Reconciliation Statements
         </h3>
@@ -87,7 +87,7 @@ export default async function OwnerReportsPage() {
                     <td className="py-3 px-3 text-right font-mono text-gold-soft">
                       {formatMinorCurrency(p.distributableAmountMinor, p.currency)}
                     </td>
-                    <td className="py-3 pl-3 text-right font-mono text-[#ff85c0]">
+                    <td className="py-3 pl-3 text-right font-mono text-pink-soft">
                       {formatMinorCurrency(p.myAllocationMinor, p.currency)}
                     </td>
                   </tr>
@@ -99,7 +99,7 @@ export default async function OwnerReportsPage() {
       </section>
 
       {myPayouts.length > 0 && (
-        <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="json-statements-heading">
+        <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="json-statements-heading">
           <h3 id="json-statements-heading" className="font-display text-[20px] text-ivory">
             My Generated Payout Statements ({owner.displayName})
           </h3>
@@ -107,7 +107,7 @@ export default async function OwnerReportsPage() {
             {myPayouts.map((p) => (
               <pre
                 key={p.id}
-                className="overflow-x-auto rounded-lg border border-line bg-[#0b090e] p-4 font-mono text-[12px] text-stone"
+                className="overflow-x-auto rounded-lg border border-line bg-ink-2 p-4 font-mono text-[12px] text-stone"
               >
                 {JSON.stringify(p.statementJson, null, 2)}
               </pre>

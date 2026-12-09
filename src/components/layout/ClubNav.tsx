@@ -7,6 +7,7 @@ import { getWorkspaceCopy, t, type Locale } from "@/lib/i18n";
 import { switchLocaleAction, switchWorkspaceAction } from "@/server/actions/workspace";
 import { signOutAction } from "@/server/actions/auth";
 import type { WorkspaceMode } from "@/server/auth/permissions";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export type NavIconName =
   | "home"
@@ -128,7 +129,8 @@ export function ClubHeaderControls({
     activeWorkspace === "studio" && isCreator ? "/studio/notices" : "/notifications";
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+    <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+      <ThemeToggle />
       {/* Active Workspace Pill */}
       <span
         data-testid="active-workspace-badge"
@@ -156,8 +158,9 @@ export function ClubHeaderControls({
           <button
             type="submit"
             data-testid="workspace-switcher-button"
+            aria-label={switchLabel}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[12px] font-medium transition-colors",
+              "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-2.5 text-[12px] font-medium transition-colors sm:px-3.5",
               activeWorkspace === "studio"
                 ? "border-line-strong bg-ink-2 text-ivory hover:border-gold/50 hover:text-gold-soft"
                 : "border-gold/45 bg-gold/[0.12] text-gold-soft hover:bg-gold/[0.2]",
@@ -174,7 +177,7 @@ export function ClubHeaderControls({
             >
               <path d="M4 7h12l-3-3M16 13H4l3 3" />
             </svg>
-            <span>{switchLabel}</span>
+            <span className="hidden sm:inline">{switchLabel}</span>
           </button>
         </form>
       )}
@@ -202,7 +205,7 @@ export function ClubHeaderControls({
               value={lang.code}
               aria-pressed={locale === lang.code}
               className={cn(
-                "rounded-full px-2 py-0.5 transition-colors",
+                "rounded-full px-1.5 py-0.5 transition-colors sm:px-2",
                 locale === lang.code
                   ? "bg-gold/[0.18] font-medium text-gold-soft"
                   : "text-ash hover:text-ivory",
@@ -217,7 +220,7 @@ export function ClubHeaderControls({
       {/* Notifications */}
       <Link
         href={notificationsHref}
-        className="relative grid h-9 w-9 place-items-center rounded-full border border-line-strong text-stone hover:text-ivory"
+        className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line-strong text-stone hover:text-ivory"
         aria-label={
           unreadNotifications
             ? `${copy.notifications}, ${unreadNotifications} ${t(locale, "nav.unread")}`
@@ -238,7 +241,7 @@ export function ClubHeaderControls({
         {unreadNotifications > 0 && (
           <span
             aria-hidden
-            className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-medium text-ink"
+            className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-fill-gold px-1 text-[10px] font-medium text-on-gold"
           >
             {unreadNotifications > 9 ? "9+" : unreadNotifications}
           </span>
@@ -246,24 +249,28 @@ export function ClubHeaderControls({
       </Link>
 
       {/* Workspace-Scoped Identity Display */}
-      <span
-        data-testid="header-identity"
-        className="hidden text-end text-[13px] leading-tight sm:block"
-      >
-        <span className="block font-medium text-ivory">{displayName}</span>
-        <span className="block text-[10px] uppercase tracking-[0.18em] text-ash">
-          {roleBadge}
+      <div className="flex shrink-0 items-center gap-1 rounded-full border border-line-strong bg-ink-2/70 p-1">
+        <span data-testid="header-identity" className="hidden items-center gap-2.5 ps-1 pe-2 sm:flex">
+          <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-[linear-gradient(180deg,var(--mk-fill-gold-soft),var(--mk-fill-gold))] font-display text-[14px] text-on-gold">
+            {displayName.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="text-start leading-tight">
+            <span className="block max-w-[140px] truncate text-[13px] font-medium text-ivory">{displayName}</span>
+            <span className="block text-[10px] uppercase tracking-[0.16em] text-ash">{roleBadge}</span>
+          </span>
         </span>
-      </span>
-
-      <form action={signOutAction}>
-        <button
-          type="submit"
-          className="inline-flex h-9 items-center rounded-full px-3 text-[13px] text-stone transition-colors hover:text-ivory"
-        >
-          {copy.signOut}
-        </button>
-      </form>
+        <form action={signOutAction}>
+          <button
+            type="submit"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] text-stone transition-colors hover:bg-ivory/[0.06] hover:text-ivory"
+          >
+            <svg aria-hidden viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 4H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M13 14l4-4-4-4M17 10H8" />
+            </svg>
+            {copy.signOut}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
@@ -317,7 +324,7 @@ export function ClubNav({
             ? copy.studioWorkspaceBadge
             : copy.fanWorkspaceBadge
         }
-        className="hidden w-[272px] shrink-0 border-e border-line bg-[linear-gradient(180deg,rgb(18_13_22/0.86)_0%,rgb(8_7_10/0.94)_100%)] backdrop-blur-md md:block"
+        className="hidden w-[272px] shrink-0 border-e border-line bg-[linear-gradient(180deg,color-mix(in_srgb,var(--mk-ink-2)_86%,transparent)_0%,color-mix(in_srgb,var(--mk-ink)_94%,transparent)_100%)] backdrop-blur-md md:block"
       >
         <div className="sticky top-[71px] flex h-[calc(100svh-71px)] flex-col justify-between overflow-y-auto px-4 py-6">
           <div className="space-y-6">
@@ -371,7 +378,7 @@ export function ClubNav({
                         className={cn(
                           "group relative flex items-center justify-between rounded-[var(--radius-md)] px-3.5 py-2.5 text-[14.5px] transition-all duration-[200ms]",
                           active
-                            ? "border border-gold/40 bg-[linear-gradient(135deg,rgb(216_173_88/0.16)_0%,rgb(27_17_28/0.65)_100%)] font-medium text-gold-soft shadow-[inset_0_1px_0_rgb(242_209_132/0.22)]"
+                            ? "border border-gold/40 bg-[linear-gradient(135deg,rgb(216_173_88/0.16)_0%,color-mix(in_srgb,var(--mk-ink-3)_65%,transparent)_100%)] font-medium text-gold-soft shadow-[inset_0_1px_0_rgb(242_209_132/0.22)]"
                             : "border border-transparent text-stone hover:border-pink/30 hover:bg-plum/55 hover:text-ivory",
                         )}
                       >
@@ -395,7 +402,7 @@ export function ClubNav({
                         {!!it.badge && it.badge > 0 && (
                           <span
                             aria-label={`${it.badge} unread`}
-                            className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-ink shadow-[0_0_10px_rgb(216_173_88/0.45)]"
+                            className="grid h-5 min-w-5 place-items-center rounded-full bg-fill-gold px-1.5 text-[11px] font-semibold text-on-gold shadow-[0_0_10px_rgb(216_173_88/0.45)]"
                           >
                             {it.badge > 99 ? "99+" : it.badge}
                           </span>
@@ -536,7 +543,7 @@ export function ClubNav({
                   {!!it.badge && it.badge > 0 && (
                     <span
                       aria-label={`${it.badge} unread`}
-                      className="absolute -end-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-semibold text-ink"
+                      className="absolute -end-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-fill-gold px-1 text-[10px] font-semibold text-on-gold"
                     >
                       {it.badge > 9 ? "9+" : it.badge}
                     </span>

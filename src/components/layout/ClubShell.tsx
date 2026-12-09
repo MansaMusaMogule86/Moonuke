@@ -1,5 +1,6 @@
 import { brand } from "@/config/brand";
 import Link from "next/link";
+import { OwnerWorkspaceTabs } from "@/components/owner/OwnerWorkspaceTabs";
 import type { ReactNode } from "react";
 import { Symbol } from "@/components/brand/Symbol";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -139,7 +140,7 @@ export function ClubShell({
         : "/home";
 
   return (
-    <div className="relative min-h-[100svh] pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="relative isolate min-h-[100svh] pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
       <CinematicBackdrop
         variant={defaultWorkspace === "studio" ? "studio" : "ambient"}
         texture="smoke"
@@ -151,6 +152,9 @@ export function ClubShell({
             <Symbol size={36} />
             <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
           </Link>
+          {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
+            <OwnerWorkspaceTabs className="hidden xl:block" />
+          )}
 
           <ClubHeaderControls
             isCreator={isCreator}

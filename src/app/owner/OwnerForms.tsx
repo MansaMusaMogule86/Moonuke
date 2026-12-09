@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useActionState } from "react";
 import { FormMessage, Select, Submit, TextArea } from "@/components/forms";
 import { Field } from "@/components/ui/Field";
@@ -22,7 +23,7 @@ export function CalculateDistributionForm() {
   return (
     <form
       action={action}
-      className="space-y-4 rounded-xl border border-line bg-[#100e14]/85 p-5"
+      className="space-y-4 rounded-xl border border-line bg-ink-2/85 p-5"
       aria-label="Calculate distribution period"
     >
       <div className="flex items-center justify-between gap-2">
@@ -33,16 +34,14 @@ export function CalculateDistributionForm() {
       </div>
       <FormMessage state={state} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field
+        <DatePicker
           name="periodStart"
-          type="date"
           label="Period start"
           defaultValue={thirtyDaysAgo}
           required
         />
-        <Field
+        <DatePicker
           name="periodEnd"
-          type="date"
           label="Period end"
           defaultValue={today}
           required
@@ -78,7 +77,7 @@ export function DistributionDecisionForm({
   return (
     <form
       action={action}
-      className="mt-4 space-y-3 rounded-xl border border-gold/25 bg-[#0b090e]/90 p-4"
+      className="mt-4 space-y-3 rounded-xl border border-gold/25 bg-ink-2/90 p-4"
       aria-label={`Dual-owner approval for period ${periodId}`}
     >
       <input type="hidden" name="periodId" value={periodId} />
@@ -120,7 +119,7 @@ export function SimulatePayoutForm({ periodId }: { periodId: string }) {
   return (
     <form
       action={action}
-      className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-[#ff2e93]/35 bg-[#ff2e93]/5 p-4"
+      className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-pink/35 bg-pink/5 p-4"
       aria-label={`Simulate payouts for period ${periodId}`}
     >
       <input type="hidden" name="periodId" value={periodId} />
@@ -150,7 +149,7 @@ export function UpdatePayoutDestinationForm({
   return (
     <form
       action={action}
-      className="space-y-4 rounded-xl border border-line bg-[#100e14]/85 p-6"
+      className="space-y-4 rounded-xl border border-line bg-ink-2/85 p-6"
       aria-label={`Update ${destination.accountCode} payout destination`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -225,7 +224,7 @@ export function RecordDeductionsForms() {
     <div className="grid gap-6 lg:grid-cols-2">
       <form
         action={expAction}
-        className="space-y-4 rounded-xl border border-line bg-[#100e14]/85 p-5"
+        className="space-y-4 rounded-xl border border-line bg-ink-2/85 p-5"
         aria-label="Record approved operating expense"
       >
         <h3 className="font-display text-[18px] text-ivory">Record Approved Operating Expense</h3>
@@ -256,7 +255,7 @@ export function RecordDeductionsForms() {
 
       <form
         action={resAction}
-        className="space-y-4 rounded-xl border border-line bg-[#100e14]/85 p-5"
+        className="space-y-4 rounded-xl border border-line bg-ink-2/85 p-5"
         aria-label="Record platform reserve allocation"
       >
         <h3 className="font-display text-[18px] text-ivory">Record Reserve Allocation</h3>

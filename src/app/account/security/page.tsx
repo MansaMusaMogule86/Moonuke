@@ -259,7 +259,7 @@ export default async function SecurityPage({
                       className={cn(
                         "group flex items-start justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3.5 transition-all duration-200",
                         active
-                          ? "border-gold/45 bg-[linear-gradient(135deg,rgb(216_173_88/0.16)_0%,rgb(27_17_28/0.65)_100%)] shadow-[inset_0_1px_0_rgb(242_209_132/0.22)]"
+                          ? "border-gold/45 bg-[linear-gradient(135deg,rgb(216_173_88/0.16)_0%,color-mix(in_srgb,var(--mk-ink-3)_65%,transparent)_100%)] shadow-[inset_0_1px_0_rgb(242_209_132/0.22)]"
                           : "border-transparent hover:border-pink/30 hover:bg-plum/45",
                       )}
                     >

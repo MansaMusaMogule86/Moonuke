@@ -1,3 +1,4 @@
+import { AnimatedValue } from "@/components/ui/AnimatedValue";
 import { formatMinorCurrency } from "@/components/owner/OwnerShell";
 import { requireViewer } from "@/server/auth/request";
 import { getOwnerDashboardData } from "@/server/services/ownerFinance";
@@ -19,7 +20,7 @@ export default async function OwnerAnalyticsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="analytics-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="analytics-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">Real Database Telemetry</p>
         <h2 id="analytics-heading" className="mt-1 font-display text-[26px] text-ivory">
           Platform Analytics
@@ -30,9 +31,9 @@ export default async function OwnerAnalyticsPage() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+            <div key={s.label} className="rounded-xl border border-line bg-ink-2/90 p-5">
               <span className="text-[11px] uppercase tracking-[0.16em] text-stone">{s.label}</span>
-              <p className="mt-2 font-display text-[28px] text-ivory">{s.value}</p>
+              <p className="mt-2 font-display text-[28px] text-ivory"><AnimatedValue value={s.value} /></p>
             </div>
           ))}
         </div>

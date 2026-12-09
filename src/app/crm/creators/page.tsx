@@ -52,11 +52,12 @@ export default async function CrmCreatorsPage({ searchParams }: { searchParams: 
         </form>
       </div>
 
-      <div role="region" aria-label="Creators table" tabIndex={0} className="mt-8 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+      <p className="mt-8 text-[12px] text-ash" aria-hidden="true">Scroll sideways for more columns →</p>
+      <div role="region" aria-label="Creators table" tabIndex={0} className="mt-2 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
         <table className="w-full min-w-[1200px] text-left text-[13px]">
-          <thead className="border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
+          <thead className="whitespace-nowrap border-b border-line text-[11px] uppercase tracking-[0.12em] text-ash">
             <tr>
-              <th scope="col" className="px-4 py-3" aria-sort={sort === "name" ? "ascending" : undefined}>
+              <th scope="col" className="sticky start-0 z-10 min-w-[220px] bg-ink-2 px-4 py-3" aria-sort={sort === "name" ? "ascending" : undefined}>
                 <Link href={href("name")} className={sort === "name" ? "text-gold-soft" : "hover:text-ivory"}>Creator</Link>
               </th>
               {COLS.map((c) => (
@@ -70,9 +71,9 @@ export default async function CrmCreatorsPage({ searchParams }: { searchParams: 
           <tbody className="divide-y divide-line">
             {rows.map((c) => (
               <tr key={c.id} className="hover:bg-ink-3">
-                <th scope="row" className="px-4 py-3 font-normal">
-                  <Link href={`/crm/creators/${c.handle}`} className="block text-[14px] text-ivory hover:text-gold-soft">{c.name}</Link>
-                  <span className="block text-[12px] text-ash">@{c.handle} · {c.discipline}{c.visibility !== "listed" ? ` · ${c.visibility}` : ""}</span>
+                <th scope="row" className="sticky start-0 z-10 min-w-[220px] bg-ink-2 px-4 py-3 font-normal">
+                  <Link href={`/crm/creators/${c.handle}`} className="block whitespace-nowrap text-[14px] text-ivory hover:text-gold-soft">{c.name}</Link>
+                  <span className="block whitespace-nowrap text-[12px] text-ash">@{c.handle} · {c.discipline}{c.visibility !== "listed" ? ` · ${c.visibility}` : ""}</span>
                 </th>
                 {COLS.map((col) => (
                   <td key={col.key} className={`px-3 py-3 text-right tabular-nums ${sort === col.key ? "text-gold-soft" : "text-stone"}`}>{num(c[col.key])}</td>

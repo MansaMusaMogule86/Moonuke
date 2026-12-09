@@ -1,0 +1,123 @@
+# DivaFans on a single VPS: app + Postgres + cron + backups, behind an existing Traefik.
+# Runbook: docs/deployment-vps.md
+#
+#   cd deploy
+#   cp .env.example .env && cp app.env.example app.env   # then fill both in
+#   docker compose build
+#   docker compose up -d
+#
+# Postgres and the app publish NO host ports; only Traefik reaches the app.
+name: divafans
+
+x-app-image: &app-image
+  image: divafans-app:${IMAGE_TAG:-latest}
+  env_file: app.env
+  environment: &app-env
+    NODE_ENV: production
+    APP_URL: https://${DOMAIN:?set DOMAIN in deploy/.env}
+    DATABASE_URL: postgresql://divafans:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@db:5432/divafans
+    TRUSTED_PROXY: ${TRUSTED_PROXY:-hops:1}
+  restart: unless-stopped
+  init: true
+  networks: [internal]
+  labels: [traefik.enable=false]
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    labels: [traefik.enable=false]
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: divafans
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d divafans"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    <<: *app-image
+    build:
+      context: ..
+      args:
+        APP_URL: https://${DOMAIN}
+    command: ["pnpm", "-s", "db:migrate"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app-image
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [internal, edge]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK}
+      - traefik.http.services.divafans.loadbalancer.server.port=3000
+      # https://${DOMAIN}
+      - traefik.http.routers.divafans.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.divafans.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.divafans.tls=true
+      - traefik.http.routers.divafans.tls.certresolver=${TRAEFIK_CERTRESOLVER:?set TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.divafans.service=divafans
+      # https://${APEX_DOMAIN} → https://${DOMAIN} (was a Vercel domain redirect, 308)
+      - traefik.http.routers.divafans-apex.rule=Host(`${APEX_DOMAIN}`)
+      - traefik.http.routers.divafans-apex.entrypoints=${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
+      - traefik.http.routers.divafans-apex.tls=true
+      - traefik.http.routers.divafans-apex.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.divafans-apex.middlewares=divafans-to-www
+      - traefik.http.routers.divafans-apex.service=divafans
+      - traefik.http.middlewares.divafans-to-www.redirectregex.regex=^https?://[^/]+/?(.*)
+      - traefik.http.middlewares.divafans-to-www.redirectregex.replacement=https://${DOMAIN}/$${1}
+      - traefik.http.middlewares.divafans-to-www.redirectregex.permanent=true
+      # http://(both hosts) → https://${DOMAIN}. Harmless if Traefik already redirects http globally.
+      - traefik.http.routers.divafans-http.rule=Host(`${DOMAIN}`) || Host(`${APEX_DOMAIN}`)
+      - traefik.http.routers.divafans-http.entrypoints=${TRAEFIK_HTTP_ENTRYPOINT:-web}
+      - traefik.http.routers.divafans-http.middlewares=divafans-to-www
+      - traefik.http.routers.divafans-http.service=divafans
+
+  cron:
+    <<: *app-image
+    command: ["sh", "deploy/cron.sh"]
+    healthcheck: { disable: true }
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    labels: [traefik.enable=false]
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: divafans
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    networks: [internal]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db-data:
+
+networks:
+  # Private bridge with outbound internet (cron sends email). Nothing on it publishes a host port.
+  internal: {}
+  edge:
+    external: true
+    name: ${TRAEFIK_NETWORK:?set TRAEFIK_NETWORK}

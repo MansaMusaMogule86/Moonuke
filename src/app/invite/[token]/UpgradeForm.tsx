@@ -2,8 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, Submit } from "@/components/forms";
-import { Field } from "@/components/ui/Field";
-import { CREATOR_CHOSEN_NAME_MAX_LENGTH, CREATOR_NAME_PREFIX } from "@/lib/creatorName";
+import { DivaNameField } from "@/components/forms/DivaNameField";
 import { idle } from "@/lib/forms";
 import { upgradeToCreatorAction } from "@/server/actions/auth";
 
@@ -13,14 +12,13 @@ export function UpgradeForm({ token }: { token: string }) {
   return (
     <form action={action} className="space-y-8" noValidate>
       <FormMessage state={state} />
-      <Field
+      <DivaNameField
         label="Your creator name"
         name="alias"
         required
-        maxLength={CREATOR_CHOSEN_NAME_MAX_LENGTH}
         placeholder="Miriam"
         defaultValue={state.values?.alias}
-        hint={`Shown publicly as "${CREATOR_NAME_PREFIX} <name>". Your fan alias stays as it is in Fan View.`}
+        hint="Only the part after Diva is yours to choose. Your fan alias stays as it is in Fan View."
         error={state.fields?.alias}
       />
       <Submit>Become a creator</Submit>

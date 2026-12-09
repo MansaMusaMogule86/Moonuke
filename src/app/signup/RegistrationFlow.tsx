@@ -7,6 +7,7 @@ import { Check, FormMessage, Submit } from "@/components/forms";
 import { Field } from "@/components/ui/Field";
 import { idle } from "@/lib/forms";
 import { formatCreatorPublicName } from "@/lib/creatorName";
+import { DivaNameField } from "@/components/forms/DivaNameField";
 import { t, type Locale } from "@/lib/i18n";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
@@ -195,12 +196,11 @@ export function RegistrationFlow({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <Field
+            <DivaNameField
               label={t(locale, "auth.signup.creatorName")}
               name="desiredCreatorName"
               required
-              maxLength={50}
-              placeholder="e.g. Isadora Lune"
+              placeholder="e.g. Isadora"
               hint={formattedPreview ? `${formattedPreview}` : "Diva {Name}"}
               defaultValue={creatorState.values?.desiredCreatorName}
               error={creatorState.fields?.desiredCreatorName}

@@ -229,7 +229,7 @@ export function RegistrationFlow({
               label="Instagram"
               name="instagram"
               dir="ltr"
-              placeholder="@handle / https://instagram.com/..."
+              placeholder="@handle"
               defaultValue={creatorState.values?.instagram}
               error={creatorState.fields?.instagram}
             />
@@ -237,52 +237,61 @@ export function RegistrationFlow({
               label="TikTok"
               name="tiktok"
               dir="ltr"
-              placeholder="@handle / https://tiktok.com/@..."
+              placeholder="@handle"
               defaultValue={creatorState.values?.tiktok}
               error={creatorState.fields?.tiktok}
             />
-            <Field
-              label="X (Twitter)"
-              name="x"
-              dir="ltr"
-              placeholder="@handle / https://x.com/..."
-              defaultValue={creatorState.values?.x}
-              error={creatorState.fields?.x}
-            />
-            <Field
-              label="YouTube"
-              name="youtube"
-              dir="ltr"
-              placeholder="@channel / https://youtube.com/@..."
-              defaultValue={creatorState.values?.youtube}
-              error={creatorState.fields?.youtube}
-            />
-            <Field
-              label="Snapchat"
-              name="snapchat"
-              dir="ltr"
-              placeholder="username / https://snapchat.com/add/..."
-              defaultValue={creatorState.values?.snapchat}
-              error={creatorState.fields?.snapchat}
-            />
-            <Field
-              label="Facebook"
-              name="facebook"
-              dir="ltr"
-              placeholder="page / https://facebook.com/..."
-              defaultValue={creatorState.values?.facebook}
-              error={creatorState.fields?.facebook}
-            />
           </div>
-          <Field
-            label={t(locale, "auth.signup.website")}
-            name="website"
-            type="url"
-            dir="ltr"
-            placeholder="https://yourdomain.com"
-            defaultValue={creatorState.values?.website}
-            error={creatorState.fields?.website}
-          />
+          {/* The rarer networks stay folded away; opened again if the server echoed a value or an error. */}
+          <details className="group" open={!!(creatorState.values?.x || creatorState.fields?.x || creatorState.values?.youtube || creatorState.fields?.youtube || creatorState.values?.snapchat || creatorState.fields?.snapchat || creatorState.values?.facebook || creatorState.fields?.facebook || creatorState.values?.website || creatorState.fields?.website)}>
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] text-gold-soft hover:text-gold [&::-webkit-details-marker]:hidden">
+              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full border border-gold/40 text-[12px] transition-transform group-open:rotate-45">+</span>
+              {t(locale, "auth.signup.moreSocials")}
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field
+                label="X (Twitter)"
+                name="x"
+                dir="ltr"
+                placeholder="@handle"
+                defaultValue={creatorState.values?.x}
+                error={creatorState.fields?.x}
+              />
+              <Field
+                label="YouTube"
+                name="youtube"
+                dir="ltr"
+                placeholder="@channel"
+                defaultValue={creatorState.values?.youtube}
+                error={creatorState.fields?.youtube}
+              />
+              <Field
+                label="Snapchat"
+                name="snapchat"
+                dir="ltr"
+                placeholder="username"
+                defaultValue={creatorState.values?.snapchat}
+                error={creatorState.fields?.snapchat}
+              />
+              <Field
+                label="Facebook"
+                name="facebook"
+                dir="ltr"
+                placeholder="page name"
+                defaultValue={creatorState.values?.facebook}
+                error={creatorState.fields?.facebook}
+              />
+              <Field
+                label={t(locale, "auth.signup.website")}
+                name="website"
+                type="url"
+                dir="ltr"
+                placeholder="https://"
+                defaultValue={creatorState.values?.website}
+                error={creatorState.fields?.website}
+              />
+            </div>
+          </details>
         </fieldset>
 
         <Field

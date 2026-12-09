@@ -11,10 +11,10 @@ describe("CRM host gate", () => {
   it("sends the CRM root to /crm and serves only CRM, house console and sign-in", () => {
     expect(crmRoute(CRM, "/", CRM)).toBe("home");
     expect(crmRoute("CRM.divafans.io:443", "/crm", CRM)).toBe("pass");
-    for (const p of ["/crm/x", "/admin", "/admin/onboarding", "/signin", "/signin/verify", "/account/security", "/pending"]) {
+    for (const p of ["/crm/x", "/signin", "/signin/verify", "/account/security", "/pending"]) {
       expect(crmRoute(CRM, p, CRM)).toBe("pass");
     }
-    for (const p of ["/discover", "/c/mira", "/studio", "/owner", "/owner/payouts", "/account", "/crmx", "/adminx", "/divamira"]) {
+    for (const p of ["/admin", "/admin/onboarding", "/discover", "/c/mira", "/studio", "/owner", "/owner/payouts", "/account", "/crmx", "/adminx", "/divamira"]) {
       expect(crmRoute(CRM, p, CRM)).toBe("main");
     }
   });

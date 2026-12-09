@@ -13,6 +13,7 @@ import {
 } from "@/server/auth/permissions";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
 import { resolveWorkspaceIdentity } from "@/server/services/workspace";
+import { crmHref, onCrmHost } from "@/server/net/host";
 import { ClubHeaderControls, ClubNav, type NavItem } from "./ClubNav";
 
 /**
@@ -23,7 +24,7 @@ import { ClubHeaderControls, ClubNav, type NavItem } from "./ClubNav";
  *   - Scopes mobile navigation strictly to the active workspace.
  *   - Never exposes `Diva [Name]` as the fan identity in Fan View.
  */
-export function ClubShell({
+export async function ClubShell({
   viewer,
   children,
   unread = 0,
@@ -48,6 +49,9 @@ export function ClubShell({
       : "fan";
 
   const copy = getWorkspaceCopy(locale);
+  const crm = await onCrmHost();
+  // Owners get no fan/creator navigation: their areas are the header tabs (or the CRM tabs on the CRM address).
+  const showNav = viewer.role !== "owner";
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
   const studioIdentity = resolveWorkspaceIdentity(viewer, "studio", locale);
 
@@ -130,8 +134,9 @@ export function ClubShell({
       ]
     : [];
 
-  const homeHref =
-    viewer.role === "owner"
+  const homeHref = crm
+    ? "/crm"
+    : viewer.role === "owner"
       ? isVerifiedPlatformOwnerUserId(viewer.id)
         ? "/owner"
         : "/admin"
@@ -152,8 +157,8 @@ export function ClubShell({
             <Symbol size={36} />
             <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
           </Link>
-          {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
-            <OwnerWorkspaceTabs className="hidden xl:block" />
+          {!crm && viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
+            <OwnerWorkspaceTabs className="hidden xl:block" crmHref={crmHref()} />
           )}
 
           <ClubHeaderControls
@@ -167,6 +172,9 @@ export function ClubShell({
             locale={locale}
           />
         </div>
+        {!crm && viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
+          <OwnerWorkspaceTabs className="px-5 pb-3 xl:hidden" crmHref={crmHref()} />
+        )}
         <div
           aria-hidden="true"
           className="h-px w-full bg-[linear-gradient(90deg,transparent_0%,rgb(216_173_88/0.30)_28%,rgb(242_41_136/0.28)_62%,transparent_100%)]"
@@ -174,7 +182,7 @@ export function ClubShell({
       </header>
 
       <div className="mx-auto flex max-w-[1600px]">
-        <ClubNav
+        {showNav && <ClubNav
           fanItems={fanItems}
           fanSecondaryItems={fanSecondaryItems}
           studioItems={studioItems}
@@ -185,20 +193,20 @@ export function ClubShell({
           fanDisplayName={fanIdentity.displayName}
           locale={locale}
           variant="sidebar"
-        />
+        />}
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
           {children}
         </main>
       </div>
 
-      <ClubNav
+      {showNav && <ClubNav
         fanItems={fanItems}
         studioItems={studioItems}
         isCreator={isCreator}
         defaultWorkspace={defaultWorkspace}
         locale={locale}
         variant="bottom"
-      />
+      />}
     </div>
   );
 }

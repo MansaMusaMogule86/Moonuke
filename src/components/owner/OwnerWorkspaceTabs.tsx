@@ -7,12 +7,12 @@ import { cn } from "@/lib/cn";
 const TABS = [
   { href: "/owner", label: "Governance" },
   { href: "/admin", label: "Operations" },
-  { href: "/crm", label: "CRM" },
+  { href: "/crm", label: "CRM", external: true },
   { href: "/discover", label: "Club" },
 ] as const;
 
 /** The owner's areas, always all visible; the current one is highlighted. */
-export function OwnerWorkspaceTabs({ className }: { className?: string }) {
+export function OwnerWorkspaceTabs({ className, crmHref = "/crm" }: { className?: string; crmHref?: string }) {
   const path = usePathname() ?? "";
   return (
     <nav aria-label="Owner areas" className={cn("mk-scroll-x min-w-0 overflow-x-auto", className)}>
@@ -22,7 +22,7 @@ export function OwnerWorkspaceTabs({ className }: { className?: string }) {
           return (
             <li key={tab.href}>
               <Link
-                href={tab.href}
+                href={"external" in tab ? crmHref : tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "block whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] tracking-[0.04em] transition-colors duration-200",

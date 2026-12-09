@@ -7,6 +7,7 @@ import { deliverPending } from "@/server/email/outbox";
 import { requestPasswordReset, resetPassword } from "@/server/services/recovery";
 import type { FormState } from "@/lib/forms";
 import { clearSession, getViewer, LOCALE_COOKIE, requestMeta, setLocaleCookie, setSessionCookie, setWorkspaceCookie } from "@/server/auth/request";
+import { isTrustedDevice } from "@/server/auth/trustedDevice";
 import { normalizeLocale } from "@/lib/i18n";
 import { system } from "@/server/db";
 import { bucketKey } from "@/server/auth/crypto";
@@ -37,6 +38,13 @@ export async function signInAction(_prev: FormState, fd: FormData): Promise<Form
     await hit(`signin:email:${bucketKey("email", parsed.data.email)}`, LIMITS.signinEmail);
     const r = await signIn(parsed.data.email, parsed.data.password, meta);
     await setSessionCookie(r.sessionToken);
+    // A device trusted at an earlier two-step sign-in skips the code (password still checked above).
+    if (r.viewer.mfa === "pending" && r.viewer.sessionId && (await isTrustedDevice(r.viewer.id))) {
+      await system((q) =>
+        q.query(`update app.sessions set mfa_verified_at = now() where public_id = $1 and user_id = $2 and revoked_at is null`, [r.viewer.sessionId, r.viewer.id]),
+      );
+      r.viewer = { ...r.viewer, mfa: "verified", aal: 2 };
+    }
     await setWorkspaceCookie(r.viewer.role === "creator" ? "studio" : "fan");
     // Preserve active locale cookie (or hydrate from user's saved preferred_locale)
     try {

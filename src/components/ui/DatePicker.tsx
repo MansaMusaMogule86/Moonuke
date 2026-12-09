@@ -63,7 +63,7 @@ export function DatePicker({
         />
         <button
           type="button"
-          aria-label={`Open ${label} calendar`}
+          aria-label="Open calendar"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}

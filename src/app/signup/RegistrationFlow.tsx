@@ -9,6 +9,7 @@ import { idle } from "@/lib/forms";
 import { formatCreatorPublicName } from "@/lib/creatorName";
 import { DivaNameField } from "@/components/forms/DivaNameField";
 import { t, type Locale } from "@/lib/i18n";
+import { brand } from "@/config/brand";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
 export type RegistrationMode = "fan" | "creator";
@@ -41,6 +42,9 @@ export function RegistrationFlow({
   const [fanState, fanAction] = useActionState(publicFanSignupAction, idle);
   const [creatorState, creatorAction] = useActionState(creatorApplicationAction, idle);
   const [creatorNamePreview, setCreatorNamePreview] = useState("");
+  // The profile link follows the Diva name until the applicant edits it herself.
+  const [handle, setHandle] = useState<string | null>(null);
+  const suggestedHandle = creatorNamePreview.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 31);
 
   const signInHref = nextPath ? `/signin?next=${encodeURIComponent(nextPath)}` : "/signin";
   const formattedPreview = creatorNamePreview.trim()
@@ -272,8 +276,10 @@ export function RegistrationFlow({
             dir="ltr"
             required
             maxLength={31}
-            placeholder="isadora-lune"
-            defaultValue={creatorState.values?.desiredHandle}
+            placeholder="isadora"
+            value={handle ?? (suggestedHandle || creatorState.values?.desiredHandle || "")}
+            onChange={(e) => setHandle(e.target.value.toLowerCase())}
+            hint={`${brand.siteUrl.replace(/^https?:\/\//, "")}/c/${handle ?? (suggestedHandle || "…")} · ${t(locale, "auth.signup.handleHint")}`}
             error={creatorState.fields?.desiredHandle}
           />
         </div>

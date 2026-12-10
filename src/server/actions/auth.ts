@@ -1,5 +1,6 @@
 "use server";
 
+import { appUrl } from "@/server/env";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -219,7 +220,8 @@ export async function activateAction(token: string, _prev: FormState, fd: FormDa
 
 export async function signOutAction() {
   await clearSession();
-  redirect("/");
+  // Absolute, so signing out on the CRM address lands on the website, not the CRM sign-in page.
+  redirect(`${appUrl()}/`);
 }
 
 // ---------------------------------------------------------------- password recovery

@@ -72,7 +72,8 @@ export async function clearSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await revokeSession(token);
-  jar.delete({ name: SESSION_COOKIE, path: "/", domain: SESSION_DOMAIN });
+  // Same attributes as when set: browsers ignore a __Secure- cookie deletion that lacks Secure.
+  jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: isProd(), sameSite: "lax", path: "/", domain: SESSION_DOMAIN, maxAge: 0 });
   // A per-host cookie from before A28 would otherwise linger on this address.
   if (SESSION_COOKIE !== LEGACY_HOST_COOKIE && jar.get(LEGACY_HOST_COOKIE)) {
     const legacy = jar.get(LEGACY_HOST_COOKIE)!.value;

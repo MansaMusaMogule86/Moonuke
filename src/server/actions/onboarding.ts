@@ -104,7 +104,7 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
       await hit(`invite:create:${owner.id}`, LIMITS.invitationCreate);
       const r = await approveCreatorApplicationAndInvite(owner, { id, note, sendEmail }, await requestMeta());
       if (r.emailed) after(() => deliverPending().catch(() => {}));
-      revalidatePath("/admin/onboarding");
+      // No revalidatePath: it would unmount the card holding the one-time link. "Done" refreshes.
       return {
         status: "success",
         message: r.emailed

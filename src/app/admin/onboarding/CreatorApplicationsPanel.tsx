@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { Check, FormMessage, Submit } from "@/components/forms";
 import { Badge } from "@/components/ui/Badge";
@@ -20,6 +21,8 @@ function ApplicationCard({
 }) {
   const [state, action] = useActionState(reviewCreatorApplicationAction, idle);
   const [copied, setCopied] = useState(false);
+  const router = useRouter();
+  const issued = state.status === "success" && state.data?.link;
 
   const publicName = formatCreatorPublicName(app.desiredCreatorName);
   const tone =
@@ -108,6 +111,7 @@ function ApplicationCard({
               <code className="block break-all rounded-md bg-ink px-3 py-2 text-[12px] text-ivory">
                 {state.data.link}
               </code>
+              <p className="mt-2 text-[12.5px] text-stone">Copy it now: it can't be shown again.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   size="sm"
@@ -124,17 +128,20 @@ function ApplicationCard({
                     Open white-glove case
                   </Button>
                 )}
+                <Button size="sm" onClick={() => router.refresh()}>
+                  Done
+                </Button>
               </div>
             </div>
           )}
-          <div className="flex flex-wrap gap-3">
+          {!issued && <div className="flex flex-wrap gap-3">
             <Submit name="decision" value="approved" className="h-10 px-5 text-[13px]">
               Approve &amp; Issue Private Invite
             </Submit>
             <Submit name="decision" value="rejected" variant="outline" className="h-10 px-5 text-[13px]">
               Reject Application
             </Submit>
-          </div>
+          </div>}
         </form>
       )}
     </article>

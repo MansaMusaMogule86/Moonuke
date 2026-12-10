@@ -12,6 +12,7 @@ import {
 import { system } from "@/server/db";
 import { env, googleAuthEnabled } from "@/server/env";
 import { isAppError } from "@/server/errors";
+import { log } from "@/server/log";
 import {
   authenticateWithGoogle,
   decodeGoogleOAuthCookie,
@@ -41,12 +42,14 @@ export async function GET(request: NextRequest) {
   const payload = decodeGoogleOAuthCookie(rawStateCookie);
 
   if (!code || !state || !payload) {
+    log("warn", "google.callback_failed", { reason: !payload ? "state_cookie_missing" : "code_or_state_missing" });
     return NextResponse.redirect(new URL("/signin?oauth=failed", env().APP_URL));
   }
 
   const stateBuf = Buffer.from(state);
   const expectedBuf = Buffer.from(payload.state);
   if (stateBuf.length !== expectedBuf.length || !timingSafeEqual(stateBuf, expectedBuf)) {
+    log("warn", "google.callback_failed", { reason: "state_mismatch" });
     return NextResponse.redirect(new URL("/signin?oauth=failed", env().APP_URL));
   }
 
@@ -95,6 +98,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(destination, env().APP_URL));
   } catch (e) {
     const reason = isAppError(e) && e.code === "not_found" ? "no_account" : "failed";
+    log("warn", "google.callback_failed", { reason: isAppError(e) ? `${e.code}: ${e.message}` : String((e as Error)?.message ?? e).slice(0, 200) });
     return NextResponse.redirect(new URL(`/signin?oauth=${reason}`, env().APP_URL));
   }
 }

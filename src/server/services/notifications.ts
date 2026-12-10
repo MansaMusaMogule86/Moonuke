@@ -86,7 +86,7 @@ function present(r: Row): FanNotification {
     case "tip.received":
       return { ...base, title: "New tip received", detail: "See Studio earnings for the ledger amount.", href: "/studio/earnings" };
     case "subscription.started":
-      return { ...base, title: "New subscriber", detail: "A fan joined your membership.", href: "/studio/members" };
+      return { ...base, title: "New subscriber", detail: "A fan joined your membership.", href: "/studio/analytics" };
     case "subscription.renewed":
       return { ...base, title: "Subscription renewed", detail: "See My Access for the current period.", href: "/library?tab=subscriptions" };
     case "payment.succeeded":

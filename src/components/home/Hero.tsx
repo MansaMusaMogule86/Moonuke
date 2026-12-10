@@ -1,9 +1,13 @@
+import { Smoke } from "@/components/ui/Smoke";
 import Image from "next/image";
+import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/Button";
+import { directoryItem, shouldPrefetch } from "@/config/navigation";
+
 
 const TRUST = [
   {
-    label: "By invitation",
+    label: "Curated creators",
     icon: (
       <path d="M10 2.75a3.25 3.25 0 0 0-3.25 3.25V8.5H5.5A1.25 1.25 0 0 0 4.25 9.75v6A1.25 1.25 0 0 0 5.5 17h9a1.25 1.25 0 0 0 1.25-1.25v-6A1.25 1.25 0 0 0 14.5 8.5h-1.25V6A3.25 3.25 0 0 0 10 2.75Zm-1.75 3.25a1.75 1.75 0 1 1 3.5 0V8.5h-3.5V6Z" />
     ),
@@ -23,37 +27,42 @@ const TRUST = [
 ];
 
 /**
- * Approved DivaFans Smoky Luxury Hero.
+ * Approved DivaFans Smoky Luxury Hero. Follows the site theme (light or dark).
  * Reconstructed as live, responsive, accessible HTML and CSS over the clean,
  * text-free extracted hero artwork (/assets/brand/divafans-hero-smoky.webp).
  * Preserves the obsidian/charcoal smoky atmosphere, champagne gold highlights,
- * neon pink lighting, diva line-art illustration, circular glow and pink waves.
+ * neon pink lighting, drifting smoke and the gold DF monogram in a glowing ring.
  */
-export function Hero() {
+export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
+  const directory = directoryItem(canBrowse);
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-ink lg:min-h-[min(100svh,937px)]"
+      className="relative isolate overflow-hidden bg-ink text-ivory lg:min-h-[min(100svh,937px)]"
     >
       {/* Level 1 Cinematic atmospheric underglow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 smoke-cinematic" />
 
-      {/* Approved smoky diva artwork: compact framed stage on mobile, unchanged full-bleed stage on desktop (1024px+) */}
-      <div className="hero-mobile-stage relative mt-[56px] h-[24svh] min-h-[172px] max-h-[210px] w-full overflow-hidden sm:mt-[64px] sm:h-[28svh] sm:max-h-[250px] md:h-[32svh] md:max-h-[300px] lg:absolute lg:inset-0 lg:-z-10 lg:mt-0 lg:h-full lg:min-h-0 lg:max-h-none lg:overflow-visible">
-        <div className="mk-parallax relative h-full w-full">
+      {/* Smoke + gold monogram stage: real drifting smoke, a glowing gold ring and the DF mark. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <Smoke priority className="opacity-[0.7] [mask-image:radial-gradient(110%_95%_at_70%_45%,#000_30%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(38%_42%_at_72%_42%,rgb(216_173_82/0.20)_0%,transparent_70%),radial-gradient(34%_36%_at_80%_70%,rgb(245_42_139/0.16)_0%,transparent_72%),linear-gradient(90deg,var(--mk-ink)_0%,color-mix(in_srgb,var(--mk-ink)_75%,transparent)_40%,transparent_75%)]" />
+      </div>
+
+      <div className="hero-mobile-stage relative mt-[56px] grid h-[30svh] min-h-[200px] max-h-[260px] place-items-center sm:mt-[64px] lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-full lg:max-h-none lg:w-[52%]">
+        <div className="mk-parallax relative grid aspect-square w-[min(56vw,240px)] place-items-center lg:w-[min(36vw,520px)]">
+          <span aria-hidden className="absolute inset-0 rounded-full border border-gold/35 shadow-[0_0_80px_rgb(216_173_82/0.25),inset_0_0_60px_rgb(245_42_139/0.12)]" />
+          <span aria-hidden className="mk-ring-spin absolute inset-[7%] rounded-full border border-dashed border-gold/20" />
+          <span aria-hidden className="absolute inset-[18%] rounded-full bg-[radial-gradient(closest-side,rgb(216_173_82/0.18),transparent)] blur-xl" />
           <Image
-            src="/assets/brand/divafans-hero-smoky.webp"
+            src={brand.monogram.src}
             alt=""
-            fill
+            width={brand.monogram.width}
+            height={brand.monogram.height}
             preload
             fetchPriority="high"
-            sizes="100vw"
-            className="object-contain object-[74%_center] max-lg:scale-[1.24] max-lg:origin-[74%_42%] max-lg:mix-blend-lighten lg:scale-100 lg:object-cover lg:object-[66%_center] lg:[mask-image:linear-gradient(to_bottom,black_88%,transparent_100%)] xl:object-center"
-          />
-          {/* Subtle readability veil on the left for desktop */}
-          <div
-            aria-hidden
-            className="pointer-events-none hidden lg:absolute lg:inset-0 lg:block lg:bg-[linear-gradient(90deg,#080709_0%,rgb(8_7_9/0.86)_34%,rgb(8_7_9/0.25)_54%,transparent_72%)]"
+            sizes="(min-width: 1024px) 36vw, 56vw"
+            className="logo-art relative w-[58%] [mask-image:radial-gradient(closest-side,#000_70%,transparent_100%)]"
           />
         </div>
       </div>
@@ -110,20 +119,21 @@ export function Hero() {
 
           <div className="mk-rise-4 mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:items-center sm:gap-3 md:mt-6 lg:mt-8">
             <Button
-              href="/#creators"
+              href="/signup"
               size="lg"
               arrow
               className="h-[46px] w-full px-6 text-[14.5px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_14px_40px_-8px_rgb(216_173_82/0.72)] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              Join as a Creator
+              Join {brand.name}
             </Button>
             <Button
-              href="/discover"
+              href={directory.href}
+              prefetch={shouldPrefetch(directory, canBrowse)}
               size="lg"
               variant="outline"
               className="h-[46px] w-full border-gold/55 bg-ink/60 px-6 text-[14.5px] text-ivory backdrop-blur-sm hover:border-gold hover:bg-gold/[0.08] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              Discover Creators
+              {directory.label}
             </Button>
           </div>
 

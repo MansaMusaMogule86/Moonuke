@@ -1,8 +1,11 @@
+import { brand } from "@/config/brand";
 import { Symbol } from "@/components/brand/Symbol";
 import { Button } from "@/components/ui/Button";
+import { directoryItem, shouldPrefetch } from "@/config/navigation";
 import { AtmosphericCTA, SmokySection } from "./Atmosphere";
 
-export function Closing() {
+export function Closing({ canBrowse = false }: { canBrowse?: boolean }) {
+  const directory = directoryItem(canBrowse);
   return (
     <SmokySection ariaLabelledBy="closing-title" variant="closing" curve="arc">
       <div className="container-page">
@@ -19,24 +22,27 @@ export function Closing() {
             Already invited? Your <em className="text-metal">creators</em> are waiting.
           </h2>
           <p className="relative mx-auto mt-4 max-w-[32rem] text-[15.5px] leading-relaxed text-stone md:text-[16.5px]">
-            Sign in to see the creators you follow, or open your invitation link to create your account.
+            Create your free fan account in seconds, or apply to become a Diva.
           </p>
           <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            {!canBrowse && (
+              <Button
+                href="/signup"
+                size="lg"
+                arrow
+                className="shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)]"
+              >
+                Join {brand.name}
+              </Button>
+            )}
             <Button
-              href="/signin"
-              size="lg"
-              arrow
-              className="shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)]"
-            >
-              Sign in
-            </Button>
-            <Button
-              href="/discover"
+              href={directory.href}
+              prefetch={shouldPrefetch(directory, canBrowse)}
               size="lg"
               variant="outline"
               className="border-gold/55 bg-ink/60 backdrop-blur-sm hover:border-gold hover:bg-gold/[0.08]"
             >
-              Discover Creators
+              {directory.label}
             </Button>
           </div>
         </AtmosphericCTA>

@@ -1,5 +1,5 @@
 import "server-only";
-import { creatorEmailAllowed, normalizeEmail } from "@/server/auth/creatorAllowlist";
+import { allowCreatorEmail, creatorEmailAllowed, normalizeEmail } from "@/server/auth/creatorAllowlist";
 import { recordAdminAction } from "@/server/security/monitor";
 import { asViewer, type Q } from "@/server/db";
 import { randomToken, sha256 } from "@/server/auth/crypto";
@@ -65,10 +65,21 @@ async function insertInvitation(q: Q, viewer: Viewer, input: NewInvitation, meta
   return { id: row!.id, token, expiresAt: row!.expires_at, emailed };
 }
 
-/** Returns the raw token exactly once. Only its hash is stored. */
+/**
+ * Returns the raw token exactly once. Only its hash is stored.
+ * A creator invitation from the owner's form approves its address as a creator
+ * address in the same transaction (A26), so a refused invitation adds nothing.
+ */
 export async function createInvitation(viewer: Viewer, input: NewInvitation, meta: Meta = {}) {
   assert(viewer, "invitations.manage");
-  return asViewer(viewer, (q) => insertInvitation(q, viewer, input, meta));
+  return asViewer(viewer, async (q) => {
+    if (input.role === "creator") {
+      if (!input.email) throw new AppError("validation", "Enter the creator's email address. Creator invitations only work for that address.", "email");
+      if (input.maxUses !== 1) throw new AppError("validation", "Creator invitations are single-use.", "maxUses");
+      await allowCreatorEmail(q, input.email);
+    }
+    return insertInvitation(q, viewer, input, meta);
+  });
 }
 
 export type InvitationRow = {
@@ -129,15 +140,67 @@ export async function listApplications(viewer: Viewer, status: "pending" | "all"
   return asViewer(viewer, (q) =>
     q.query<ApplicationRow>(
       `select a.id, a.user_id, u.alias::text as alias, u.email::text as email, u.role, a.status, a.submitted_at,
-              i.note as invitation_note, ru.alias::text as referred_by
+              i.note as invitation_note, coalesce(ru.alias::text, rc.alias::text) as referred_by
          from app.applications a
          join app.users u on u.id = a.user_id
-         join app.invitations i on i.id = a.invitation_id
+         left join app.invitations i on i.id = a.invitation_id
          left join app.referral_requests r on r.id = i.referral_request_id
          left join app.users ru on ru.id = r.requester_id
+         left join app.users rc on rc.id = a.referral_creator_id
         where ($1 = 'all' or a.status = 'pending')
         order by a.submitted_at asc limit 200`,
       [status],
+    ),
+  );
+}
+
+export type DecisionHistoryRow = {
+  id: string;
+  user_id: string;
+  alias: string;
+  email: string;
+  role: string;
+  status: "approved" | "rejected";
+  account_status: string;
+  submitted_at: Date;
+  decided_at: Date | null;
+  decided_by: string | null;
+  decision_note: string | null;
+  invited_by: string | null;
+  invited_at: Date | null;
+  invitation_note: string | null;
+  referred_by: string | null;
+  upgraded_from_member: boolean;
+};
+
+/**
+ * Everyone who has been let in or turned away, newest first: when they joined,
+ * who invited or vouched for them, and who decided. Built from accounts, so
+ * people created without an application (provisioned creators) appear too.
+ */
+export async function decisionHistory(viewer: Viewer, role: "all" | "creator" | "member" = "all"): Promise<DecisionHistoryRow[]> {
+  assert(viewer, "applications.review");
+  return asViewer(viewer, (q) =>
+    q.query<DecisionHistoryRow>(
+      `select coalesce(a.id, u.id) as id, u.id as user_id, u.alias::text as alias, u.email::text as email, u.role,
+              case when a.status = 'rejected' or u.status = 'rejected' then 'rejected' else 'approved' end as status,
+              u.status as account_status, coalesce(a.submitted_at, u.created_at) as submitted_at,
+              coalesce(a.decided_at, u.approved_at) as decided_at, d.alias::text as decided_by, a.decision_note,
+              ib.alias::text as invited_by, i.created_at as invited_at, i.note as invitation_note,
+              coalesce(ru.alias::text, rc.alias::text) as referred_by,
+              exists (select 1 from app.audit_log l where l.action = 'application.submit' and l.actor_id = u.id
+                        and l.metadata ->> 'upgradedFromMember' = 'true') as upgraded_from_member
+         from app.users u
+         left join app.applications a on a.user_id = u.id
+         left join app.users d on d.id = coalesce(a.decided_by, u.approved_by)
+         left join app.invitations i on i.id = coalesce(a.invitation_id, u.invitation_id)
+         left join app.users ib on ib.id = i.created_by
+         left join app.referral_requests r on r.id = i.referral_request_id
+         left join app.users ru on ru.id = r.requester_id
+         left join app.users rc on rc.id = a.referral_creator_id
+        where u.role <> 'owner' and u.status <> 'pending' and ($1 = 'all' or u.role::text = $1)
+        order by coalesce(a.decided_at, u.approved_at, u.created_at) desc limit 500`,
+      [role],
     ),
   );
 }
@@ -182,7 +245,15 @@ export async function decideApplication(
       const u = await q.one<{ email: string; alias: string; role: string }>(`select email::text as email, alias::text as alias, role from app.users where id = $1`, [app.user_id]);
       if (u) {
         const creator = u.role === "creator";
-        await enqueue(q, u.email, emails.approved({ alias: u.alias, role: creator ? "creator" : "member", url: `${appUrl()}${creator ? "/studio" : "/signin"}` }), app.user_id);
+        // A fan who joined through a creator's invite link signs in straight back to that creator.
+        const ref = creator
+          ? null
+          : await q.one<{ handle: string }>(
+              `select c.handle::text as handle from app.applications a join app.creators c on c.user_id = a.referral_creator_id where a.id = $1`,
+              [applicationId],
+            );
+        const memberPath = ref ? `/signin?next=${encodeURIComponent(`/c/${ref.handle}`)}` : "/signin";
+        await enqueue(q, u.email, emails.approved({ alias: u.alias, role: creator ? "creator" : "member", url: `${appUrl()}${creator ? "/studio" : memberPath}` }), app.user_id);
         approvedEmail = { to: u.email, alias: u.alias };
       }
     }

@@ -12,7 +12,7 @@ export default async function OwnerSharePage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-gold/35 bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="share-heading">
+      <section className="rounded-2xl border border-gold/35 bg-ink-2/90 p-6 md:p-8" aria-labelledby="share-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
           Section 1 & 6 · Economic Ownership Allocation
         </p>
@@ -25,21 +25,21 @@ export default async function OwnerSharePage() {
         </p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#ff2e93]/40 bg-[#130d16]/90 p-5">
+          <div className="rounded-xl border border-pink/40 bg-ink-3/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">My Live 50% Share</span>
-            <p className="mt-2 font-display text-[28px] text-[#ff85c0]">
+            <p className="mt-2 font-display text-[28px] text-pink-soft">
               {formatMinorCurrency(overview.my50PercentAllocationMinor)}
             </p>
             <span className="mt-1 block text-[12px] text-stone">5000 / 10000 basis points</span>
           </div>
-          <div className="rounded-xl border border-line bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-line bg-ink-2/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">Pending Approval Share</span>
             <p className="mt-2 font-display text-[28px] text-ivory">
               {formatMinorCurrency(overview.pendingDistributionsMinor)}
             </p>
             <span className="mt-1 block text-[12px] text-stone">Awaiting dual-owner sign-off</span>
           </div>
-          <div className="rounded-xl border border-gold/35 bg-[#0b090e]/90 p-5">
+          <div className="rounded-xl border border-gold/35 bg-ink-2/90 p-5">
             <span className="text-[11px] uppercase tracking-[0.16em] text-stone">Approved / Simulated Share</span>
             <p className="mt-2 font-display text-[28px] text-gold-soft">
               {formatMinorCurrency(overview.approvedDistributionsMinor)}
@@ -49,7 +49,7 @@ export default async function OwnerSharePage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="registry-heading">
+      <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="registry-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="registry-heading" className="font-display text-[20px] text-ivory">
             Active Ownership Registry ({registry.totalBasisPoints} / 10000 bps)
@@ -62,7 +62,7 @@ export default async function OwnerSharePage() {
           {registry.owners.map((o) => (
             <div
               key={o.ownerId}
-              className="rounded-xl border border-line bg-[#0b090e]/90 p-4"
+              className="rounded-xl border border-line bg-ink-2/90 p-4"
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-[19px] text-ivory">{o.displayName}</span>
@@ -81,7 +81,7 @@ export default async function OwnerSharePage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="period-allocations-heading">
+      <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="period-allocations-heading">
         <h3 id="period-allocations-heading" className="font-display text-[20px] text-ivory">
           My Period-by-Period 50% Allocations
         </h3>
@@ -100,7 +100,7 @@ export default async function OwnerSharePage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="block font-display text-[20px] text-[#ff85c0]">
+                  <span className="block font-display text-[20px] text-pink-soft">
                     {formatMinorCurrency(p.myAllocationMinor, p.currency)}
                   </span>
                   <span className="text-[11px] uppercase tracking-[0.14em] text-stone">

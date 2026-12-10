@@ -145,9 +145,11 @@ async function requireCurrentCode(q: Q, viewer: Viewer, code: string) {
   await q.query(`update app.mfa_factors set last_used_step = $2 where user_id = $1`, [viewer.id, step]);
 }
 
-/** Anyone but the owner may turn MFA off with recent reauthentication + a current code; the owner's is mandatory. Disabling never changes role or creator status. */
+/** Fans and creators may turn MFA off with recent reauthentication + a current code; owner MFA is mandatory. */
 export async function disableMfa(viewer: Viewer, code: string): Promise<void> {
-  if (viewer.role === "owner") throw new AppError("forbidden", "Two-step sign-in is mandatory for the owner account.");
+  if (viewer.role === "owner") {
+    throw new AppError("forbidden", "Two-step sign-in is mandatory for owner accounts.");
+  }
   if (viewer.aal !== 2) throw new AppError("forbidden", "Verify two-step sign-in first.");
   if (!viewer.sessionId) throw new AppError("forbidden", "Verify two-step sign-in again first.");
   await system(async (q) => {

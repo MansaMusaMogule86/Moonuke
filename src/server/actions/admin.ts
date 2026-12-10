@@ -21,16 +21,18 @@ function fail(e: unknown): FormState {
 /** Every action re-checks the session + permission server-side (never trusts the UI). */
 export async function createInvitationAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const viewer = await requireViewer("invitations.manage");
-  const parsed = createInvitationSchema.safeParse({
+  // Echoed back on error: React 19 resets the form, which would otherwise flip Role back to Member.
+  const values = {
     role: str(fd, "role"),
     email: str(fd, "email"),
     maxUses: str(fd, "maxUses"),
     expiresInDays: str(fd, "expiresInDays"),
     note: str(fd, "note"),
-  });
-  if (!parsed.success) return { status: "error", message: "Please check the highlighted fields.", fields: fieldErrors(parsed.error) };
+  };
+  const parsed = createInvitationSchema.safeParse(values);
+  if (!parsed.success) return { status: "error", message: "Please check the highlighted fields.", fields: fieldErrors(parsed.error), values };
   const sendEmail = fd.get("sendEmail") === "on";
-  if (sendEmail && !parsed.data.email) return { status: "error", message: "Add an email address to send the invitation by email.", fields: { email: "Required to email the invitation." } };
+  if (sendEmail && !parsed.data.email) return { status: "error", message: "Add an email address to send the invitation by email.", fields: { email: "Required to email the invitation." }, values };
   const meta = await requestMeta();
   try {
     await hit(`invite:create:${viewer.id}`, LIMITS.invitationCreate);
@@ -45,7 +47,7 @@ export async function createInvitationAction(_prev: FormState, fd: FormData): Pr
       data: { link: `${appUrl()}/invite/${inv.token}`, expiresAt: inv.expiresAt.toISOString() },
     };
   } catch (e) {
-    return fail(e);
+    return { ...fail(e), values };
   }
 }
 

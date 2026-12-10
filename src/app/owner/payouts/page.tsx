@@ -11,7 +11,7 @@ export default async function OwnerPayoutsPage() {
     <div className="space-y-8">
       <section
         data-testid="payout-destination-panel"
-        className="rounded-2xl border border-gold/35 bg-[#100e14]/90 p-6 md:p-8"
+        className="rounded-2xl border border-gold/35 bg-ink-2/90 p-6 md:p-8"
         aria-labelledby="payout-destination-heading"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -30,7 +30,7 @@ export default async function OwnerPayoutsPage() {
           the other owner&apos;s payout account and statements are never visible here.
         </p>
 
-        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-line bg-[#0b090e]/90 p-5 text-[13px] sm:grid-cols-4">
+        <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-line bg-ink-2/90 p-5 text-[13px] sm:grid-cols-4">
           <div>
             <dt className="text-[11px] text-stone">Account Code</dt>
             <dd data-testid="payout-account-code" className="mt-1 font-display text-[20px] text-ivory">
@@ -60,7 +60,7 @@ export default async function OwnerPayoutsPage() {
 
       <UpdatePayoutDestinationForm destination={myDestination} />
 
-      <section className="rounded-xl border border-line bg-[#100e14]/85 p-6" aria-labelledby="statements-heading">
+      <section className="rounded-xl border border-line bg-ink-2/85 p-6" aria-labelledby="statements-heading">
         <h3 id="statements-heading" className="font-display text-[20px] text-ivory">
           My Simulated Payout Statements ({myDestination.accountCode})
         </h3>
@@ -85,7 +85,7 @@ export default async function OwnerPayoutsPage() {
                     <span className="rounded-full border border-line-strong px-2.5 py-0.5 text-[11px] uppercase tracking-[0.14em] text-gold-soft">
                       {p.status}
                     </span>
-                    <span className="font-display text-[20px] text-[#ff85c0]">
+                    <span className="font-display text-[20px] text-pink-soft">
                       {formatMinorCurrency(p.amountMinor, p.currency)}
                     </span>
                   </div>

@@ -7,7 +7,7 @@ export default async function OwnerAuditPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-line bg-[#100e14]/90 p-6 md:p-8" aria-labelledby="audit-heading">
+      <section className="rounded-2xl border border-line bg-ink-2/90 p-6 md:p-8" aria-labelledby="audit-heading">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">
           Section 5, 7 & 8 · Append-Only Governance Trail
         </p>

@@ -101,23 +101,33 @@ export function resendTransport(apiKey: string, fetchImpl: typeof fetch = fetch)
   };
 }
 
-let cached: Transport | null = null;
-async function transport(): Promise<Transport | null> {
+/** SMTP login for a template: security emails use SECURITY_SMTP_URL when set, so they leave from their own mailbox. */
+export const smtpUrlFor = (template: string) => {
   const e = env();
-  if (cached) return cached;
+  return (isSecurityTemplate(template) && e.SECURITY_SMTP_URL) || e.SMTP_URL!;
+};
+
+const cached = new Map<string, Transport>();
+async function transport(template: string): Promise<Transport | null> {
+  const e = env();
   if (e.EMAIL_TRANSPORT === "smtp") {
-    const nodemailer = await import("nodemailer");
-    const t = nodemailer.createTransport(e.SMTP_URL!);
-    cached = { name: "smtp", send: async ({ idempotencyKey: _k, ...m }) => void (await t.sendMail(m)) };
-  } else if (e.EMAIL_TRANSPORT === "resend" && e.RESEND_API_KEY) {
-    cached = resendTransport(e.RESEND_API_KEY);
+    const url = smtpUrlFor(template);
+    if (!cached.has(url)) {
+      const nodemailer = await import("nodemailer");
+      const t = nodemailer.createTransport(url);
+      cached.set(url, { name: "smtp", send: async ({ idempotencyKey: _k, ...m }) => void (await t.sendMail(m)) });
+    }
+    return cached.get(url)!;
   }
-  return cached; // dev: rows stay readable in the outbox; disabled: rows are suppressed at enqueue
+  if (e.EMAIL_TRANSPORT === "resend" && e.RESEND_API_KEY) {
+    if (!cached.has("resend")) cached.set("resend", resendTransport(e.RESEND_API_KEY));
+    return cached.get("resend")!;
+  }
+  return null; // dev: rows stay readable in the outbox; disabled: rows are suppressed at enqueue
 }
 
 /** Deliver up to `limit` due messages. Returns how many were sent. `override` is for tests. */
 export async function deliverPending(limit = 20, override?: Transport): Promise<number> {
-  const t = override ?? (await transport());
   const isDev = !override && env().EMAIL_TRANSPORT === "dev";
   const rows = await system((q) =>
     q.query<{ id: string; to_email: string; template: string; subject: string; body_text: string; body_html: string }>(
@@ -131,6 +141,7 @@ export async function deliverPending(limit = 20, override?: Transport): Promise<
   let sent = 0;
   for (const r of rows) {
     try {
+      const t = override ?? (await transport(r.template));
       const res = t ? await t.send({ to: r.to_email, from: senderFor(r.template), subject: r.subject, text: r.body_text, html: r.body_html, idempotencyKey: r.id }) : undefined;
       await system((q) =>
         q.query(

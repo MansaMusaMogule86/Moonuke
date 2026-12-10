@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { decideApplication, listApplications, listAudit, setSuspended } from "@/server/services/admin";
+import { decideApplication, decisionHistory, listApplications, listAudit, setSuspended } from "@/server/services/admin";
 import { redeemInvitation, signIn } from "@/server/services/accounts";
 import { discover } from "@/server/services/club";
 import { decideReferral, listReferrals } from "@/server/services/admin";
@@ -45,6 +45,18 @@ describe("approval workflow", () => {
     expect(await discover(v, {})).not.toHaveLength(0);
     const log = await listAudit(owner);
     expect(log.some((l) => l.action === "application.approve" && l.target_id === s.pendingId)).toBe(true);
+  });
+
+  it("history shows who was let in, by whom and when; only reviewers can read it", async () => {
+    const owner = await viewer(s.ownerId);
+    const [app] = await listApplications(owner);
+    await decideApplication(owner, app.id, "approve", "Welcome");
+    const h = (await decisionHistory(owner)).find((r) => r.user_id === s.pendingId)!;
+    expect(h).toMatchObject({ status: "approved", decided_by: owner.alias, decision_note: "Welcome" });
+    expect(h.decided_at).toBeTruthy();
+    expect(h.invited_by).toBeTruthy();
+    expect((await decisionHistory(owner, "creator")).every((r) => r.role === "creator")).toBe(true);
+    await expect(decisionHistory(await viewer(s.memberId))).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("rejection revokes sessions and blocks sign-in", async () => {

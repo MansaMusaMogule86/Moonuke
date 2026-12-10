@@ -80,6 +80,7 @@ check("/verify-age/mock is 404", (await m.page.goto(`${BASE}/verify-age/mock?che
 const cb = await m.page.request.post(`${BASE}/api/age/callback/mock`, { data: "{}", headers: { "x-signature": "t=1,v1=00" } });
 check("age callback is a bare 404 while off", cb.status() === 404 && (await cb.text()) === "Not found");
 check("member → /admin/safety/access is 404", (await m.page.goto(`${BASE}/admin/safety/access`)).status() === 404);
+check("member → /crm is 404", (await m.page.goto(`${BASE}/crm`)).status() === 404);
 
 const o = await signIn("owner@divafans.test");
 await o.page.goto(`${BASE}/admin/safety/access`);
@@ -87,6 +88,23 @@ const status = await o.page.getByTestId("access-status").innerText();
 check("owner page shows both features off, awaiting approval", /regional rules: off \(awaiting approval\)/i.test(status) && /age checks: off \(awaiting approval\)/i.test(status));
 await axe(o.page, "access rules @1440");
 await shot(o.page, "access-rules");
+check("owner-role account outside the owner registry → /crm is 404", (await o.page.goto(`${BASE}/crm`)).status() === 404);
+const jade = await signIn("jade.owner@divafans.test");
+const crmHandle = (await one(`select handle::text as h from app.creators order by display_name limit 1`)).h;
+for (const [path, heading, label] of [
+  ["/crm", /at a glance/, "crm overview"],
+  ["/crm/creators", /Every creator/, "crm creators"],
+  [`/crm/creators/${crmHandle}`, /./, "crm creator detail"],
+  ["/crm/messages", /conversation/, "crm messages"],
+  ["/crm/pipeline", /Creator pipeline/, "crm pipeline"],
+]) {
+  check(`registered owner → ${path} renders`, (await jade.page.goto(`${BASE}${path}`)).status() === 200 && (await visible(jade.page.getByRole("heading", { level: 1, name: heading }))));
+  await axe(jade.page, `${label} @1440`);
+}
+await jade.page.goto(`${BASE}/crm/creators?sort=followers&q=zzzz-nobody`);
+check("crm creators search filters rows", await visible(jade.page.getByText("No creators match.")));
+check("unknown creator in crm is 404", (await jade.page.goto(`${BASE}/crm/creators/no-such-diva`)).status() === 404);
+await o.page.goto(`${BASE}/admin/safety/access`);
 await o.page.getByRole("textbox", { name: /^Country/ }).fill("ZZ");
 await o.page.getByLabel("Rule", { exact: true }).selectOption("block");
 await o.page.getByLabel(/^Note/).fill("Fictional test rule");
@@ -105,6 +123,12 @@ const om = await signIn("owner@divafans.test", mobile);
 await om.page.goto(`${BASE}/admin/safety/access`);
 await axe(om.page, "access rules @390");
 await noOverflow(om.page, "access rules @390");
+const jm = await signIn("jade.owner@divafans.test", mobile);
+for (const [path, label] of [["/crm", "crm overview"], ["/crm/creators", "crm creators"], ["/crm/messages", "crm messages"]]) {
+  await jm.page.goto(`${BASE}${path}`);
+  await axe(jm.page, `${label} @390`);
+  await noOverflow(jm.page, `${label} @390`);
+}
 
 await browser.close();
 await db.end();

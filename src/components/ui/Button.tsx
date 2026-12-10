@@ -14,9 +14,9 @@ const base =
 
 const variants: Record<Variant, string> = {
   gold:
-    "bg-[linear-gradient(180deg,var(--mk-gold-soft)_0%,var(--mk-gold)_100%)] text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_8px_24px_-12px_rgb(212_175_55/0.6)] " +
+    "bg-[linear-gradient(180deg,var(--mk-fill-gold-soft)_0%,var(--mk-fill-gold)_100%)] text-on-gold shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_8px_24px_-12px_rgb(212_175_55/0.6)] " +
     "hover:brightness-[1.06] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_10px_30px_-10px_rgb(212_175_55/0.7)]",
-  pink: "bg-pink text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-pink-soft",
+  pink: "bg-fill-pink text-on-gold shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-pink-soft",
   outline: "border border-line-strong bg-transparent text-ivory hover:border-gold/60 hover:bg-gold/[0.06]",
   ghost: "text-ivory hover:bg-ivory/[0.06]",
   quiet: "text-stone hover:text-ivory",

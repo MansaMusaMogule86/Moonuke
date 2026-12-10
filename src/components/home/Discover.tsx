@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { directoryItem, shouldPrefetch } from "@/config/navigation";
 import { SmokySection, GoldGlowCard, PinkAccent } from "./Atmosphere";
 import { SectionHeading } from "./SectionHeading";
 
@@ -14,7 +15,8 @@ const KINDS = [
 ] as const;
 
 /** Discovery preview. Profiles are visible only after sign-in, so this shows kinds of creators, not people. */
-export function Discover() {
+export function Discover({ canBrowse = false }: { canBrowse?: boolean }) {
+  const directory = directoryItem(canBrowse);
   return (
     <SmokySection id="discover" ariaLabelledBy="discover-title" variant="discover" curve="right">
       <span id="circle" className="block -translate-y-24" aria-hidden />
@@ -27,12 +29,13 @@ export function Discover() {
             lede="Creators publish what they love making, and you choose who to follow. Profiles and categories are open to members once they sign in."
           />
           <Button
-            href="/discover"
+            href={directory.href}
+            prefetch={shouldPrefetch(directory, canBrowse)}
             variant="outline"
             arrow
             className="self-start border-gold/45 bg-ink-2/60 hover:border-gold hover:bg-gold/10 md:self-auto"
           >
-            Sign in to browse
+            {directory.label}
           </Button>
         </div>
 

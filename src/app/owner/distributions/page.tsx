@@ -25,7 +25,7 @@ export default async function OwnerDistributionsPage() {
       <CalculateDistributionForm />
 
       {periods.length === 0 ? (
-        <div className="rounded-xl border border-line bg-[#100e14]/80 p-7 text-[13px] text-stone">
+        <div className="rounded-xl border border-line bg-ink-2/80 p-7 text-[13px] text-stone">
           No financial distribution periods exist yet. Calculate a period above to snapshot the 50/50 waterfall.
         </div>
       ) : (
@@ -40,7 +40,7 @@ export default async function OwnerDistributionsPage() {
             const myApproved = owner.id === "OWNER_001" ? jadeApproved : kaelApproved;
 
             return (
-              <article key={p.id} className="rounded-xl border border-line bg-[#100e14]/90 p-6">
+              <article key={p.id} className="rounded-xl border border-line bg-ink-2/90 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-[20px] text-ivory">
@@ -78,7 +78,7 @@ export default async function OwnerDistributionsPage() {
                   </div>
                   <div>
                     <dt className="text-[11px] text-stone">My 50% Share ({owner.displayName})</dt>
-                    <dd className="mt-0.5 font-medium text-[#ff85c0]">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</dd>
+                    <dd className="mt-0.5 font-medium text-pink-soft">{formatMinorCurrency(p.myAllocationMinor, p.currency)}</dd>
                   </div>
                 </dl>
 

@@ -148,7 +148,7 @@ check("draft sent for creator approval", true);
 const n = await signIn("nova@example.com", desktop, "nova-very-long-pass-1");
 // Creators with unfinished onboarding resume at /studio/settings; MFA is optional for creators (owner MFA stays mandatory).
 check("new creator resumes unfinished onboarding in studio", /\/studio\/settings/.test(n.page.url()), n.page.url());
-await n.page.goto(`${BASE}/account/security`);
+await n.page.goto(`${BASE}/account/security?section=security`);
 await n.page.getByRole("button", { name: /^Set up( two-step sign-in)?$/ }).click();
 await n.page.getByTestId("mfa-secret").waitFor();
 const novaSecret = (await n.page.getByTestId("mfa-secret").textContent()).trim();
@@ -167,6 +167,7 @@ await card.getByRole("button", { name: "Accept and update my draft" }).click();
 await card.getByText("Accepted — your profile draft was updated.").waitFor();
 await n.page.reload();
 check("accepted copy is now in the creator's draft", (await n.page.getByLabel("Handle", { exact: true }).inputValue()) === "nova" && (await n.page.getByLabel("About (optional)").inputValue()).includes("Lisbon"));
+await n.page.goto(`${BASE}/studio/settings?tab=social`);
 await n.page.getByLabel("Platform").selectOption("instagram");
 await n.page.getByLabel("Social handle").fill("nova.moves");
 await n.page.getByRole("button", { name: "Add profile" }).click();
@@ -185,9 +186,10 @@ await soc.getByText("Marked verified.").waitFor();
 check("social verified in place", (await soc.getByText("verified", { exact: true }).count()) >= 1);
 
 // ================================================================ creator shows it, submits verification
-await n.page.goto(`${BASE}/studio/settings`);
+await n.page.goto(`${BASE}/studio/settings?tab=social`);
 await n.page.getByRole("button", { name: "Show on profile" }).click();
 await n.page.waitForTimeout(800);
+await n.page.goto(`${BASE}/studio/settings?tab=verification`);
 await n.page.getByLabel(/I am 18 or older, and I/).check();
 await n.page.getByLabel(/I am the person this profile/).check();
 await n.page.getByLabel(/Everyone who appears/).check();
@@ -219,7 +221,7 @@ check("member /admin/onboarding/case → 404", memberAdmin.status() === 404);
 
 // ================================================================ profile import (creator, export file → proposal → consent)
 const ri = await signIn("rhea@divafans.test");
-await ri.page.goto(`${BASE}/studio/settings`);
+await ri.page.goto(`${BASE}/studio/settings?tab=social`);
 const imp = ri.page.locator("section").filter({ has: ri.page.getByRole("heading", { name: "Import a profile" }) });
 await imp.locator('input[type="file"]').setInputFiles({
   name: "export.json",
@@ -229,7 +231,8 @@ await imp.locator('input[type="file"]').setInputFiles({
 await imp.getByRole("button", { name: "Import as a proposal" }).click();
 await ri.page.getByTestId("import-result").waitFor();
 check("import: result lists fields and an unverified link", /tagline/.test(await ri.page.getByTestId("import-result").innerText()) && /1 link/.test(await ri.page.getByTestId("import-result").innerText()));
-check("import: profile unchanged before consent", !(await ri.page.getByLabel("Tagline (optional)").inputValue()).includes("Wood-fired"));
+const taglineNow = async () => (await db.query(`select tagline from app.creators where handle = 'rhea'`)).rows[0]?.tagline ?? "";
+check("import: profile unchanged before consent", !(await taglineNow()).includes("Wood-fired"));
 await ri.page.getByRole("button", { name: "Review the proposal" }).click();
 const importCard = ri.page.getByRole("article", { name: "Imported profile proposal" });
 await importCard.waitFor();
@@ -240,8 +243,10 @@ await importCard.getByRole("button", { name: "Accept and update my draft" }).cli
 await importCard.getByText("Accepted").first().waitFor();
 await importCard.getByRole("button", { name: "View my updated draft" }).click();
 await ri.page.waitForTimeout(800);
+await ri.page.goto(`${BASE}/studio/settings?tab=profile`);
 check("import: tagline applied after consent", (await ri.page.getByLabel("Tagline (optional)").inputValue()) === "Wood-fired, slow, singular.");
-const socialsSec = ri.page.locator("section").filter({ has: ri.page.getByRole("heading", { name: "Social profiles" }) });
+await ri.page.goto(`${BASE}/studio/settings?tab=social`);
+const socialsSec = ri.page.locator("section").filter({ has: ri.page.getByRole("heading", { name: "Connected Social Accounts" }) });
 check("import: link added as an unverified claim", (await socialsSec.getByText("TikTok · @rhea.kiln").count()) === 1 && (await socialsSec.getByTestId("proof-code").count()) >= 2);
 // Same content pasted as text: recognised as a duplicate, nothing filed.
 await imp.getByLabel("Paste profile details").fill("Tagline: Wood-fired, slow, singular.\nhttps://www.tiktok.com/@rhea.kiln");

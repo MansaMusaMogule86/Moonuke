@@ -19,16 +19,16 @@ describe("design tokens", () => {
   });
 
   it("matches the DivaFans smoky luxury palette", () => {
-    expect(color.ink).toBe("#080709");
-    expect(color.ink2).toBe("#151116");
-    expect(color.ink3).toBe("#1d1720");
+    expect(color.ink).toBe("#08070a");
+    expect(color.ink2).toBe("#100d13");
+    expect(color.ink3).toBe("#1b111c");
     expect(color.burgundy).toBe("#34101f");
-    expect(color.gold).toBe("#d8ad52");
-    expect(color.goldSoft).toBe("#f3d58a");
+    expect(color.gold).toBe("#d8ad58");
+    expect(color.goldSoft).toBe("#f2d184");
     expect(color.goldMuted).toBe("#a88b45");
-    expect(color.pink).toBe("#f52a8b");
-    expect(color.ivory).toBe("#f7f0e8");
-    expect(color.stone).toBe("#bfb5bc");
+    expect(color.pink).toBe("#f22988");
+    expect(color.ivory).toBe("#f7f1ec");
+    expect(color.stone).toBe("#b9adb9");
   });
 
   it.each([

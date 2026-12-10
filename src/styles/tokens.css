@@ -6,60 +6,70 @@
    Mirrored in src/lib/tokens.ts for JS consumers. Keep both in sync.
    Contrast ratios below are against --mk-ink (#080709) unless noted.
    ================================================================== */
-:root {
-  /* — Surfaces ------------------------------------------------------ */
-  --mk-ink: #080709;        /* Obsidian Black: primary page background */
-  --mk-ink-2: #151116;      /* Charcoal Black: raised surface (sections, cards) */
-  --mk-ink-3: #1d1720;      /* Elevated surface: inputs, menus, dialogs */
-  --mk-ink-4: #261f2a;      /* Hover / pressed on elevated surfaces */
-  --mk-burgundy: #34101f;   /* Deep Burgundy: atmospheric undertones & luxury accents */
+:root,
+.mk-force-dark {
+  /* — Surfaces (Cinematic Black × Elevated Obsidian × Dark Plum) ----- */
+  --mk-ink: #08070a;        /* Cinematic Black: primary page background */
+  --mk-ink-2: #100d13;      /* Elevated Obsidian: raised sections, cards */
+  --mk-ink-3: #1b111c;      /* Dark Plum Surface: elevated panels, inputs, dialogs */
+  --mk-ink-4: #271a29;      /* Hover / pressed on elevated plum surfaces */
+  --mk-burgundy: #34101f;   /* Deep Burgundy: atmospheric undertones */
+  --mk-magenta: #9c175b;    /* Deep Magenta: ambient lighting & hover borders */
 
   /* — Gold (brand) -------------------------------------------------- */
-  --mk-gold: #d8ad52;       /* Champagne Gold: primary actions, active nav — 9.6:1; ink on gold 9.6:1 */
-  --mk-gold-soft: #f3d58a;  /* Light Gold: highlights, hover, button sheen — 14.1:1 */
+  --mk-gold: #d8ad58;       /* Metallic Gold: primary actions, active nav — 9.6:1 */
+  --mk-gold-soft: #f2d184;  /* Champagne Gold: highlights, hover, button sheen — 14.1:1 */
   --mk-gold-muted: #a88b45; /* Quiet ornament, hairlines — 5.9:1 */
 
   /* — Pink (personality) -------------------------------------------- */
-  --mk-pink: #f52a8b;       /* Neon Pink: selective interactive highlights — 5.35:1; ink on pink 5.35:1 */
+  --mk-pink: #f22988;       /* Electric Pink: selective interactive highlights — 5.35:1 */
   --mk-pink-soft: #ff8bc8;  /* Soft Pink: small pink text, glows — 8.2:1 on ink-3 */
 
   /* — Text ---------------------------------------------------------- */
-  --mk-ivory: #f7f0e8;      /* Ivory White: primary text — 17.8:1 */
-  --mk-stone: #bfb5bc;      /* Muted Text: secondary text — 10.1:1 (8.8:1 on ink-3) */
-  --mk-ash: #988e96;        /* Tertiary / meta — 6.4:1 (5.1:1 on ink-4) */
+  --mk-ivory: #f7f1ec;      /* Primary Ivory Text — 17.8:1 */
+  --mk-stone: #b9adb9;      /* Muted Secondary Text — 9.6:1 */
+  --mk-ash: #8f8490;        /* Tertiary / meta — 5.8:1 */
+  --mk-on-gold: #120c07;
+  /* Fills behind --mk-on-gold text: identical in both themes so buttons keep contrast. */
+  --mk-fill-gold: #d8ad58;
+  --mk-fill-gold-soft: #f2d184;
+  --mk-fill-pink: #f22988;    /* Text on gold/metal fills, same in both themes */
 
   /* — Lines --------------------------------------------------------- */
-  --mk-line: rgb(247 240 232 / 0.08);
-  --mk-line-strong: rgb(247 240 232 / 0.16);
-  --mk-line-gold: rgb(216 173 82 / 0.45);
-  --mk-line-pink: rgb(245 42 139 / 0.38);
+  --mk-line: rgb(247 241 236 / 0.085);
+  --mk-line-strong: rgb(247 241 236 / 0.17);
+  --mk-line-gold: rgb(216 173 88 / 0.45);
+  --mk-line-pink: rgb(242 41 136 / 0.40);
 
   /* — Semantic ------------------------------------------------------ */
   --mk-success: #9ccba2;    /* 10.5:1 */
   --mk-danger: #e8a07f;     /* 9.0:1 */
 
-  /* — Metal: champagne gold metallic gradient ----------------------- */
-  --mk-metal: linear-gradient(105deg, #a8862a 0%, #e3c062 28%, #f3d58a 48%, #d8ad52 68%, #a8862a 100%);
-  --mk-neon-lux: linear-gradient(100deg, #f52a8b 0%, #ff8bc8 45%, #f3d58a 100%);
+  /* — Gradients (Metallic Gold & Electric Pink) --------------------- */
+  --mk-metal: linear-gradient(105deg, #a8862a 0%, #e3c062 28%, #f2d184 48%, #d8ad58 68%, #a8862a 100%);
+  --mk-neon-lux: linear-gradient(100deg, #f22988 0%, #ff8bc8 45%, #f2d184 100%);
+  --mk-pink-gradient: linear-gradient(135deg, #f22988 0%, #9c175b 100%);
+  --mk-card-surface: linear-gradient(155deg, rgb(27 17 28 / 0.82) 0%, rgb(16 13 19 / 0.94) 58%, rgb(29 13 24 / 0.65) 100%);
 
   /* — Smoky Atmosphere Levels --------------------------------------- */
-  /* Level 1: Cinematic — Hero and major landing sections */
+  /* Level 1: Cinematic — Hero, Auth & major landing sections */
   --mk-smoke-cinematic:
-    radial-gradient(80% 60% at 74% 36%, rgb(216 173 82 / 0.14), transparent 68%),
-    radial-gradient(65% 55% at 78% 72%, rgb(245 42 139 / 0.15), transparent 65%),
-    radial-gradient(90% 80% at 22% 85%, rgb(52 16 31 / 0.48), transparent 70%),
-    linear-gradient(180deg, #080709 0%, #151116 52%, #080709 100%);
+    radial-gradient(80% 60% at 74% 36%, rgb(216 173 88 / 0.14), transparent 68%),
+    radial-gradient(65% 55% at 78% 72%, rgb(242 41 136 / 0.16), transparent 65%),
+    radial-gradient(90% 80% at 22% 85%, rgb(52 16 31 / 0.52), transparent 70%),
+    linear-gradient(180deg, #08070a 0%, #100d13 52%, #08070a 100%);
 
-  /* Level 2: Ambient — Creator profiles, fan discovery, feature headers */
+  /* Level 2: Ambient — Fan Dashboard, Discover, Creator profiles, Studio header */
   --mk-smoke-ambient:
-    radial-gradient(70% 50% at 18% 12%, rgb(216 173 82 / 0.09), transparent 65%),
-    radial-gradient(60% 50% at 84% 20%, rgb(245 42 139 / 0.08), transparent 65%),
-    radial-gradient(80% 65% at 50% 0%, rgb(52 16 31 / 0.34), transparent 72%);
+    radial-gradient(68% 48% at 14% 8%, rgb(216 173 88 / 0.10), transparent 66%),
+    radial-gradient(58% 46% at 88% 16%, rgb(242 41 136 / 0.10), transparent 66%),
+    radial-gradient(82% 62% at 50% 0%, rgb(52 16 31 / 0.42), transparent 74%);
 
-  /* Level 3: Minimal — Creator Studio, Vault, forms, settings, checkout, admin */
+  /* Level 3: Minimal — Creator Studio workspace, Vault, forms, Account & Settings */
   --mk-smoke-minimal:
-    linear-gradient(180deg, rgb(247 240 232 / 0.025) 0%, transparent 120px),
-    linear-gradient(180deg, #151116 0%, #110e13 100%);
+    radial-gradient(55% 40% at 85% 0%, rgb(242 41 136 / 0.08), transparent 68%),
+    radial-gradient(55% 40% at 15% 0%, rgb(216 173 88 / 0.08), transparent 68%),
+    linear-gradient(180deg, #100d13 0%, #08070a 100%);
 
   /* — Type ----------------------------------------------------------
      --font-bodoni/--font-jost are set by next/font/local in
@@ -97,4 +107,52 @@
   --mk-dur-2: 260ms;
   --mk-dur-3: 520ms;
   --mk-dur-4: 800ms;
+}
+
+/* ==================================================================
+   Light theme ("Champagne Paper"). Same brand, warm paper surfaces.
+   Set by the mk_theme cookie on <html data-theme="light">.
+   Contrast ratios are against --mk-ink (#f7f1ea).
+   ================================================================== */
+:root, .mk-force-dark { color-scheme: dark; }
+.mk-force-dark { --mk-metal-text: var(--mk-metal); }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --mk-ink: #f7f1ea;
+  --mk-ink-2: #fffaf4;
+  --mk-ink-3: #efe5da;
+  --mk-ink-4: #e5d7c8;
+  --mk-burgundy: #f1d9e0;
+  --mk-magenta: #c2457f;
+  --mk-gold: #7a5810;       /* 6.2:1 */
+  --mk-gold-soft: #74540f;  /* 6.6:1 */
+  --mk-gold-muted: #9a7b3a;
+  --mk-pink: #b3125d;       /* 6.0:1 */
+  --mk-pink-soft: #a3175a;
+  --mk-ivory: #1a1219;      /* 16.5:1 */
+  --mk-stone: #5a4d58;      /* 7.6:1 */
+  --mk-ash: #6f626d;        /* 5.4:1 */
+  --mk-line: rgb(26 18 25 / 0.10);
+  --mk-line-strong: rgb(26 18 25 / 0.20);
+  --mk-line-gold: rgb(138 101 20 / 0.45);
+  --mk-line-pink: rgb(179 18 93 / 0.35);
+  --mk-success: #2f6b3a;
+  --mk-danger: #a4401a;
+  --mk-card-surface: linear-gradient(155deg, rgb(255 250 244 / 0.92) 0%, rgb(247 241 234 / 0.96) 60%, rgb(241 217 224 / 0.55) 100%);
+  --mk-smoke-cinematic:
+    radial-gradient(80% 60% at 74% 36%, rgb(216 173 88 / 0.22), transparent 68%),
+    radial-gradient(65% 55% at 78% 72%, rgb(242 41 136 / 0.10), transparent 65%),
+    linear-gradient(180deg, #fbf6f0 0%, #f4ebe1 52%, #fbf6f0 100%);
+  --mk-smoke-ambient:
+    radial-gradient(68% 48% at 14% 8%, rgb(216 173 88 / 0.16), transparent 66%),
+    radial-gradient(58% 46% at 88% 16%, rgb(242 41 136 / 0.07), transparent 66%);
+  --mk-smoke-minimal:
+    radial-gradient(55% 40% at 85% 0%, rgb(242 41 136 / 0.05), transparent 68%),
+    radial-gradient(55% 40% at 15% 0%, rgb(216 173 88 / 0.10), transparent 68%),
+    linear-gradient(180deg, #fffaf4 0%, #f7f1ea 100%);
+  --mk-shadow-1: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 10px 28px -14px rgb(60 40 30 / 0.25);
+  --mk-shadow-2: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 24px 60px -26px rgb(60 40 30 / 0.30);
+  --mk-focus: 2px solid #8a6514;
+  /* Gold text (wordmark, headings) deepened for paper; gold buttons keep --mk-metal. */
+  --mk-metal-text: linear-gradient(105deg, #6e4f0e 0%, #9a7420 35%, #b8902f 50%, #8a6514 70%, #6e4f0e 100%);
 }

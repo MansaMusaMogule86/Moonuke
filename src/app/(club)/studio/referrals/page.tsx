@@ -35,7 +35,7 @@ export default async function StudioReferralsPage() {
 
   const handle = ob.profile?.handle;
   const fanInviteUrl = handle ? `${brand.siteUrl}/join/${handle}` : null;
-  const creatorRecruitmentUrl = `${brand.siteUrl}${detailed.recruitmentLink.recruitmentPath}`;
+  const creatorRecruitmentUrl = detailed.recruitmentLink ? `${brand.siteUrl}${detailed.recruitmentLink.recruitmentPath}` : null;
   const fanReferralsOpen = featureEnabled("creator_referrals");
   const creatorHouseNominations = houseReferrals.filter((r) => r.intended_role === "creator");
   const primaryBal = detailed.detailedBalances[0];
@@ -145,12 +145,16 @@ export default async function StudioReferralsPage() {
           <strong className="text-ivory">85%</strong> allocation. Single-level only.
         </p>
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <code className="min-w-0 flex-1 truncate rounded-[var(--radius-sm)] bg-ink px-3.5 py-2.5 text-[13px] text-gold-soft">
-            {creatorRecruitmentUrl}
-          </code>
-          <CopyLink url={creatorRecruitmentUrl} label="Copy creator referral link" className="shrink-0" />
-        </div>
+        {creatorRecruitmentUrl ? (
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <code className="min-w-0 flex-1 truncate rounded-[var(--radius-sm)] bg-ink px-3.5 py-2.5 text-[13px] text-gold-soft">
+              {creatorRecruitmentUrl}
+            </code>
+            <CopyLink url={creatorRecruitmentUrl} label="Copy creator referral link" className="shrink-0" />
+          </div>
+        ) : (
+          <NoProfileYet />
+        )}
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-[var(--radius-lg)] border border-line bg-obsidian/55 p-4">
@@ -239,5 +243,14 @@ export default async function StudioReferralsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function NoProfileYet() {
+  return (
+    <p className="mt-5 text-[13px] text-stone">
+      Your creator referral link appears once you&apos;ve saved your public profile.{" "}
+      <Link href="/studio/settings" className="text-gold-soft underline underline-offset-4">Finish your profile</Link>
+    </p>
   );
 }

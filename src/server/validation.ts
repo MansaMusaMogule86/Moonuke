@@ -34,6 +34,40 @@ export const applySchema = z.object({
   terms: z.literal("on", { message: "Please accept the community rules." }),
 });
 
+export const publicFanSignupSchema = z.object({
+  alias: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined))
+    .refine(
+      (v) =>
+        v === undefined ||
+        (/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._'’-]{1,30}[\p{L}\p{N}\p{M}]$/u.test(v) && !/^diva(\s+|[:._·—–-]+|$)/i.test(v)),
+      "3–32 characters; cannot start with 'Diva'. Leave blank for a private auto-generated alias.",
+    ),
+  email,
+  password,
+  adult: z.literal("on", { message: "You must confirm you are 18 or older." }),
+  terms: z.literal("on", { message: "Please accept the terms and privacy policy." }),
+});
+
+export const publicCreatorApplicationSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your name (2–80 characters).").max(80, "Name is too long."),
+  email,
+  desiredCreatorName: creatorChosenName,
+  desiredHandle: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .transform((v) => v.replace(/^@/, ""))
+    .refine((v) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(v), "2–31 lowercase letters, numbers, or hyphens."),
+  bioPitch: z.string().trim().max(1000, "Keep your note under 1000 characters.").optional(),
+  recruitmentCode: z.string().trim().max(40).optional(),
+  adult: z.literal("on", { message: "You must confirm you are 18 or older." }),
+  terms: z.literal("on", { message: "Please accept the creator terms and content guidelines." }),
+});
+
 export const creatorApplySchema = z.object({
   alias: creatorChosenName,
   email,
@@ -82,7 +116,7 @@ export const referralSchema = z.object({
 export const decisionSchema = z.object({ id: uuid, note });
 
 export const reportSchema = z.object({
-  targetType: z.enum(["creator", "post", "message"]),
+  targetType: z.enum(["creator", "post", "message", "comment"]),
   targetId: uuid,
   reason: z.enum(["harassment", "impersonation", "spam", "copyright", "other", "underage_concern", "non_consensual", "illegal_content"], { message: "Choose a reason." }),
   details: z.string().trim().max(2000).optional().transform((v) => (v ? v : undefined)),
@@ -90,7 +124,7 @@ export const reportSchema = z.object({
 
 export const moderateSchema = z.object({
   id: uuid,
-  action: z.enum(["in_review", "dismiss", "hide_post", "restore_post", "suspend_user", "escalate", "resolve"]),
+  action: z.enum(["in_review", "dismiss", "hide_post", "restore_post", "hide_comment", "restore_comment", "suspend_user", "escalate", "resolve"]),
   note,
   escalationRef: z.string().trim().max(120).optional().transform((v) => (v ? v : undefined)),
 });

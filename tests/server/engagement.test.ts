@@ -13,12 +13,15 @@ import {
   listPostAttachments,
   moveUploadToFolder,
   myFolders,
+  removeComment,
   sendTip,
   unlikePost,
 } from "@/server/services/engagement";
 import { myVault } from "@/server/services/fan";
+import { myNotifications } from "@/server/services/notifications";
 import { openConversation, sendMessage } from "@/server/services/messaging";
 import { createPost } from "@/server/services/studio";
+import { fileReport, moderate, moderationQueue } from "@/server/services/safety";
 import type { SeedResult } from "@/server/seed";
 import { asViewer, closePool, resetDb, system, viewer } from "./helpers";
 
@@ -54,12 +57,117 @@ describe("post engagement", () => {
   it("comments require entitlement and stay within limits", async () => {
     const nocturne = await viewer(s.memberId);
     const postId = await visiblePostFor(s.memberId);
-    const c = await commentOnPost(nocturne, postId, "Beautiful work.");
-    expect(c.body).toBe("Beautiful work.");
-    expect(await listComments(nocturne, postId)).toHaveLength(1);
+    await commentOnPost(nocturne, postId, "Beautiful work.");
+    expect(await listComments(nocturne, postId)).toMatchObject([{ body: "Beautiful work.", mine: true, canRemove: true }]);
     await expect(commentOnPost(nocturne, postId, "x".repeat(1001))).rejects.toMatchObject({ code: "validation" });
     const velvet = await viewer(s.member2Id);
     await expect(listComments(velvet, postId)).rejects.toMatchObject({ code: "not_found" });
+    await expect(commentOnPost(velvet, postId, "Hello")).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      asViewer(velvet, (q) => q.query(`insert into app.post_comments (post_id, author_id, body) values ($1, $2, 'x')`, [postId, velvet.id])),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  async function previewComment() {
+    const nocturne = await viewer(s.memberId);
+    const isadora = await viewer(s.creatorIds.isadora);
+    const postId = await createPost(isadora, { access: "preview", teaser: "Open post", mediaKind: "image", publish: "now" });
+    await commentOnPost(nocturne, postId, "Lovely light.");
+    return { nocturne, isadora, velvet: await viewer(s.member2Id), postId };
+  }
+
+  it("fans see each other only as Member; the creator sees the alias; no author ids are readable", async () => {
+    const { isadora, velvet, postId } = await previewComment();
+    const [seen] = await listComments(velvet, postId);
+    expect(seen).toMatchObject({ author: "Member", mine: false, canRemove: false });
+    expect(JSON.stringify(seen)).not.toContain(s.memberId);
+    expect(await listComments(isadora, postId)).toMatchObject([{ author: "Nocturne", canRemove: true }]);
+    expect(await asViewer(velvet, (q) => q.query(`select * from app.post_comments where post_id = $1`, [postId]))).toHaveLength(0);
+  });
+
+  it("only the author, the post's creator or the house can remove a comment, and it is kept hidden", async () => {
+    const { isadora, velvet, postId } = await previewComment();
+    const [c] = await listComments(isadora, postId);
+    await expect(removeComment(velvet, c.id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(removeComment(await viewer(s.creatorIds.zara), c.id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(asViewer(velvet, (q) => q.query(`delete from app.post_comments where id = $1`, [c.id]))).rejects.toThrow(/permission denied/);
+    await removeComment(isadora, c.id);
+    expect(await listComments(velvet, postId)).toHaveLength(0);
+    expect(await system((q) => q.query(`select 1 from app.post_comments where id = $1 and hidden_at is not null`, [c.id]))).toHaveLength(1);
+
+    await commentOnPost(velvet, postId, "Second.");
+    const owner = await viewer(s.ownerId);
+    const [again] = await listComments(owner, postId);
+    await removeComment(owner, again.id);
+    expect(await listComments(owner, postId)).toHaveLength(0);
+  });
+
+  it("refuses unsafe comments, and comments while messaging is paused", async () => {
+    const { nocturne, postId } = await previewComment();
+    for (const bad of ["message me on telegram", "I know where you live"]) {
+      await expect(commentOnPost(nocturne, postId, bad)).rejects.toMatchObject({ code: "validation" });
+    }
+    await system((q) => q.query(`insert into app.messaging_restrictions (user_id, until, reason) values ($1, now() + interval '1 hour', 'Test pause')`, [nocturne.id]));
+    await expect(commentOnPost(nocturne, postId, "Hello again")).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      asViewer(nocturne, (q) => q.query(`insert into app.post_comments (post_id, author_id, body) values ($1, $2, 'x')`, [postId, nocturne.id])),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("members report comments they can see; the house can hide and restore them", async () => {
+    const { nocturne, velvet, postId } = await previewComment();
+    const owner = await viewer(s.ownerId);
+    const [c] = await listComments(velvet, postId);
+    const target = { targetType: "comment", targetId: c.id } as const;
+    await expect(fileReport(nocturne, { ...target, reason: "spam" })).rejects.toMatchObject({ code: "validation" });
+    const { id } = await fileReport(velvet, { ...target, reason: "harassment" });
+    expect(await listComments(velvet, postId)).toHaveLength(1);
+    expect((await moderationQueue(owner)).find((r) => r.id === id)).toMatchObject({ target_type: "comment", target_label: "Lovely light.", post_hidden: false });
+
+    // Reporters can neither read the reported text as staff nor moderate, in the app or in the database.
+    await expect(moderate(velvet, id, "hide_comment")).rejects.toMatchObject({ code: "forbidden" });
+    expect(await asViewer(velvet, (q) => q.query(`select * from app.reported_comment($1)`, [id]))).toHaveLength(0);
+    expect(await asViewer(velvet, (q) => q.one(`select app.moderate_comment($1, true) as ok`, [id]))).toEqual({ ok: false });
+    await expect(asViewer(velvet, (q) => q.query(`update app.post_comments set hidden_at = now() where id = $1`, [c.id]))).rejects.toThrow(/permission denied/);
+
+    expect(await moderate(owner, id, "hide_comment")).toMatchObject({ status: "actioned", postHidden: true });
+    const told = (await myNotifications(nocturne)).filter((x) => x.title.startsWith("One of your comments was hidden"));
+    expect(told).toHaveLength(1);
+    expect(JSON.stringify(told)).not.toMatch(/velvet/i);
+    expect(await listComments(velvet, postId)).toHaveLength(0);
+    await expect(fileReport(velvet, { ...target, reason: "spam" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await moderate(owner, id, "restore_comment")).toMatchObject({ status: "dismissed", postHidden: false });
+    expect(await listComments(velvet, postId)).toHaveLength(1);
+
+    // A comment its author removed can never be put back by the house.
+    await removeComment(nocturne, c.id);
+    await moderate(owner, id, "hide_comment");
+    await expect(moderate(owner, id, "restore_comment")).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("a comment can't be reported by someone who can't see its post", async () => {
+    const postId = await visiblePostFor(s.memberId);
+    const { id } = await commentOnPost(await viewer(s.memberId), postId, "Members only.");
+    await expect(fileReport(await viewer(s.member2Id), { targetType: "comment", targetId: id, reason: "spam" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await asViewer(s.member2Id, (q) => q.one(`select app.comment_author($1) as uid`, [id]))).toEqual({ uid: null });
+  });
+
+  it("critical comment reports hide it at once; a safeguarding case blocks restoring it from any report", async () => {
+    const { isadora, velvet, postId } = await previewComment();
+    const [c] = await listComments(velvet, postId);
+    const target = { targetType: "comment", targetId: c.id } as const;
+    const other = await fileReport(isadora, { ...target, reason: "spam" });
+    await fileReport(velvet, { ...target, reason: "underage_concern" });
+    expect(await listComments(isadora, postId)).toHaveLength(0);
+    await expect(moderate(await viewer(s.ownerId), other.id, "restore_comment")).rejects.toMatchObject({ code: "conflict" });
+    const kase = await system((q) => q.one<{ summary: string }>(`select summary from app.safeguarding_cases where source_type = 'report' order by created_at desc limit 1`));
+    expect(kase!.summary).toContain("Lovely light.");
+  });
+
+  it("a block hides each person's comments from the other", async () => {
+    const { nocturne, velvet, postId } = await previewComment();
+    await system((q) => q.query(`insert into app.blocks (blocker_id, blocked_id) values ($1, $2)`, [nocturne.id, velvet.id]));
+    expect(await listComments(velvet, postId)).toHaveLength(0);
   });
 
   it("tips are quoted only and never move money", async () => {

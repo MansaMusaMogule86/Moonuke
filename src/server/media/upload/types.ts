@@ -11,12 +11,16 @@ export interface StorageAdapter {
   signedReadUrl(key: string, ttlSec: number): Promise<string>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
+  /** Optional: move an already-written temp file into place (large files never sit in memory). */
+  adopt?(key: string, tmpPath: string): Promise<void>;
 }
 
 export type ScanResult = { verdict: "clean" } | { verdict: "match"; list: string } | { verdict: "error"; detail: string };
 
 export interface SafetyScanner {
   readonly id: string;
+  /** False when the check doesn't read the file (house review), so large files are never loaded. */
+  readonly readsBytes?: boolean;
   /** Hash-match / classifier check. A "match" must never be published. */
   scan(bytes: Uint8Array, mime: string): Promise<ScanResult>;
 }

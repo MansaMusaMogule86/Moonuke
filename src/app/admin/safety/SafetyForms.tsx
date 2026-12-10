@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useActionState } from "react";
 import { Check, FormMessage, Submit, TextArea } from "@/components/forms";
 import { Field } from "@/components/ui/Field";
@@ -127,7 +128,7 @@ export function AttestTraining() {
   return (
     <form action={action} className="space-y-6">
       <FormMessage state={state} />
-      <Field label="Training completed on" name="trainedOn" type="date" defaultValue={state.values?.trainedOn} error={state.fields?.trainedOn} />
+      <DatePicker label="Training completed on" name="trainedOn" defaultValue={state.values?.trainedOn} error={state.fields?.trainedOn} />
       <Field label="Training (course or provider)" name="training" maxLength={200} defaultValue={state.values?.training} error={state.fields?.training} />
       <Submit variant="outline">Record my training</Submit>
     </form>

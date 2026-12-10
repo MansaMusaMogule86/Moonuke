@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
 import { Providers } from "@/components/Providers";
 import { brand, pageTitle } from "@/config/brand";
 import { socialOpenGraph, socialTwitter } from "@/config/seo";
-import { localeDirection } from "@/lib/i18n";
+import { localeDirection, t } from "@/lib/i18n";
 import { getLocaleCookie } from "@/server/auth/request";
 import { env, isIndexable } from "@/server/env";
 import "./globals.css";
@@ -62,19 +62,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // nonces require. Next.js applies the nonce from the CSP header to its scripts.
   await headers();
   const locale = await getLocaleCookie();
+  const theme = (await cookies()).get("mk_theme")?.value === "light" ? "light" : "dark";
   return (
     // suppressHydrationWarning: browser extensions and inline pre-hydration scripts
     // add attributes to <html> and <body> (e.g. Grammarly's data-gr-* flags,
     // data-trendtrack-*) that React would otherwise flag as a hydration mismatch.
     // It applies one level deep, so it is needed on both elements; React keeps the
     // DOM value instead of re-rendering them.
-    <html lang={locale} dir={localeDirection(locale)} className={`${bodoni.variable} ${jost.variable}`} suppressHydrationWarning>
+    <html lang={locale} dir={localeDirection(locale)} data-theme={theme} className={`${bodoni.variable} ${jost.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
+        <div className="mk-scroll-progress" aria-hidden="true" />
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-gold focus:px-5 focus:py-3 focus:text-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-fill-gold focus:px-5 focus:py-3 focus:text-on-gold"
         >
-          Skip to content
+          {t(locale, "common.skipToContent")}
         </a>
         <Providers>{children}</Providers>
       </body>

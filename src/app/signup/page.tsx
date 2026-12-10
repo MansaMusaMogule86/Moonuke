@@ -1,58 +1,66 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/layout/AuthShell";
-import { Button } from "@/components/ui/Button";
-import { getViewer } from "@/server/auth/request";
+import { t } from "@/lib/i18n";
+import { sanitizeInternalPath } from "@/lib/safePath";
+import { getLocaleCookie, getViewer, RECRUIT_COOKIE } from "@/server/auth/request";
+import { googleAuthEnabled } from "@/server/env";
 import { featureEnabled } from "@/server/flags";
 import { referralCreator } from "@/server/services/creatorReferral";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
-import { SignupForm } from "./SignupForm";
+import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
 
-// Canonical fan sign-up. It ONLY works with a valid creator referral: the handle
-// is validated on the server, so a hand-edited ?creator= value cannot create an
-// account (there is no generic sign-up route).
 export const metadata: Metadata = { title: "Join DivaFans", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ creator?: string }> }) {
-  const { creator: handle } = await searchParams;
-  const viewer = await getViewer();
-  if (viewer) redirect(await resolvePostLoginDestination(viewer));
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ creator?: string; next?: string; recruit?: string; mode?: string }>;
+}) {
+  const [{ creator: handle, next, recruit, mode }, viewer, locale] = await Promise.all([
+    searchParams,
+    getViewer(),
+    getLocaleCookie(),
+  ]);
+  const safeNext = sanitizeInternalPath(next);
+
+  if (viewer) redirect(await resolvePostLoginDestination(viewer, safeNext));
 
   const creator = handle && featureEnabled("creator_referrals") ? await referralCreator(handle) : null;
+  const cookieRecruit = (await cookies()).get(RECRUIT_COOKIE)?.value ?? null;
+  const recruitCode = recruit?.trim() || cookieRecruit || null;
 
-  if (!creator) {
-    return (
-      <AuthShell
-        eyebrow="Sign up"
-        title={<>An invitation from a <em className="text-metal">creator</em> is required.</>}
-        lede={
-          <p>
-            DivaFans is invitation-only — there is no open sign-up. Open the personal link a creator shared with you,
-            or ask a member to request an invitation for you.
-          </p>
-        }
-      >
-        <div className="flex flex-wrap gap-3">
-          <Button href="/signin" variant="outline">I already have an account</Button>
-          <Button href="/" variant="ghost">Back home</Button>
-        </div>
-      </AuthShell>
-    );
-  }
+  // Creator tab by default; a creator's invite link or ?mode=fan opens the fan tab.
+  const initialMode: RegistrationMode = creator || mode === "fan" ? "fan" : "creator";
+
+  const effectiveNext = safeNext ?? (creator ? `/c/${creator.handle}` : null);
 
   return (
     <AuthShell
-      eyebrow={`Join · ${creator.displayName}`}
-      title={<>Create your <em className="text-metal">fan account.</em></>}
-      lede={
-        <p>
-          You&apos;re joining through {creator.displayName}&apos;s link. Choose the name creators will see; your email
-          stays private and is used for sign-in and receipts only.
-        </p>
+      locale={locale}
+      returnTo="/signup"
+      eyebrow={creator ? `${t(locale, "auth.signup.eyebrow")} · ${creator.displayName}` : t(locale, "auth.signup.eyebrow")}
+      title={
+        creator ? (
+          <>
+            {t(locale, "auth.signup.fanCta")} · <em className="text-metal">{creator.displayName}</em>
+          </>
+        ) : (
+          t(locale, "auth.signup.title")
+        )
       }
     >
-      <SignupForm handle={creator.handle} displayName={creator.displayName} />
+      <RegistrationFlow
+        locale={locale}
+        googleEnabled={googleAuthEnabled()}
+        initialMode={initialMode}
+        creatorHandle={creator?.handle ?? null}
+        creatorDisplayName={creator?.displayName ?? null}
+        nextPath={effectiveNext}
+        recruitCode={recruitCode}
+      />
     </AuthShell>
   );
 }

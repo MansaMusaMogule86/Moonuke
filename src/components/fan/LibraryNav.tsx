@@ -15,7 +15,7 @@ const TABS = [
 export function LibraryNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Library" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+    <nav aria-label="Library" className="mk-scroll-x -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
       <ul className="flex w-max gap-1 rounded-full border border-line-strong p-1">
         {TABS.map((t) => {
           const active = path === t.href;

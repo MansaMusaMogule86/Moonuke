@@ -26,3 +26,9 @@ export function verifyMediaSignature(
   if (exp > Math.floor(now / 1000) + MEDIA_TTL_SEC + 5) return false;
   return safeEqual(sig, hmac(`media:${postId}:${index}:${viewerId}:${exp}`));
 }
+
+/** Signed URL for one media item; "#video" (client-only, unsigned) tells the player to use <video>. */
+export function mediaSrc(postId: string, index: number, viewerId: string, item: unknown): string {
+  const video = (item as { kind?: string } | null)?.kind === "video";
+  return signMediaUrl(postId, index, viewerId) + (video ? "#video" : "");
+}

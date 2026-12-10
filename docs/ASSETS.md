@@ -38,8 +38,9 @@ Never write `/public/...` in a URL or `src` attribute. In components, use `next/
 | Asset | File | Notes |
 |---|---|---|
 | Approved logo (master) | `diva-fans-logo.png` | Gold DF monogram with pink flourish and diamond, over "DIVA FANS". 1254×1254 **RGB on pure black — not transparent**. Kept unchanged as the source file. |
-| Trimmed lockup | `diva-fans-logo-trimmed.png` | 1081×877. The master with its empty black margin cropped (16px kept). Footer, auth brand panel, design system. `brand.logo` |
-| Monogram | `diva-fans-monogram.png` | 738×738. The DF mark cropped from the master and padded to a square on the same black. Headers, closing section. `brand.monogram` |
+| Trimmed lockup | `diva-fans-logo-trimmed.png` | 1081×877. The master with its empty black margin cropped (16px kept). Source for the clear lockup. |
+| Monogram | `diva-fans-monogram.png` | 738×738. The DF mark cropped from the master and padded to a square on the same black. Source for the clear monogram. |
+| Clear lockup / monogram | `diva-fans-logo-clear.png`, `diva-fans-monogram-clear.png` | The trimmed lockup and monogram with the black turned into transparency (alpha = brightest channel, colour un-premultiplied), so the art sits on any surface, including blurred headers and the light theme. `brand.logo`, `brand.monogram` |
 
 Both derived files were produced by cropping and padding only (sharp, bundled with Next.js), with no recolouring. Every use applies the `logo-art` utility (`mix-blend-mode: lighten`) so the black disappears into the dark page surface. Don't place them on light backgrounds; a transparent master would remove that limit.
 

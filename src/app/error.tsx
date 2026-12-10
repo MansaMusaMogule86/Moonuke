@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorShell } from "@/components/layout/ErrorShell";
 import { Button } from "@/components/ui/Button";
+import { normalizeLocale, t, type Locale } from "@/lib/i18n";
 
 /**
  * Route-level error boundary. Shows only the opaque digest (which matches the
@@ -10,15 +11,25 @@ import { Button } from "@/components/ui/Button";
  */
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const heading = useRef<HTMLDivElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  const [locale, setLocale] = useState<Locale>("en");
+  useEffect(() => {
+    heading.current?.focus();
+    if (typeof document !== "undefined") {
+      setLocale(normalizeLocale(document.documentElement.lang));
+    }
+  }, []);
   return (
     <div ref={heading} tabIndex={-1} className="outline-none">
-      <ErrorShell eyebrow="Something went wrong" title={<>A moment, <em className="text-metal">please.</em></>}>
-        <p>We couldn&apos;t complete that. Nothing you entered was shared. Try again, or come back shortly.</p>
-        {error.digest && <p className="text-[12px] text-ash">Reference: <code>{error.digest}</code></p>}
+      <ErrorShell eyebrow={t(locale, "error.eyebrow")} title={t(locale, "error.title")}>
+        <p>{t(locale, "error.body")}</p>
+        {error.digest && (
+          <p className="text-[12px] text-ash">
+            <code className="ltr-isolate">{error.digest}</code>
+          </p>
+        )}
         <div className="flex flex-wrap justify-center gap-3">
-          <Button onClick={() => reset()}>Try again</Button>
-          <Button href="/" variant="outline">Return home</Button>
+          <Button onClick={() => reset()}>{t(locale, "common.tryAgain")}</Button>
+          <Button href="/" variant="outline">{t(locale, "common.returnHome")}</Button>
         </div>
       </ErrorShell>
     </div>

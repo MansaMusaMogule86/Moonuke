@@ -30,7 +30,7 @@
 
 | Requirement | Status |
 |---|---|
-| Invitation-only; no unrestricted registration | Done |
+| Creators invitation-only; fans sign up openly (A30) | Done |
 | Single owner controls invitations, approvals, permissions, suspensions | Done |
 | Invitations support expiry, revocation, use limits and secure tokens | Done |
 | An invitation does not grant access; owner approval does | Done |

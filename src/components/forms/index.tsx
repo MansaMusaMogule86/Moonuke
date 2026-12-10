@@ -7,10 +7,10 @@ import { cn } from "@/lib/cn";
 import type { FormState } from "@/lib/forms";
 
 /** Submit button that shows the loading state while its form's action runs. */
-export function Submit({ children, variant = "gold", className, name, value }: { children: ReactNode; variant?: "gold" | "outline" | "ghost" | "quiet"; className?: string; name?: string; value?: string }) {
+export function Submit({ children, variant = "gold", className, name, value, disabled }: { children: ReactNode; variant?: "gold" | "outline" | "ghost" | "quiet"; className?: string; name?: string; value?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" loading={pending} variant={variant} className={className} name={name} value={value}>
+    <Button type="submit" loading={pending} disabled={disabled} variant={variant} className={className} name={name} value={value}>
       {children}
     </Button>
   );
@@ -99,9 +99,9 @@ export function Check({ name, children, error, defaultChecked }: { name: string;
           defaultChecked={defaultChecked}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-e` : undefined}
-          className="peer mt-1 h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-ink transition-colors checked:border-gold checked:bg-gold focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-gold-soft"
+          className="peer mt-1 h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-line-strong bg-ink transition-colors checked:border-fill-gold checked:bg-fill-gold focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-gold-soft"
         />
-        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none -ml-8 mt-1 h-5 w-5 shrink-0 p-0.5 text-ink opacity-0 peer-checked:opacity-100">
+        <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none -ml-8 mt-1 h-5 w-5 shrink-0 p-0.5 text-on-gold opacity-0 peer-checked:opacity-100">
           <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
         </svg>
         <span className="pl-0">{children}</span>

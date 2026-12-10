@@ -23,7 +23,7 @@ const tabs = [
 export function AdminTabs() {
   const path = usePathname();
   return (
-    <nav aria-label="House sections" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+    <nav aria-label="House sections" className="mk-scroll-x -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
       <ul className="flex w-max gap-1 border-b border-line md:w-full">
         {tabs.map((t) => {
           const active = path === t.href || (t.href !== "/admin" && path.startsWith(`${t.href}/`));

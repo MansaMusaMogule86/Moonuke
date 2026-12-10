@@ -1,6 +1,8 @@
 import "server-only";
 import { system } from "@/server/db";
+import { randomBytes } from "node:crypto";
 import { dummyHash, hashPassword, sha256, verifyPassword } from "@/server/auth/crypto";
+import { featureEnabled } from "@/server/flags";
 import type { Role, Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { audit } from "./audit";
@@ -87,7 +89,15 @@ export async function redeemInvitation(
               exists(select 1 from app.users where alias = $2) as alias_taken`,
       [input.email, finalAlias],
     );
-    if (clash?.email_taken) throw new AppError("conflict", "An account with this email already exists. Sign in instead.", "email");
+    if (clash?.email_taken) {
+      throw new AppError(
+        "conflict",
+        inv.intended_role === "creator"
+          ? "You already have a fan account with this email. Sign in, then open this invitation link again to turn it into a creator account."
+          : "An account with this email already exists. Sign in instead.",
+        "email",
+      );
+    }
     if (clash?.alias_taken) throw new AppError("conflict", "That alias is taken. Choose another.", "alias");
 
     const user = await q.one<{ id: string }>(
@@ -117,6 +127,58 @@ export async function redeemInvitation(
     contextFromMeta(meta),
   );
   return { sessionToken: done.sessionToken, userId: done.userId };
+}
+
+/**
+ * A signed-in fan accepts a creator invitation bound to their own address
+ * (decision A27). In one transaction: consumes the invitation, turns the
+ * account into a PENDING creator under the chosen Diva name (the fan alias is
+ * kept for Fan View), and puts its application back in the owner's queue.
+ * Runs privileged because the app role can't change roles; the database guard
+ * still requires the address to be on the creator allowlist.
+ */
+export async function upgradeToCreatorWithInvitation(
+  token: string,
+  viewer: Viewer,
+  chosenName: string,
+  meta: { ipHash: string | null },
+): Promise<void> {
+  if (!TOKEN_RE.test(token)) throw new AppError("invalid_invitation", INVALID);
+  if (viewer.role !== "member") throw new AppError("forbidden", "Only a fan account can be turned into a creator account.");
+  const name = validateCreatorChosenName(chosenName);
+  if (!name.ok) throw new AppError("validation", name.error, "alias");
+  const safety = checkText(name.chosenName);
+  if (!safety.ok) throw new AppError("validation", safety.reason ?? "Choose another creator name.", "alias");
+
+  await system(async (q) => {
+    const inv = await q.one<{ id: string }>(
+      `update app.invitations set use_count = use_count + 1
+        where token_hash = $1 and intended_role = 'creator' and email = $2 and revoked_at is null
+          and expires_at > now() and use_count < max_uses and activates_user_id is null
+        returning id`,
+      [sha256(token), viewer.email],
+    );
+    // Same message for every failure, including a link issued to another address.
+    if (!inv || !(await creatorEmailAllowed(q, viewer.email))) throw new AppError("invalid_invitation", INVALID);
+    const taken = await q.one(`select 1 from app.users where id <> $1 and (alias = $2 or fan_alias = $2)`, [viewer.id, name.publicName]);
+    if (taken) throw new AppError("conflict", "That creator name is taken. Choose another.", "alias");
+    const user = await q.one<{ id: string }>(
+      `update app.users
+          set role = 'creator', status = 'pending', fan_alias = coalesce(fan_alias, alias), alias = $2,
+              preferred_workspace = 'studio', invitation_id = $3, updated_at = now()
+        where id = $1 and role = 'member' and status = 'active' returning id`,
+      [viewer.id, name.publicName, inv.id],
+    );
+    if (!user) throw new AppError("forbidden", "Only an active fan account can be turned into a creator account.");
+    await q.query(
+      `insert into app.applications (user_id, invitation_id) values ($1, $2)
+       on conflict (user_id) do update set invitation_id = excluded.invitation_id, status = 'pending',
+         submitted_at = now(), decided_at = null, decided_by = null, decision_note = null`,
+      [viewer.id, inv.id],
+    );
+    await q.query(`update app.onboarding_cases set user_id = $1, updated_at = now() where invitation_id = $2 and user_id is null`, [viewer.id, inv.id]);
+    await audit(q, { actorId: viewer.id, action: "application.submit", targetType: "invitation", targetId: inv.id, ipHash: meta.ipHash, metadata: { role: "creator", upgradedFromMember: true } });
+  });
 }
 
 /**
@@ -210,15 +272,151 @@ export async function activateProvisionedAccount(token: string, input: Activatio
 }
 
 /** Bootstrap the single platform owner (CLI / seed only). */
-export async function createOwner(input: { email: string; password: string; alias: string }) {
+/**
+ * Creates one of the two platform owners on its reserved account id (the database only
+ * lets those ids hold the owner role). Once both exist, registers them in
+ * app.platform_owners with the 50/50 allocation; with only one, that step waits.
+ */
+export async function createOwner(input: { id: string; email: string; password: string; alias: string }) {
   const passwordHash = await hashPassword(input.password);
   return system(async (q) => {
     const row = await q.one<{ id: string }>(
-      `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, approved_at)
-       values ($1, $2, 'owner', 'active', $3, now(), now()) returning id`,
-      [input.email, passwordHash, input.alias],
+      `insert into app.users (id, email, password_hash, role, status, alias, adult_attested_at, approved_at, email_verified_at)
+       values ($1, $2, $3, 'owner', 'active', $4, now(), now(), now()) returning id`,
+      [input.id, input.email, passwordHash, input.alias],
     );
     await audit(q, { actorId: row!.id, action: "owner.bootstrap", targetType: "user", targetId: row!.id });
-    return row!.id;
+    await q.query(`select app.enroll_verified_owners()`);
+    const n = await q.one<{ n: number }>(`select count(*)::int as n from app.platform_owners where status = 'active'`);
+    return { id: row!.id, registered: n!.n === 2 };
+  });
+}
+
+export type PublicFanSignupInput = {
+  email: string;
+  password: string;
+  alias?: string;
+  creatorHandle?: string | null;
+};
+
+/**
+ * Open fan registration (decision A30): role = 'member', status = 'active' at once.
+ * - A creator's invite link (published, active creator; FEATURE_CREATOR_REFERRALS on)
+ *   records that creator as the referrer; otherwise the fan simply joins.
+ * - Supports optional anonymous fan alias (auto-generates 'Member <6-hex>' if omitted).
+ * - Always creates role = 'member' (never creator/staff/owner).
+ * - Enqueues a 7-day HMAC email verification link in the same transaction.
+ */
+export async function registerPublicFan(
+  input: PublicFanSignupInput,
+  meta: { ipHash: string | null; userAgent: string | null; security?: SecurityContext },
+): Promise<{ sessionToken: string; userId: string; viewer: Viewer; creatorHandle: string | null }> {
+  const email = input.email.trim().toLowerCase();
+  const requestedAlias = input.alias?.trim();
+  const finalAlias = requestedAlias || `Member ${randomBytes(3).toString("hex").toUpperCase()}`;
+
+  if (requestedAlias) {
+    if (/^diva(\s+|[:._·—–-]+|$)/i.test(requestedAlias)) {
+      throw new AppError("validation", "Fan aliases cannot start with 'Diva'.", "alias");
+    }
+    const safety = checkText(requestedAlias);
+    if (!safety.ok) {
+      throw new AppError("validation", safety.reason ?? "Choose another alias.", "alias");
+    }
+  }
+
+  // Open fan sign-up (decision A30). A creator's invite link only credits that creator as the referrer.
+  const handle = input.creatorHandle?.trim().toLowerCase() || null;
+  const passwordHash = await hashPassword(input.password);
+
+  const done = await system(async (q) => {
+    const c =
+      handle && featureEnabled("creator_referrals") && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)
+        ? await q.one<{ id: string; handle: string }>(
+            `select c.user_id as id, c.handle::text as handle
+               from app.creators c join app.users u on u.id = c.user_id
+              where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
+                and u.role = 'creator' and u.status = 'active'`,
+            [handle],
+          )
+        : null;
+
+    const clash = await q.one<{ email_taken: boolean; alias_taken: boolean }>(
+      `select exists(select 1 from app.users where email = $1) as email_taken,
+              exists(select 1 from app.users where alias = $2 or fan_alias = $2) as alias_taken`,
+      [email, finalAlias],
+    );
+    if (clash?.email_taken) {
+      throw new AppError("conflict", "An account with this email already exists. Sign in instead.", "email");
+    }
+    if (clash?.alias_taken) {
+      throw new AppError("conflict", "That fan alias is already taken. Choose another.", "alias");
+    }
+
+    // Fans are active at once (A30); creators still need an invitation and owner approval.
+    const user = await q.one<{ id: string }>(
+      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at)
+       values ($1, $2, 'member', 'active', $3, $3, 'fan', now()) returning id`,
+      [email, passwordHash, finalAlias],
+    );
+
+    const attributedHandle = c?.handle ?? null;
+    if (c) await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
+
+    await enqueue(
+      q,
+      email,
+      emails.accountCreated({ alias: finalAlias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(user!.id)}` }),
+      user!.id,
+    );
+    const sessionToken = await createSession(user!.id, meta.userAgent, q);
+    const session = await q.one<{ public_id: string }>(`select public_id from app.sessions where id_hash = $1`, [sha256(sessionToken)]);
+    await audit(q, {
+      actorId: user!.id,
+      action: "account.fan_signup",
+      targetType: "user",
+      targetId: user!.id,
+      ipHash: meta.ipHash,
+      metadata: { attributedHandle },
+    });
+
+    const viewer: Viewer = {
+      id: user!.id,
+      role: "member",
+      status: "active",
+      alias: finalAlias,
+      fanAlias: finalAlias,
+      preferredWorkspace: "fan",
+      email,
+      aal: 1,
+      mfa: "none",
+      sessionId: session!.public_id,
+      emailVerified: false,
+    };
+
+    return { sessionToken, userId: user!.id, viewer, creatorHandle: attributedHandle };
+  });
+
+  return done;
+}
+
+/** Resend email verification link for an authenticated unverified user. */
+export async function resendVerificationEmail(viewer: Viewer, meta: { ipHash: string | null }): Promise<boolean> {
+  if (viewer.emailVerified) return false;
+  return system(async (q) => {
+    const u = await q.one<{ email: string; alias: string; verified: boolean }>(
+      `select email::text as email, alias::text as alias, email_verified_at is not null as verified
+         from app.users where id = $1 and status in ('pending', 'active')`,
+      [viewer.id],
+    );
+    if (!u || u.verified) return false;
+    await enqueue(
+      q,
+      u.email,
+      emails.accountCreated({ alias: u.alias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(viewer.id)}` }),
+      viewer.id,
+    );
+    await audit(q, { actorId: viewer.id, action: "account.email_verification_resent", targetType: "user", targetId: viewer.id, ipHash: meta.ipHash });
+    return true;
   });
 }

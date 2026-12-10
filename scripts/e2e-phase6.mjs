@@ -51,7 +51,7 @@ async function signIn(email, opts = desktop, password = PW) {
 // ================================================================ dashboard
 const n = await signIn("nocturne@divafans.test");
 await n.page.goto(`${BASE}/library`);
-check("library: memberships listed", (await n.page.locator("section").filter({ has: n.page.getByRole("heading", { name: /Active subscriptions|Memberships/i }) }).getByRole("article").count()) >= 3);
+check("library: memberships listed", (await n.page.locator("section").filter({ has: n.page.getByRole("heading", { name: /Subscriptions|Memberships/i }) }).getByRole("article").count()) >= 3);
 check("library: nav item present", await n.page.getByRole("link", { name: /My Access|Library/ }).first().isVisible());
 await shot(n.page, "library-desktop");
 await axe(n.page, "/library @1440");
@@ -78,6 +78,28 @@ await v.page.goto(`${BASE}/library/vault`);
 check("member without memberships: empty vault", (await v.page.getByRole("list", { name: "Unlocked posts" }).count()) === 0);
 const filtered = await n.page.goto(`${BASE}/library/vault?creator=isadora`);
 check("vault filter by creator", filtered.ok() && (await n.page.getByText("Showing @isadora").isVisible()));
+
+// ================================================================ likes and comments
+const tile = tiles.first();
+const like = tile.getByRole("button", { name: /^Like/ });
+await like.click();
+await tile.locator('button[aria-pressed="true"]').waitFor();
+await n.page.reload();
+check("like survives a reload", (await like.getAttribute("aria-pressed")) === "true");
+await tile.getByRole("button", { name: /^Comments/ }).click();
+const sheet = n.page.getByRole("dialog", { name: "Comments" });
+await sheet.getByLabel("Add a comment").fill("E2E comment");
+await sheet.getByRole("button", { name: "Post comment" }).click();
+await sheet.getByRole("list", { name: "Comments" }).getByText("E2E comment", { exact: true }).waitFor();
+await shot(n.page, "comments-desktop");
+await axe(n.page, "comments sheet @1440");
+await sheet.getByLabel("Add a comment").fill("message me on telegram");
+await sheet.getByRole("button", { name: "Post comment" }).click();
+check("unsafe comment is refused", await sheet.getByRole("alert").first().waitFor().then(() => true));
+await sheet.getByRole("button", { name: /^Remove/ }).click();
+await sheet.getByText("No comments yet.").waitFor();
+check("own comment can be removed", true);
+await n.page.keyboard.press("Escape");
 
 // ================================================================ purchases
 await n.page.goto(`${BASE}/library/purchases`);
@@ -130,7 +152,7 @@ await n.page.waitForURL(/\/c\/isadora#post-/);
 await n.page.goto(`${BASE}/notifications`);
 check("opened notification is read", !/Unread: Isadora Lune posted/.test(await n.page.getByRole("list", { name: "Notifications" }).innerText()));
 const velvetNotes = await v.page.goto(`${BASE}/notifications`);
-check("non-follower got nothing", velvetNotes.ok() && (await v.page.getByText("Nothing yet.").isVisible()));
+check("non-follower got nothing", velvetNotes.ok() && (await v.page.getByText("You're all caught up").isVisible()));
 
 // ================================================================ access
 const o = await signIn("owner@divafans.test");
@@ -138,6 +160,41 @@ check("owner /library → 404 (admin only)", (await o.page.goto(`${BASE}/library
 const anonPage = await anon.newPage();
 await anonPage.goto(`${BASE}/library/vault`);
 check("signed out → sign in", /\/signin/.test(anonPage.url()));
+
+// ================================================================ report a comment
+await c.page.goto(`${BASE}/c/isadora`);
+await c.page.locator("article").filter({ hasText: "E2E fan notice" }).getByRole("button", { name: /^Comments/ }).click();
+await c.page.getByLabel("Add a comment").fill("E2E reported comment");
+await c.page.getByRole("button", { name: "Post comment" }).click();
+await c.page.getByRole("list", { name: "Comments" }).getByText("E2E reported comment", { exact: true }).waitFor();
+const setLocale = (value) => n.ctx.addCookies([{ name: "mk_locale", value, url: BASE }]);
+for (const [lang, comments, report] of [["ar", "التعليقات", "إبلاغ"], ["fr", "Commentaires", "Signaler"]]) {
+  await setLocale(lang);
+  await n.page.goto(`${BASE}/c/isadora`);
+  await n.page.locator("article").filter({ hasText: "E2E fan notice" }).getByRole("button", { name: new RegExp(`^${comments}`) }).click();
+  const button = n.page.getByRole("dialog", { name: comments }).getByRole("button", { name: new RegExp(`^${report}`) });
+  await button.waitFor();
+  check(`comments are translated (${lang})`, true);
+  await shot(n.page, `comments-${lang}`);
+  await axe(n.page, `comments sheet, ${lang} @1440`);
+}
+await n.page.getByRole("dialog", { name: "Commentaires" }).getByRole("button", { name: /^Signaler/ }).click();
+const reportSheet = n.page.getByRole("dialog", { name: "Signaler ce commentaire" });
+await reportSheet.getByRole("button", { name: "Envoyer le signalement" }).click();
+await reportSheet.getByText("Choisissez un motif.", { exact: true }).waitFor();
+check("report errors are translated", true);
+await reportSheet.getByLabel("Harcèlement ou menaces").check();
+await shot(n.page, "report-comment-fr");
+await axe(n.page, "report comment sheet @1440");
+await reportSheet.getByRole("button", { name: "Envoyer le signalement" }).click();
+await reportSheet.getByText("va examiner votre signalement").waitFor();
+check("comment report filed", true);
+await setLocale("en");
+await o.page.goto(`${BASE}/admin/moderation`);
+const reported = o.page.getByRole("article").filter({ hasText: "E2E reported comment" });
+await reported.getByRole("button", { name: "Hide comment" }).click();
+await reported.getByText("Comment hidden.").waitFor();
+check("owner can hide a reported comment", await reported.getByRole("button", { name: "Restore comment" }).isVisible());
 
 // ================================================================ mobile
 const nm = await signIn("nocturne@divafans.test", mobile);
@@ -147,6 +204,11 @@ for (const p of ["/library", "/library/vault", "/library/memberships", "/library
   const ov = await nm.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(`mobile ${p}: no horizontal overflow`, ov <= 0, String(ov));
 }
+await nm.page.goto(`${BASE}/library/vault`);
+await nm.page.getByRole("button", { name: /^Comments/ }).first().click();
+await nm.page.getByRole("dialog", { name: "Comments" }).getByText("No comments yet.").waitFor();
+await axe(nm.page, "comments sheet @390");
+await shot(nm.page, "comments-mobile");
 await nm.page.goto(`${BASE}/library`);
 await shot(nm.page, "library-mobile");
 check("mobile nav has My Access", await nm.page.getByRole("navigation", { name: /Mobile Fan View navigation|Club/ }).last().getByRole("link", { name: /My Access|Library/ }).isVisible());

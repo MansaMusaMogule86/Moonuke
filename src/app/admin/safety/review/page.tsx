@@ -1,3 +1,4 @@
+import { ProtectedMedia } from "@/components/club/ProtectedMedia";
 import type { Metadata } from "next";
 import { Badge } from "@/components/ui/Badge";
 import { requireViewer } from "@/server/auth/request";
@@ -30,6 +31,11 @@ export default async function ReviewPage() {
               </div>
               <p className="mt-3 text-[15px] text-ivory">{p.teaser}</p>
               {p.body && <p className="mt-2 whitespace-pre-wrap text-[14px] text-stone">{p.body}</p>}
+              {p.files.length > 0 && (
+                <div className="relative mt-4 aspect-[4/5] w-full max-w-[320px] overflow-hidden rounded-[var(--radius-md)] border border-line bg-ink">
+                  <ProtectedMedia src={p.files} alt={`Files in the post “${p.teaser}”`} />
+                </div>
+              )}
               <p className="mt-2 text-[13px] text-ash">{p.published_at ? `Publishes ${when(p.published_at)}` : "Draft"} · updated {when(p.updated_at)}</p>
               <div className="mt-4"><ReviewDecision id={p.id} /></div>
             </li>

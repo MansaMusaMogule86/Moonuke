@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/Field";
 import { idle } from "@/lib/forms";
 import { createPostAction, deletePostAction, updatePostAction } from "@/server/actions/studio";
 import type { StudioPost } from "@/server/services/studio";
+import { UploadPicker } from "./UploadPicker";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** ISO → value for <input type="datetime-local"> in the viewer's own time zone. */
@@ -19,7 +20,7 @@ function toLocalInput(iso: string | null) {
 }
 
 /** Composer for a new or existing post. Every rule is re-checked on the server. */
-export function PostComposer({ post }: { post?: StudioPost }) {
+export function PostComposer({ post, uploadsEnabled = false }: { post?: StudioPost; uploadsEnabled?: boolean }) {
   const [state, action] = useActionState(post ? updatePostAction : createPostAction, idle);
   const router = useRouter();
   const v = state.values;
@@ -31,6 +32,7 @@ export function PostComposer({ post }: { post?: StudioPost }) {
   const scheduleIso = local && !Number.isNaN(new Date(local).getTime()) ? new Date(local).toISOString() : "";
   const publishId = useId();
   const locked = !!post?.purchased;
+  const [uploading, setUploading] = useState(false);
 
   if (state.status === "success") {
     return (
@@ -81,7 +83,27 @@ export function PostComposer({ post }: { post?: StudioPost }) {
           <div />
         )}
       </div>
-      <p className="text-[12px] leading-relaxed text-ash">Uploads aren&apos;t available yet. Posts show a placeholder study until media storage is approved.</p>
+      {uploadsEnabled ? (
+        <UploadPicker initial={post?.uploads ?? []} disabled={locked} error={state.fields?.uploads} onBusy={setUploading} />
+      ) : (
+        <p className="text-[12px] leading-relaxed text-ash">Uploads aren&apos;t available yet. Posts show a placeholder study until media storage is approved.</p>
+      )}
+      <Select
+        label="Disappears"
+        name="expires"
+        defaultValue={v?.expires ?? (post ? "keep" : "never")}
+        disabled={access === "ppv"}
+        error={state.fields?.expires}
+      >
+        {post && <option value="keep">{post.expiresAt ? "Keep the current time" : "Never"}</option>}
+        <option value="never">{post ? "Never (keep it)" : "Never"}</option>
+        <option value="1">After 24 hours</option>
+        <option value="7">After 7 days</option>
+        <option value="30">After 30 days</option>
+      </Select>
+      <p className="-mt-5 text-[12px] leading-relaxed text-ash">
+        {access === "ppv" ? "Pay-per-view posts stay: buyers keep access." : post?.expiresAt ? `Currently disappears ${new Date(post.expiresAt).toLocaleString()}.` : "The post and its files are deleted for good at that time."}
+      </p>
 
       <fieldset aria-describedby={`${publishId}-h`}>
         <legend className="eyebrow mb-3 text-stone">When</legend>
@@ -107,7 +129,7 @@ export function PostComposer({ post }: { post?: StudioPost }) {
         </>
       )}
       <div className="flex flex-wrap gap-3">
-        <Submit>{post ? "Save changes" : publish === "now" ? "Publish" : publish === "schedule" ? "Schedule" : "Save draft"}</Submit>
+        <Submit disabled={uploading}>{uploading ? "Waiting for uploads…" : post ? "Save changes" : publish === "now" ? "Publish" : publish === "schedule" ? "Schedule" : "Save draft"}</Submit>
         <Link href="/studio/posts" className="inline-flex h-11 items-center px-3 text-[14px] text-stone underline decoration-line-strong underline-offset-4 hover:text-ivory">Cancel</Link>
       </div>
     </form>

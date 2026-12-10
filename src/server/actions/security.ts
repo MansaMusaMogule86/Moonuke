@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import type { FormState } from "@/lib/forms";
 import { getViewer, requestMeta, requireViewer, setWorkspaceCookie } from "@/server/auth/request";
+import { trustThisDevice } from "@/server/auth/trustedDevice";
 import { deliverPending } from "@/server/email/outbox";
 import { isAppError } from "@/server/errors";
 import { changePassword, revokeOtherSessions, revokeOwnSession } from "@/server/services/account";
@@ -35,6 +36,7 @@ export async function verifyChallengeAction(_prev: FormState, fd: FormData): Pro
     await hit(`mfa:user:${viewer.id}`, LIMITS.mfaChallenge);
     await hitIp("mfa", meta.ipHash, LIMITS.mfaChallengeIp);
     await verifyChallenge(viewer, parsed.data, meta);
+    await trustThisDevice(viewer.id);
     await setWorkspaceCookie(viewer.role === "creator" ? "studio" : "fan");
     flush();
   } catch (e) {

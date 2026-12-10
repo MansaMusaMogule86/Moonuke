@@ -48,7 +48,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
               <Link
                 href={x.v === "open" ? "/admin/moderation" : `/admin/moderation?view=${x.v}`}
                 aria-current={view === x.v ? "page" : undefined}
-                className={cn("block rounded-full px-4 py-2 text-[13px]", view === x.v ? "bg-gold text-ink" : "text-stone hover:text-ivory")}
+                className={cn("block rounded-full px-4 py-2 text-[13px]", view === x.v ? "bg-fill-gold text-on-gold" : "text-stone hover:text-ivory")}
               >
                 {x.label}
               </Link>

@@ -10,6 +10,7 @@ import {
 import { AppError } from "@/server/errors";
 import { formatCreatorPublicName } from "@/lib/creatorName";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
+import { sanitizeInternalPath } from "@/lib/safePath";
 import { checkText } from "@/server/ai/safety";
 import { getOnboarding } from "./creatorOnboarding";
 
@@ -88,13 +89,7 @@ export async function resolvePostLoginDestination(
   viewer: Viewer,
   requestedNext?: string | null,
 ): Promise<string> {
-  const safeNext =
-    requestedNext &&
-    requestedNext.startsWith("/") &&
-    !requestedNext.startsWith("//") &&
-    !requestedNext.includes("\\")
-      ? requestedNext.trim()
-      : null;
+  const safeNext = sanitizeInternalPath(requestedNext);
 
   if (viewer.mfa === "pending") {
     return safeNext ? `/signin/verify?next=${encodeURIComponent(safeNext)}` : "/signin/verify";

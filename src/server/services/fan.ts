@@ -2,7 +2,7 @@ import "server-only";
 import { asViewer } from "@/server/db";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { signMediaUrl } from "@/server/media/sign";
+import { mediaSrc } from "@/server/media/sign";
 import { formatMoney } from "@/server/payments";
 import type { PortraitStudy } from "@/components/ui/Portrait";
 import { formatCreatorPublicName } from "@/lib/creatorName";
@@ -131,6 +131,7 @@ export type VaultItem = {
   mediaCount: number;
   publishedAt: string;
   media: string[];
+  liked: boolean;
   creator: CreatorRef;
 };
 
@@ -147,11 +148,12 @@ export async function myVault(viewer: Viewer, opts: { creatorHandle?: string; be
   return asViewer(viewer, async (q) => {
     const rows = await q.query<{
       id: string; access: VaultItem["access"]; teaser: string; body: string | null; media_kind: VaultItem["mediaKind"]; media_count: number;
-      published_at: Date; media: unknown[]; purchased: boolean;
+      published_at: Date; media: unknown[]; purchased: boolean; liked: boolean;
       creator_id: string; handle: string; display_name: string; discipline: string; cover: PortraitStudy;
     }>(
       `select p.id, p.access::text as access, p.teaser, pc.body, p.media_kind, p.media_count, p.published_at, pc.media,
               exists (select 1 from app.purchases x where x.post_id = p.id and x.fan_id = $1) as purchased,
+              exists (select 1 from app.post_likes l where l.post_id = p.id and l.fan_id = $1) as liked,
               c.user_id as creator_id, c.handle::text as handle, c.display_name, c.discipline, c.cover
          from app.posts p
          join app.post_content pc on pc.post_id = p.id
@@ -175,7 +177,8 @@ export async function myVault(viewer: Viewer, opts: { creatorHandle?: string; be
         mediaKind: r.media_kind,
         mediaCount: r.media_count,
         publishedAt: new Date(r.published_at).toISOString(),
-        media: (r.media ?? []).map((_, i) => signMediaUrl(r.id, i, viewer.id)),
+        media: (r.media ?? []).map((m, i) => mediaSrc(r.id, i, viewer.id, m)),
+        liked: r.liked,
         creator: creatorOf(r)!,
       })),
       next: rows.length > limit ? new Date(page[page.length - 1].published_at).toISOString() : null,
@@ -273,6 +276,8 @@ export type HomeFeedItem = {
   purchased: boolean;
   body?: string | null;
   media?: string[];
+  /** Present only when unlocked. */
+  liked?: boolean;
   creator: CreatorRef;
   requiredTier: { id: string; kind: "member" | "vip"; priceLabel: string } | null;
 };
@@ -309,6 +314,7 @@ export async function myHomeFeed(viewer: Viewer, opts: { limit?: number } = {}):
       currency: string;
       unlocked: boolean;
       purchased: boolean;
+      liked: boolean;
       body: string | null;
       media: unknown[] | null;
       creator_id: string;
@@ -325,6 +331,7 @@ export async function myHomeFeed(viewer: Viewer, opts: { limit?: number } = {}):
               p.price_cents, p.currency,
               (pc.post_id is not null) as unlocked,
               exists (select 1 from app.purchases pu where pu.post_id = p.id and pu.fan_id = $1) as purchased,
+              exists (select 1 from app.post_likes l where l.post_id = p.id and l.fan_id = $1) as liked,
               pc.body, pc.media,
               c.user_id as creator_id, c.handle::text as handle, c.display_name, c.discipline, c.cover,
               rt.id as req_tier_id, rt.kind::text as req_tier_kind, rt.price_cents as req_tier_price, rt.currency as req_tier_currency
@@ -385,7 +392,8 @@ export async function myHomeFeed(viewer: Viewer, opts: { limit?: number } = {}):
       return {
         ...base,
         body: r.body,
-        media: (r.media ?? []).map((_, i) => signMediaUrl(r.id, i, viewer.id)),
+        media: (r.media ?? []).map((m, i) => mediaSrc(r.id, i, viewer.id, m)),
+        liked: r.liked,
       };
     });
 

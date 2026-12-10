@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <h1 className="text-[32px] leading-tight">Something went wrong.</h1>
             <p className="mt-4 text-[15px] text-stone">Please try again in a moment.</p>
             {error.digest && <p className="mt-3 text-[12px] text-ash">Reference: <code>{error.digest}</code></p>}
-            <button type="button" onClick={() => reset()} className="mt-8 rounded-full bg-gold px-6 py-3 text-[15px] text-ink">
+            <button type="button" onClick={() => reset()} className="mt-8 rounded-full bg-fill-gold px-6 py-3 text-[15px] text-on-gold">
               Try again
             </button>
           </div>

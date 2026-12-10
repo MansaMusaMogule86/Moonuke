@@ -5,7 +5,7 @@ import { PostTile } from "@/components/club/PostTile";
 import { LibraryHeader } from "@/components/fan/LibraryHeader";
 import { toPostView } from "@/components/fan/vault";
 import { Button } from "@/components/ui/Button";
-import { requireViewer } from "@/server/auth/request";
+import { getLocaleCookie, requireViewer } from "@/server/auth/request";
 import { myVault } from "@/server/services/fan";
 
 export const metadata: Metadata = { title: "Unlocked Posts · My Access" };
@@ -14,6 +14,7 @@ const VIA = { purchase: "Purchased", vip: "VIP membership", membership: "Members
 
 export default async function VaultPage({ searchParams }: { searchParams: Promise<{ before?: string; creator?: string }> }) {
   const viewer = await requireViewer("club.follow");
+  const locale = await getLocaleCookie();
   if (viewer.role !== "member" && viewer.role !== "creator") notFound();
   const sp = await searchParams;
   const creator = sp.creator && /^[a-z0-9_]{2,24}$/i.test(sp.creator) ? sp.creator : undefined;
@@ -39,7 +40,7 @@ export default async function VaultPage({ searchParams }: { searchParams: Promis
         <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4" aria-label="Unlocked posts">
           {items.map((i) => (
             <li key={i.id}>
-              <PostTile post={toPostView(i)} />
+              <PostTile post={toPostView(i)} locale={locale} />
               <p className="mt-2 flex flex-wrap gap-x-2 px-1 text-[12px] text-ash">
                 <Link href={q({ creator: i.creator.handle })} className="hover:text-ivory">{i.creator.displayName}</Link>
                 <span aria-hidden>·</span>

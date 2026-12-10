@@ -1,3 +1,4 @@
+import { Smoke } from "@/components/ui/Smoke";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -12,19 +13,19 @@ export type SmokyVariant =
 
 const VARIANT_LIGHTING: Record<SmokyVariant, string> = {
   discover:
-    "bg-[radial-gradient(58%_48%_at_16%_18%,rgb(216_173_82/0.13)_0%,transparent_70%),radial-gradient(52%_46%_at_86%_28%,rgb(245_42_139/0.11)_0%,transparent_72%),radial-gradient(75%_60%_at_50%_75%,rgb(52_16_31/0.42)_0%,transparent_80%)]",
+    "bg-[radial-gradient(58%_48%_at_16%_18%,rgb(216_173_82/0.13)_0%,transparent_70%),radial-gradient(52%_46%_at_86%_28%,rgb(245_42_139/0.11)_0%,transparent_72%),radial-gradient(75%_60%_at_50%_75%,rgb(0_0_0/0.55)_0%,transparent_80%)]",
   steps:
-    "bg-[radial-gradient(60%_50%_at_82%_20%,rgb(216_173_82/0.12)_0%,transparent_70%),radial-gradient(50%_45%_at_18%_65%,rgb(245_42_139/0.10)_0%,transparent_72%),radial-gradient(70%_58%_at_50%_45%,rgb(52_16_31/0.38)_0%,transparent_78%)]",
+    "bg-[radial-gradient(60%_50%_at_82%_20%,rgb(216_173_82/0.12)_0%,transparent_70%),radial-gradient(50%_45%_at_18%_65%,rgb(245_42_139/0.10)_0%,transparent_72%),radial-gradient(70%_58%_at_50%_45%,rgb(0_0_0/0.55)_0%,transparent_78%)]",
   memberships:
-    "bg-[radial-gradient(55%_48%_at_22%_24%,rgb(245_42_139/0.12)_0%,transparent_70%),radial-gradient(60%_52%_at_78%_58%,rgb(216_173_82/0.14)_0%,transparent_72%),radial-gradient(80%_64%_at_50%_50%,rgb(52_16_31/0.46)_0%,transparent_82%)]",
+    "bg-[radial-gradient(55%_48%_at_22%_24%,rgb(245_42_139/0.12)_0%,transparent_70%),radial-gradient(60%_52%_at_78%_58%,rgb(216_173_82/0.14)_0%,transparent_72%),radial-gradient(80%_64%_at_50%_50%,rgb(0_0_0/0.55)_0%,transparent_82%)]",
   creators:
-    "bg-[radial-gradient(58%_50%_at_25%_22%,rgb(216_173_82/0.13)_0%,transparent_70%),radial-gradient(54%_48%_at_84%_72%,rgb(245_42_139/0.11)_0%,transparent_70%),radial-gradient(72%_60%_at_50%_35%,rgb(52_16_31/0.40)_0%,transparent_80%)]",
+    "bg-[radial-gradient(58%_50%_at_25%_22%,rgb(216_173_82/0.13)_0%,transparent_70%),radial-gradient(54%_48%_at_84%_72%,rgb(245_42_139/0.11)_0%,transparent_70%),radial-gradient(72%_60%_at_50%_35%,rgb(0_0_0/0.55)_0%,transparent_80%)]",
   privacy:
-    "bg-[radial-gradient(52%_48%_at_18%_42%,rgb(245_42_139/0.10)_0%,transparent_70%),radial-gradient(56%_50%_at_82%_30%,rgb(216_173_82/0.11)_0%,transparent_72%),radial-gradient(70%_58%_at_50%_60%,rgb(52_16_31/0.36)_0%,transparent_78%)]",
+    "bg-[radial-gradient(52%_48%_at_18%_42%,rgb(245_42_139/0.10)_0%,transparent_70%),radial-gradient(56%_50%_at_82%_30%,rgb(216_173_82/0.11)_0%,transparent_72%),radial-gradient(70%_58%_at_50%_60%,rgb(0_0_0/0.55)_0%,transparent_78%)]",
   faq:
-    "bg-[radial-gradient(54%_48%_at_20%_25%,rgb(216_173_82/0.11)_0%,transparent_70%),radial-gradient(50%_46%_at_82%_68%,rgb(245_42_139/0.09)_0%,transparent_72%),radial-gradient(75%_60%_at_50%_50%,rgb(52_16_31/0.35)_0%,transparent_80%)]",
+    "bg-[radial-gradient(54%_48%_at_20%_25%,rgb(216_173_82/0.11)_0%,transparent_70%),radial-gradient(50%_46%_at_82%_68%,rgb(245_42_139/0.09)_0%,transparent_72%),radial-gradient(75%_60%_at_50%_50%,rgb(0_0_0/0.55)_0%,transparent_80%)]",
   closing:
-    "bg-[radial-gradient(65%_55%_at_50%_35%,rgb(216_173_82/0.15)_0%,transparent_68%),radial-gradient(58%_50%_at_50%_68%,rgb(245_42_139/0.14)_0%,transparent_72%),radial-gradient(85%_70%_at_50%_50%,rgb(52_16_31/0.52)_0%,transparent_84%)]",
+    "bg-[radial-gradient(65%_55%_at_50%_35%,rgb(216_173_82/0.15)_0%,transparent_68%),radial-gradient(58%_50%_at_50%_68%,rgb(245_42_139/0.14)_0%,transparent_72%),radial-gradient(85%_70%_at_50%_50%,rgb(0_0_0/0.55)_0%,transparent_84%)]",
 };
 
 /**
@@ -114,7 +115,7 @@ export function GoldGlowCard({
   return (
     <Tag
       className={cn(
-        "group relative overflow-hidden rounded-[var(--radius-xl)] border bg-[linear-gradient(155deg,rgb(26_20_29/0.88)_0%,rgb(12_10_14/0.95)_58%,rgb(42_15_29/0.52)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.20),0_22px_50px_-24px_rgba(0,0,0,0.92)] transition-all duration-[280ms]",
+        "group relative overflow-hidden rounded-[var(--radius-xl)] border bg-[linear-gradient(155deg,rgb(14_12_15/0.9)_0%,rgb(12_10_14/0.95)_58%,rgb(24_14_20/0.52)_100%)] shadow-[inset_0_1px_0_rgb(243_213_138/0.20),0_22px_50px_-24px_rgba(0,0,0,0.92)] transition-all duration-[280ms]",
         accent === "vip"
           ? "border-gold/55 shadow-[inset_0_1px_0_rgb(243_213_138/0.35),0_24px_60px_-20px_rgba(216,173,82,0.22),0_0_36px_-14px_rgba(245,42,139,0.2)]"
           : accent === "pink"
@@ -190,6 +191,9 @@ export function SmokySection({
         className={cn("pointer-events-none absolute inset-0 -z-20", VARIANT_LIGHTING[variant])}
       />
 
+      {/* Real smoke, the same texture as the signed-in pages, churning slowly. */}
+      <Smoke className="-z-10 opacity-[0.45] [mask-image:radial-gradient(120%_90%_at_50%_45%,#000_35%,transparent_100%)]" />
+
       {/* Soft charcoal smoke plumes (SVG radial clouds, zero external image requests) */}
       <svg
         aria-hidden="true"
@@ -204,7 +208,7 @@ export function SmokySection({
             <stop offset="100%" stopColor="#080709" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`smoke-b-${variant}`} cx="78%" cy="64%" r="46%">
-            <stop offset="0%" stopColor="#34101f" stopOpacity="0.42" />
+            <stop offset="0%" stopColor="#1a1418" stopOpacity="0.35" />
             <stop offset="55%" stopColor="#1b131d" stopOpacity="0.20" />
             <stop offset="100%" stopColor="#080709" stopOpacity="0" />
           </radialGradient>
@@ -275,7 +279,7 @@ export function AtmosphericCTA({ children, className }: { children: ReactNode; c
   return (
     <div
       className={cn(
-        "mk-reveal relative isolate overflow-hidden rounded-[var(--radius-xl)] border border-gold/45 bg-[linear-gradient(145deg,#171119_0%,#0b090d_52%,#260e19_100%)] px-6 py-14 text-center shadow-[inset_0_1px_0_rgb(243_213_138/0.35),0_32px_80px_-24px_rgba(0,0,0,0.95),0_0_60px_-20px_rgba(245,42,139,0.22)] md:px-14 md:py-20",
+        "mk-reveal relative isolate overflow-hidden rounded-[var(--radius-xl)] border border-gold/45 bg-[linear-gradient(145deg,#0f0d10_0%,#060507_52%,#170b11_100%)] px-6 py-14 text-center shadow-[inset_0_1px_0_rgb(243_213_138/0.35),0_32px_80px_-24px_rgba(0,0,0,0.95),0_0_60px_-20px_rgba(245,42,139,0.22)] md:px-14 md:py-20",
         className,
       )}
     >

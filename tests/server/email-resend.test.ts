@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { deliverPending, enqueue, PermanentDeliveryError, platformAlertRecipient, resendTransport, senderFor, type Transport } from "@/server/email/outbox";
+import { deliverPending, enqueue, PermanentDeliveryError, platformAlertRecipient, resendTransport, senderFor, smtpUrlFor, type Transport } from "@/server/email/outbox";
 import { emails } from "@/server/email/templates";
 import { _resetEnvCache, productionProblems } from "@/server/env";
 import { recordAdminAction } from "@/server/security/monitor";
@@ -103,6 +103,16 @@ describe("configuration", () => {
     expect(productionProblems({ ...base, RESEND_API_KEY: undefined })).toContain("EMAIL_TRANSPORT=resend requires RESEND_API_KEY.");
     expect(productionProblems({ ...base, RESEND_API_KEY: FAKE_KEY, EMAIL_FROM: undefined, WELCOME_EMAIL_FROM: undefined })).toContainEqual(expect.stringMatching(/requires EMAIL_FROM, or both/));
     expect(productionProblems({ ...base, RESEND_API_KEY: FAKE_KEY }).filter((p) => /resend/i.test(p))).toEqual([]);
+  });
+
+  it("logs security emails in to their own mailbox when SECURITY_SMTP_URL is set", () => {
+    setEnv({ SMTP_URL: "smtps://welcome@mail.test:465", SECURITY_SMTP_URL: undefined });
+    expect(smtpUrlFor("password_reset")).toBe("smtps://welcome@mail.test:465");
+    setEnv({ SECURITY_SMTP_URL: "smtps://security@mail.test:465" });
+    expect(smtpUrlFor("password_reset")).toBe("smtps://security@mail.test:465");
+    expect(smtpUrlFor("security_alert")).toBe("smtps://security@mail.test:465");
+    expect(smtpUrlFor("invitation")).toBe("smtps://welcome@mail.test:465");
+    setEnv({ SMTP_URL: undefined, SECURITY_SMTP_URL: undefined });
   });
 
   it("picks the sender by purpose and routes platform alerts to the security mailbox", () => {

@@ -2,13 +2,14 @@ import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { Button } from "@/components/ui/Button";
-import { RECRUIT_COOKIE } from "@/server/auth/request";
+import { getViewer, RECRUIT_COOKIE } from "@/server/auth/request";
 import { requestMeta } from "@/server/auth/request";
 import { isAppError } from "@/server/errors";
 import { inspectInvitation } from "@/server/services/accounts";
 import { hitIp, LIMITS } from "@/server/services/rateLimit";
 import { ActivateForm } from "./ActivateForm";
 import { ApplyForm } from "./ApplyForm";
+import { UpgradeForm } from "./UpgradeForm";
 
 // The token is a credential: never index it, never leak it in a Referer.
 export const metadata: Metadata = { title: "Your invitation", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -43,9 +44,17 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           </p>
         }
       >
-        <Button href="/signin" variant="outline">
-          I already have an account
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button href="/signin" variant="outline">
+            I already have an account
+          </Button>
+          <Button href="/#creators" variant="ghost">
+            Creator Access
+          </Button>
+          <Button href="/" variant="ghost">
+            Back home
+          </Button>
+        </div>
       </AuthShell>
     );
   }
@@ -59,11 +68,29 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         lede={
           <p>
             Creator accounts are by invitation only. Enter the temporary password you were given separately, then
-            choose your own. Next you&apos;ll sign in and set up two-step sign-in before your studio opens.
+            choose your own. Then sign in to open your studio. Two-step sign-in is optional; you can turn it on in Account security.
           </p>
         }
       >
         <ActivateForm token={token} />
+      </AuthShell>
+    );
+  }
+  // A signed-in fan opening a creator link for their own address upgrades that account (A27).
+  const viewer = invitation.role === "creator" && invitation.emailLocked ? await getViewer() : null;
+  if (viewer && viewer.role === "member" && viewer.status === "active" && viewer.mfa !== "pending") {
+    return (
+      <AuthShell
+        eyebrow="Invitation · creator"
+        title={<>Turn your account into a <em className="text-metal">creator account.</em></>}
+        lede={
+          <p>
+            You&apos;re signed in as a fan. Choose your creator name and your account becomes a creator account. Our team
+            then reviews it, and Studio opens once it&apos;s approved. This link only works for the address it was sent to.
+          </p>
+        }
+      >
+        <UpgradeForm token={token} />
       </AuthShell>
     );
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/ui/DatePicker";
 import { useActionState } from "react";
 import { FormMessage, Select, Submit } from "@/components/forms";
 import { Field } from "@/components/ui/Field";
@@ -17,7 +18,7 @@ export function AddParticipantForm() {
       <FormMessage state={state} />
       <Field label="Label (only you and the house see this)" name="label" maxLength={60} defaultValue={state.status === "success" ? "" : v.label} error={state.fields?.label} />
       <Field label="Full legal name" name="legalName" maxLength={120} autoComplete="off" error={state.fields?.legalName} />
-      <Field label="Date of birth" name="dateOfBirth" type="date" autoComplete="off" error={state.fields?.dateOfBirth} hint="Everyone must be 18 or older." />
+      <DatePicker label="Date of birth" name="dateOfBirth" error={state.fields?.dateOfBirth} hint="Everyone must be 18 or older." />
       <div className="grid gap-6 sm:grid-cols-2">
         {/* Keyed so it remounts with the echoed choice: React's form reset would otherwise clear it. */}
         <Select key={v.documentType ?? ""} label="ID document seen" name="documentType" defaultValue={v.documentType ?? ""} error={state.fields?.documentType}>
@@ -40,7 +41,7 @@ export function AddConsentForm({ participantId }: { participantId: string }) {
       <input type="hidden" name="participantId" value={participantId} />
       <Field label="What the consent covers" name="scope" maxLength={500} defaultValue={state.status === "success" ? "" : state.values?.scope} error={state.fields?.scope} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date signed" name="signedOn" type="date" defaultValue={state.status === "success" ? "" : state.values?.signedOn} error={state.fields?.signedOn} />
+        <DatePicker label="Date signed" name="signedOn" defaultValue={state.status === "success" ? "" : state.values?.signedOn} error={state.fields?.signedOn} />
         <Field label="Name they signed with" name="signature" maxLength={120} autoComplete="off" error={state.fields?.signature} />
       </div>
       <Submit variant="outline" className={small}>Record consent</Submit>

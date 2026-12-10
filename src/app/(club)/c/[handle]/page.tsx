@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Portrait } from "@/components/ui/Portrait";
 import { ImageReveal, Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/cn";
-import { requireViewer } from "@/server/auth/request";
+import { getLocaleCookie, requireViewer } from "@/server/auth/request";
 import { getProfile } from "@/server/services/club";
 import { PLATFORMS, publicSocials } from "@/server/services/onboarding";
 
@@ -27,6 +27,7 @@ export default async function CreatorPage({
   searchParams?: SP;
 }) {
   const viewer = await requireViewer("club.discover");
+  const locale = await getLocaleCookie();
   const { handle } = await params;
   const rawSp = searchParams ? await searchParams : {};
   const filterParam = Array.isArray(rawSp.filter) ? rawSp.filter[0] : rawSp.filter;
@@ -149,7 +150,7 @@ export default async function CreatorPage({
             )}
             {!p.viewer.isSelf && viewer.role !== "owner" && (
               <div className="mt-4 flex gap-1">
-                <ReportButton targetType="creator" targetId={p.id} label={p.displayName} />
+                <ReportButton targetType="creator" targetId={p.id} label={p.displayName} locale={locale} />
                 <BlockButton targetUserId={p.id} name={p.displayName} />
               </div>
             )}
@@ -177,7 +178,7 @@ export default async function CreatorPage({
               <li key={t.id} className={cn("flex flex-col rounded-[var(--radius-xl)] border p-7 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] md:p-10", isVip ? "border-gold/45 bg-ink-3 shadow-[0_0_48px_-20px_rgba(216,173,82,0.3)]" : "border-line bg-ink-2")}>
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="eyebrow text-gold">{isVip ? "VIP Tier" : "Member Tier"}</p>
+                    <p className="eyebrow text-gold-soft">{isVip ? "VIP Tier" : "Member Tier"}</p>
                     <h3 className={cn("mt-2 font-display text-[40px] leading-none", isVip ? "text-metal" : "text-ivory")}>{t.name}</h3>
                   </div>
                   {seatsLeft != null && (
@@ -259,7 +260,7 @@ export default async function CreatorPage({
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredPosts.map((post) => (
             <li key={post.id}>
-              <PostTile post={post} vipTierId={p.viewer.isSelf ? undefined : vip?.id} memberTierId={p.viewer.isSelf ? undefined : member?.id} canReport={!p.viewer.isSelf && viewer.role !== "owner"} />
+              <PostTile post={post} locale={locale} vipTierId={p.viewer.isSelf ? undefined : vip?.id} memberTierId={p.viewer.isSelf ? undefined : member?.id} canReport={!p.viewer.isSelf && viewer.role !== "owner"} />
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 # Current status
 
-**Branch:** `claude/cool-noether-uvf5h7`. **Last code commit:** `96dd1d2`. **Deployed:** no. **Payments active:** no.
+**Branch:** `feat/auth-onboarding-audit-redesign` (base `claude/cool-noether-uvf5h7`). **Deployed:** no. **Payments active:** no.
 
 **Brand:** **DivaFans** (gold DF logo, black, gold and pink design system). See `docs/design-system.md` and `docs/deployment.md` §7.
 
@@ -124,22 +124,71 @@ Phases 10 and 11 (built, **switched off**; production refuses them):
 
 What's still open is in `docs/NEXT_PHASE.md`.
 
-## Test results (last full local run: `pnpm verify`, Phase 11 working tree on `76bc22a`, PASS, 570 s)
+Launch debug pass (2026-11-29, branch `feat/auth-onboarding-audit-redesign`; decisions A21–A23 in `docs/DECISIONS.md`):
+- **Invitation-only restored.** Recent commits had opened fan sign-up: Google sign-in created active accounts (and recorded 18+ without asking), and `/signup` had an open fan form. Now:
+  - Google signs in existing accounts only (`/signin?oauth=no_account` explains why otherwise).
+  - `registerPublicFan` refuses without a live creator invite link and the `creator_referrals` flag.
+  - `/signup` without an invite link is the creator application only.
+- **Invite-link fans need owner approval.** Both invite-link paths create a `pending` member plus an application (`applications.referral_creator_id`, migration `20261129000002`). The owner approves from the normal queue ("Vouched for by …").
+- **Creator MFA is optional** (owner MFA unchanged). Seeded creators keep a dev factor so the challenge path is tested.
+- **Fixed:** JS colour tokens out of sync with `tokens.css`; hard-coded brand name and domain on Studio and Account pages; browser tests behind the tabbed Settings redesign.
+- **Translated (FR/AR):** all panels and forms on Creator Settings and Account & Settings. Messages returned by server actions and the forms inside Creator Settings (`StudioForms.tsx`) are still English.
+- `pnpm verify` needs `pg_dump` on `PATH` for the backup drill (Windows: `C:\Program Files\PostgreSQL\18\bin`).
+
+Likes and comments (2026-12-03, decision A25): on unlocked posts in creator profiles and the fan library.
+- **Proposed defaults, awaiting the owner:** other fans see a commenter only as "Member", while the post's creator and the house see the alias; like counts are visible to the creator and the house only.
+- The author, the post's creator or the house can remove a comment. It is hidden, not deleted.
+- Comments use the message safety rules and respect blocks and messaging pauses. Members can report a comment; it appears in Admin → Moderation, where the house can hide or restore it, and critical reports hide it at once. When the house hides a comment, its author gets an in-app notification, except during a safeguarding case or when a critical report hid it automatically.
+- The like, comment and report screens are in English, French and Arabic, including their error messages. Server errors elsewhere in the app are still English.
+
+Creator uploads (2026-12-09, decision A29):
+- **Photos and videos on posts:** Studio → Posts → New post has "Add photos or videos" (progress bars, reorder, remove). Files stream to `/api/uploads`, are checked by their bytes, have photo GPS/camera data removed, count against a 5 GB quota, and are stored privately under `MEDIA_DIR`. Fans see them through `/api/media` (signed, per-viewer, 5 minutes; video supports seeking); sets get previous/next controls.
+- **Safety:** every post with uploaded files waits for owner approval in /admin/safety/review (database-enforced, migration `20261212000001`). There is no automated CSAM hash-matching yet.
+- **Disappearing posts:** "Disappears after 24 hours / 7 / 30 days" (not pay-per-view). The daily maintenance job deletes the post; unused files are deleted after 7 days.
+- **Turning it on (VPS):** in `deploy/app.env` set `FEATURE_UPLOADS=on`, `STORAGE_PROVIDER=disk`, `SCAN_PROVIDER=house_review`; the `media` volume comes from `deploy/docker-compose.override.yml`. `backup.sh` archives it daily to `deploy/backups/media-YYYY-MM-DD.tar` (kept `MEDIA_KEEP_DAYS`, default 3, so taken-down files leave backups quickly; skipped with a log line when the disk lacks room). Restore: `docker compose run --rm -v ./backups:/b app tar -xf /b/media-DATE.tar -C /data/media`.
+
+Creator workflow fixes (2026-12-09, decisions A26–A28):
+- **Invitation form:** after an error, Role no longer jumps back to Member (React's form reset turned a refused Creator invite into a Member invite on the second click). Creator invites require the creator's email and are single-use.
+- **Creator addresses:** the two-address limit in code is gone. Approving a creator application or issuing a Creator invitation adds the address (owner at AAL2, RLS, migration `20261211000001`).
+- **Fan → creator:** a signed-in fan who opens a Creator invitation for their own email becomes a pending creator for owner approval.
+- **Sign-out on two addresses:** with `CRM_HOST` set, one session cookie covers the main site and the CRM address, so signing out of one signs out of both.
+
+Owner and creator polish (2026-12-10):
+- **Approval history:** Admin → Applications has a History section under "Awaiting approval": everyone let in or turned away, who invited or vouched for them, when they joined, who decided and when, and notes. Filters for everyone, creators and members. Owners and reviewers only.
+- **Creator names:** every creator-name field (sign-up, invitation application, fan → creator, Studio → Settings) shows a locked "Diva" box; only the name after it is editable. The server strips a typed "Diva".
+- **Password fields:** every shared password field has a show/hide button ("Show characters" / "Hide characters").
+- **Earnings and Referrals:** no longer crash before a creator saves a profile; they point to Settings instead.
+- **Look:** the logo files are now transparent (`*-clear.png`, see `docs/ASSETS.md`), so no box shows behind the logo on blurred or light headers. The smoke is two churning layers (`src/components/ui/Smoke.tsx`) and stays still for people who reduce motion. The homepage hero and header follow the light theme; cards with their own gradient get the light surface in light mode.
+
+Join and sign-in (2026-12-10, decision A30):
+- **Join page (`/signup`):** one page with a Fan / Creator switch (Creator by default; `?mode=fan` or a creator's invite link opens Fan). Fans create an active account at once with email or Google; creators apply and are reviewed. Every Join button on the site leads here. The brand panel stays pinned with the moving smoke.
+- **Fields:** "Your Diva name" and "Profile link" (filled in from the Diva name, shows the full address).
+- **Sign-out:** clears the shared cookie properly and always lands on the website, also from the CRM address.
+- **Not built yet:** Apple sign-in (the owner will set it up).
+- **Email is on (live):** `EMAIL_TRANSPORT=smtp` through the Hostinger mailbox `welcome@divafans.io` (SMTP 465; SPF, DKIM and DMARC already set on divafans.io). Welcome emails (invites, welcome, approvals) are sent from welcome@; security emails (password resets, sign-in and device notices, alerts, digest) are sent from `security@divafans.io` through its own login (`SECURITY_SMTP_URL`, `SECURITY_EMAIL_FROM`), and alerts are delivered to security@ (`SECURITY_EMAIL_TO`). Both passwords live only in the server's `deploy/app.env`. Emails created while sending was off stay suppressed.
+
+## Latest full local run (`pnpm verify`, 2026-12-10)
+All steps pass, run locally (not CI): typecheck, audit, 527 / 527 unit and PostgreSQL tests (58 files), build, env check, every browser suite with axe (44, 70, 67, 47, 39, 53, 44, 21, 52, 22, 33, 11, 34, 30), and the backup and restore drill (92 tables, 166 policies, 120 definer functions, 47 triggers).
+
+## Earlier full run (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
 This was a **local** run. GitHub Actions did not run.
 
 | Step | Result |
 |---|---|
 | TypeScript strict | pass |
 | Dependency audit (`pnpm audit --prod`) | no known vulnerabilities |
-| Vitest: UI and PostgreSQL security tests | 296 / 296 (30 files) |
+| Vitest: UI and PostgreSQL security tests | 466 / 466 (49 files) |
 | Production build, env-safety check | pass |
-| Browser: Phases 1–7 and hardening | 17 / 17, 70 / 70, 66 / 66, 43 / 43, 39 / 39, 41 / 41, 44 / 44, 21 / 21 |
-| Browser: safety, notices, age and regional rules (off), moderators (off) | 52 / 52, 22 / 22, 13 / 13, 11 / 11 |
-| Backup and restore drill | 59 tables, 112 policies, 82 definer functions, 26 triggers matched |
+| Browser: Phases 1–7 and hardening | 44 / 44, 70 / 70, 66 / 66, 47 / 47 *, 39 / 39, 40 / 40, 44 / 44, 21 / 21 |
+| Browser: safety, notices, age and regional rules (off), moderators (off), security monitoring, two-owner | 52 / 52, 22 / 22, 13 / 13, 11 / 11, 34 / 34, 30 / 30 |
+| Backup and restore drill | 92 tables, 166 policies, 108 definer functions, 45 triggers matched |
+
+* Phase 4 failed in that run (a test still expected creator MFA setup to be forced). After the fix and the `SecurityForms` translations, Phases 3 and 4, security monitoring, two-owner and hardening were rerun against a fresh production build: all pass (66, 47, 34, 30, 21). The whole suite was not rerun after that.
 
 ## Known issues and limitations
+- **Legal pages:** sign-up asks people to accept "the Terms, Privacy Policy, and community rules", but there are no Terms or Privacy pages yet. The text needs counsel.
 - **Auth:** our own implementation; the Supabase switch is planned, not done. There's no ID-verification vendor; checks are manual.
-- **Studio:** a cohesive workspace (persistent sidebar + Overview dashboard + Earnings). Blasts are implemented (composer, custom lists, templates, worker, history). Uploads remain inert (no approved storage or scan provider). Earnings is a read-only interface over the payment ledger — payments are off, so it shows availability, not income. Analytics are counts only. See `docs/CREATOR_STUDIO_IMPLEMENTATION.md`.
+- **Studio:** a cohesive workspace (persistent sidebar + Overview dashboard + Earnings). Blasts are implemented (composer, custom lists, templates, worker, history). Photo and video uploads are built (A29) with owner review instead of automated scanning. Earnings is a read-only interface over the payment ledger — payments are off, so it shows availability, not income. Analytics are counts only. See `docs/CREATOR_STUDIO_IMPLEMENTATION.md`.
 - **Messaging:** text only, no attachments (storage not approved) and no paid messages or tips (payments). Updates arrive by polling, not websockets. Not end-to-end encrypted. No separate moderator role. Appeals cover messaging pauses only.
 - **Fan app:** no tips, notification preferences or email or push notifications. The unread badge updates on navigation, not live. Memberships never renew, because there's no billing. Scheduled posts go live silently, with no notification.
 - **Media:** placeholder SVGs only. No uploads, no object storage, no CSAM/NCII hash-matching (required before real uploads).

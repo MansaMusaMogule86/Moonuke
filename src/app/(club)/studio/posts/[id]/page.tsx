@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StudioHeader } from "@/components/studio/StudioHeader";
 import { requireViewer } from "@/server/auth/request";
+import { mediaProviders } from "@/server/media/upload/providers";
 import { myPost } from "@/server/services/studio";
 import { uuid } from "@/server/validation";
 import { DeletePost, PostComposer } from "../PostForms";
@@ -42,7 +43,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         </p>
       )}
       <div className="mt-10 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 md:p-9">
-        <PostComposer post={post} />
+        <PostComposer post={post} uploadsEnabled={mediaProviders() !== null} />
       </div>
       <section aria-labelledby="people-h" className="mt-8 rounded-[var(--radius-xl)] border border-line bg-ink-2 p-6 md:p-9">
         <h2 id="people-h" className="font-display text-[26px] text-ivory">People in this post</h2>

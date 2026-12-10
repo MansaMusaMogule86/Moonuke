@@ -66,8 +66,11 @@ export async function seed(): Promise<SeedResult> {
                  case when $4::text = 'active' then now() end) returning id`,
         [email, pw, role, status, alias],
       ))!.id;
-      // Two-step sign-in is optional for creators, so a seeded creator gets no
-      // factor; they can enrol one from Account security if they choose.
+      // Two-step sign-in is optional for creators; fixture creators have their own dev factor
+      // so the challenge path is exercised (devTotpSecret; e2e helpers use devTotpSecretFor).
+      if (role === "creator") {
+        await q.query(`insert into app.mfa_factors (user_id, secret_enc, confirmed_at) values ($1, $2, now())`, [id, encryptSecret(devTotpSecret(email))]);
+      }
       return id;
     };
 

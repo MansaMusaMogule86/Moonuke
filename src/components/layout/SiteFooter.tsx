@@ -4,13 +4,10 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { LuxuryDivider } from "@/components/home/Atmosphere";
 import { brand } from "@/config/brand";
 
-const cols = [
-  { title: "Explore", links: [["Discover", "/discover"], ["Creators", "/#discover"], ["For Creators", "/#creators"], ["Features", "/#how-it-works"], ["FAQ", "/#faq"]] },
-  { title: "Creators", links: [["Join as a Creator", "/#creators"], ["Privacy and control", "/#privacy"]] },
-  { title: "Account", links: [["Log in", "/signin"], ["Reset password", "/forgot"], ["Report content", "/takedown"]] },
-] as const;
+import { footerColumns, shouldPrefetch } from "@/config/navigation";
 
-export function SiteFooter() {
+export function SiteFooter({ canBrowse = false }: { canBrowse?: boolean }) {
+  const cols = footerColumns(canBrowse);
   return (
     <footer className="relative isolate overflow-hidden bg-ink">
       <LuxuryDivider />
@@ -34,10 +31,14 @@ export function SiteFooter() {
                 <span>{c.title}</span>
               </p>
               <ul className="space-y-1">
-                {c.links.map(([label, href]) => (
-                  <li key={label}>
-                    <Link href={href} className="inline-block py-1.5 text-[14px] text-stone transition-colors hover:text-gold-soft">
-                      {label}
+                {c.links.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      prefetch={shouldPrefetch(item, canBrowse)}
+                      className="inline-block rounded-md py-1.5 text-[14px] text-stone transition-colors hover:text-gold-soft focus-visible:text-gold-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    >
+                      {item.label}
                     </Link>
                   </li>
                 ))}

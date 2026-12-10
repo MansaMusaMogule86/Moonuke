@@ -50,7 +50,7 @@ export function Memberships() {
             </li>
           ))}
         </ul>
-        <div className="mk-reveal mt-6 flex items-start gap-3.5 rounded-[var(--radius-lg)] border border-gold/35 bg-[linear-gradient(145deg,rgb(24_18_27/0.88)_0%,rgb(12_9_14/0.94)_100%)] px-5 py-4 text-[14px] leading-relaxed text-stone shadow-[inset_0_1px_0_rgb(243_213_138/0.18)]">
+        <div className="mk-reveal mt-6 flex items-start gap-3.5 rounded-[var(--radius-lg)] border border-gold/35 bg-[linear-gradient(145deg,rgb(14_12_15/0.9)_0%,rgb(12_9_14/0.94)_100%)] px-5 py-4 text-[14px] leading-relaxed text-stone shadow-[inset_0_1px_0_rgb(243_213_138/0.18)]">
           <PinkAccent variant="diamond" tone="gold" className="mt-1.5" />
           <p>
             <span className="font-medium text-gold-soft">Payments aren&apos;t open yet.</span> Paid memberships and single-post unlocks become available once payments are switched on. Until then nobody is charged, and following is free.

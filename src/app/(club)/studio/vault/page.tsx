@@ -1,3 +1,4 @@
+import { mediaProviders } from "@/server/media/upload/providers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StudioHeader } from "@/components/studio/StudioHeader";
@@ -13,7 +14,7 @@ export default async function StudioVaultPage() {
   if (viewer.role !== "creator") notFound();
 
   const posts = await myPosts(viewer);
-  const uploadsEnabled = process.env.FEATURE_UPLOADS === "1";
+  const uploadsEnabled = mediaProviders() !== null;
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 pb-28 pt-6 md:px-10 md:pt-8">

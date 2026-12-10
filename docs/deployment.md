@@ -37,9 +37,10 @@ Choosing `TRUSTED_PROXY`:
 ## 3. Database
 ```bash
 pnpm db:migrate          # applies supabase/migrations/*.sql once each (or: supabase db push)
-OWNER_EMAIL=… OWNER_ALIAS="The House" OWNER_PASSWORD=… pnpm owner:create
+OWNER_SLOT=OWNER_001 OWNER_EMAIL=… OWNER_PASSWORD=… pnpm owner:create   # Jade
+OWNER_SLOT=OWNER_002 OWNER_EMAIL=… OWNER_PASSWORD=… pnpm owner:create   # Kael Veyre
 ```
-- Exactly one owner can ever exist; a unique index enforces it.
+- Only the two reserved owner accounts can hold the owner role; both are registered 50/50 after the second run.
 - On first sign-in the owner is confined to **mandatory TOTP enrolment**. Store the recovery codes offline.
 - **Never run `pnpm db:seed` against production.** It refuses `NODE_ENV=production`, and it drops schema `app`.
 - Enable point-in-time recovery and daily backups. The audit log is append-only by trigger, so back it up rather than pruning it.

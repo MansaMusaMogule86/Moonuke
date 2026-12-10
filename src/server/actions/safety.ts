@@ -27,8 +27,9 @@ export async function reportAction(_prev: FormState, fd: FormData): Promise<Form
     if (r.critical) after(() => deliverPending().catch(() => {}));
     return {
       status: "success",
+      data: { critical: String(r.critical) },
       message: r.critical
-        ? "Thank you. This was flagged as urgent and the house has been alerted. Reported posts are hidden while they're reviewed."
+        ? "Thank you. This was flagged as urgent and the house has been alerted. Reported posts and comments are hidden while they're reviewed."
         : "Thank you. The house will review your report.",
     };
   } catch (e) {
@@ -71,7 +72,7 @@ export async function moderateAction(_prev: FormState, fd: FormData): Promise<Fo
   if (!parsed.success) return { status: "error", message: "Invalid request.", fields: fieldErrors(parsed.error) };
   try {
     const r = await moderate(viewer, parsed.data.id, parsed.data.action, { note: parsed.data.note, escalationRef: parsed.data.escalationRef }, await requestMeta());
-    const label = { in_review: "Marked in review.", dismiss: "Report dismissed.", hide_post: "Post hidden.", restore_post: "Post restored; report dismissed.", suspend_user: "Account suspended and signed out.", escalate: "Escalation recorded.", resolve: "Resolved." }[parsed.data.action];
+    const label = { in_review: "Marked in review.", dismiss: "Report dismissed.", hide_post: "Post hidden.", restore_post: "Post restored; report dismissed.", hide_comment: "Comment hidden.", restore_comment: "Comment restored; report dismissed.", suspend_user: "Account suspended and signed out.", escalate: "Escalation recorded.", resolve: "Resolved." }[parsed.data.action];
     // No revalidate: the card keeps its result visible (avoids the stale/unmount problem).
     return { status: "success", message: label, data: { status: r.status, postHidden: r.postHidden === undefined ? "" : String(r.postHidden) } };
   } catch (e) {

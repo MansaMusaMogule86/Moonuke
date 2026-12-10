@@ -53,14 +53,14 @@ docker compose ps               # app healthy, cron and backup up, migrate exite
 - **Email.** `EMAIL_TRANSPORT=disabled` works; the owner then shares invitation links by hand. With `smtp`, check that the VPS provider allows outbound 465/587. `resend` uses HTTPS and isn't affected; it needs SPF and DKIM on the sending domain.
 
 ## 4. Create the owner and point DNS
-1. **Create the owner.** The password is read without echoing, so it stays out of the shell history and `ps`:
+1. **Create the two owners**, once each: `OWNER_001` (Jade) and `OWNER_002` (Kael Veyre). Each slot has a reserved account id, and only those ids may hold the owner role. After the second one, both are registered with the 50/50 split. The password is read without echoing, so it stays out of the shell history and `ps`:
    ```bash
-   read -rp "Owner email: " OWNER_EMAIL; read -rsp "Owner password: " OWNER_PASSWORD; echo
-   export OWNER_EMAIL OWNER_PASSWORD OWNER_ALIAS="The House"
-   docker compose run --rm -e OWNER_EMAIL -e OWNER_ALIAS -e OWNER_PASSWORD app pnpm -s owner:create
+   read -rp "Slot (OWNER_001 or OWNER_002): " OWNER_SLOT; read -rp "Owner email: " OWNER_EMAIL; read -rsp "Owner password: " OWNER_PASSWORD; echo
+   export OWNER_SLOT OWNER_EMAIL OWNER_PASSWORD
+   docker compose run --rm -e OWNER_SLOT -e OWNER_EMAIL -e OWNER_PASSWORD app pnpm -s owner:create
    unset OWNER_PASSWORD
    ```
-   The database allows exactly one owner, so a second run changes nothing.
+   Re-running a slot changes nothing. Only these two accounts can open the CRM (`CRM_HOST`).
 2. **Point DNS** at the VPS: A/AAAA for `www` and the apex. Then remove both domains from the Vercel project, so Vercel stops answering and issuing certificates for them. With an HTTP-01 resolver, Traefik gets the Let's Encrypt certificate once DNS resolves to the VPS.
 3. **First sign-in.** The owner is confined to mandatory TOTP enrolment. Store the recovery codes offline.
 

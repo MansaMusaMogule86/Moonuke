@@ -302,7 +302,7 @@ describe("Fan View & Creator Studio Workspace and Identity Separation", () => {
 
     // 12. Fan invitation link (/join/[handle]) vs Creator recruitment link (/recruit/[code])
     const fanInvitePath = `/join/isadora-lune`;
-    const creatorRecruitment = await getOrCreateCreatorRecruitmentLink(creatorViewer);
+    const creatorRecruitment = (await getOrCreateCreatorRecruitmentLink(creatorViewer))!;
     expect(creatorRecruitment.recruitmentPath).toContain("/recruit/");
     expect(fanInvitePath).not.toBe(creatorRecruitment.recruitmentPath);
 
@@ -339,7 +339,7 @@ describe("Fan View & Creator Studio Workspace and Identity Separation", () => {
     expect(normalizeLocale("ar-MA")).toBe("ar");
     expect(localeDirection("ar")).toBe("rtl");
     expect(localeDirection("en")).toBe("ltr");
-    expect(getWorkspaceCopy("ar").switchToFanView).toBe("التبديل إلى واجهة المعجبين");
+    expect(getWorkspaceCopy("ar").switchToFanView).toBe("الانتقال إلى واجهة المعجبين");
     expect(getWorkspaceCopy("fr").switchToCreatorStudio).toBe("Passer au Studio Créateur");
   });
 });

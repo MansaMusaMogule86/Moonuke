@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { _resetEnvCache } from "@/server/env";
 import { myReferralCount, referralCreator, registerFanViaReferral } from "@/server/services/creatorReferral";
+import { decideApplication, listApplications } from "@/server/services/admin";
 import type { SeedResult } from "@/server/seed";
 import { closePool, meta, resetDb, system, viewer } from "./helpers";
 
@@ -32,15 +33,24 @@ describe("creator referral links (fan sign-up)", () => {
     await expect(registerFanViaReferral("isadora", input, meta)).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("creates an active FAN account (never a creator) and records the referral", async () => {
+  it("creates a pending FAN account (never a creator) awaiting owner approval, and records the referral", async () => {
     setFlag("on");
     const r = await registerFanViaReferral("isadora", input, meta);
     expect(r.handle).toBe("isadora");
     const u = await system((q) => q.one<{ id: string; role: string; status: string }>(`select id, role, status from app.users where email = $1`, [input.email]));
-    expect(u).toMatchObject({ role: "member", status: "active" });
+    expect(u).toMatchObject({ role: "member", status: "pending" });
+    const app = await system((q) => q.one<{ status: string; referral_creator_id: string; invitation_id: string | null }>(`select status, referral_creator_id, invitation_id from app.applications where user_id = $1`, [u!.id]));
+    expect(app).toMatchObject({ status: "pending", referral_creator_id: s.creatorIds.isadora, invitation_id: null });
     const ref = await system((q) => q.one<{ creator_id: string }>(`select creator_id from app.creator_referrals where user_id = $1`, [u!.id]));
     expect(ref!.creator_id).toBe(s.creatorIds.isadora);
     expect((await viewer(u!.id)).role).toBe("member");
+
+    // The owner approves it from the normal application queue.
+    const owner = await viewer(s.ownerId);
+    const queued = (await listApplications(owner)).find((a) => a.user_id === u!.id);
+    expect(queued?.referred_by).toBe("Isadora Lune");
+    await decideApplication(owner, queued!.id, "approve", undefined);
+    expect((await viewer(u!.id)).status).toBe("active");
   });
 
   it("a tampered handle or a suspended creator cannot create an account", async () => {

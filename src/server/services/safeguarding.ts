@@ -241,14 +241,15 @@ export async function releaseHold(v: Viewer, holdId: string, reason: string) {
 }
 
 /** Is a report or post tied to a safeguarding case that wasn't cleared? (Used to keep ordinary moderation from closing it.) */
-export async function openCaseFor(input: { reportId?: string; postId?: string }): Promise<boolean> {
+export async function openCaseFor(input: { reportId?: string; postId?: string; commentId?: string }): Promise<boolean> {
   return system(async (q) =>
     !!(await q.one(
       // Anything except "no report required" keeps the content out of ordinary moderation.
       `select 1 from app.safeguarding_cases
         where status <> 'no_report_required' and not (status = 'closed' and external_ref is null)
-          and ((source_type = 'report' and source_id = $1::uuid) or ($2::uuid is not null and subject_post_id = $2::uuid))`,
-      [input.reportId ?? null, input.postId ?? null],
+          and ((source_type = 'report' and source_id = $1::uuid) or ($2::uuid is not null and subject_post_id = $2::uuid)
+            or ($3::uuid is not null and source_type = 'report' and source_id in (select id from app.reports where target_type = 'comment' and target_id = $3::uuid)))`,
+      [input.reportId ?? null, input.postId ?? null, input.commentId ?? null],
     )),
   );
 }

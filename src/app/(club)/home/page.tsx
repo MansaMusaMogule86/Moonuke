@@ -1,53 +1,61 @@
+import { ProtectedMedia } from "@/components/club/ProtectedMedia";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/club/CheckoutButton";
+import { PostActions } from "@/components/club/PostActions";
 import { CreatorPlate } from "@/components/club/CreatorPlate";
 import { Portrait } from "@/components/ui/Portrait";
-import { requireViewer } from "@/server/auth/request";
+import { formatLocalizedDate, formatPlural, t, type MessageKey } from "@/lib/i18n";
+import { getLocaleCookie, requireViewer } from "@/server/auth/request";
 import { myHomeFeed, type HomeFeedItem } from "@/server/services/fan";
 
 export const metadata: Metadata = { title: "Home" };
 
 const ACCESS_STATE_BADGE: Record<
   HomeFeedItem["access"],
-  { lockedLabel: string; unlockedLabel: string; tone: string }
+  { lockedKey: MessageKey; unlockedKey: MessageKey; tone: string }
 > = {
   preview: {
-    lockedLabel: "Free Post",
-    unlockedLabel: "Free Post",
+    lockedKey: "home.badge.free",
+    unlockedKey: "home.badge.free",
     tone: "border-line-strong bg-obsidian/70 text-stone",
   },
   members: {
-    lockedLabel: "Subscription Post",
-    unlockedLabel: "Included in Subscription",
+    lockedKey: "home.badge.subLocked",
+    unlockedKey: "home.badge.subUnlocked",
     tone: "border-gold/35 bg-gold/[0.08] text-gold-soft",
   },
   vip: {
-    lockedLabel: "VIP Subscription Post",
-    unlockedLabel: "Included in VIP",
+    lockedKey: "home.badge.vipLocked",
+    unlockedKey: "home.badge.vipUnlocked",
     tone: "border-gold/45 bg-gold/[0.12] text-gold",
   },
   ppv: {
-    lockedLabel: "Paid Post",
-    unlockedLabel: "Purchased Post",
+    lockedKey: "home.badge.ppvLocked",
+    unlockedKey: "home.badge.ppvUnlocked",
     tone: "border-emerald-500/35 bg-emerald-500/[0.08] text-emerald-300",
   },
 };
 
 export default async function FanHomePage() {
-  const viewer = await requireViewer("club.discover");
+  const [viewer, locale] = await Promise.all([
+    requireViewer("club.discover"),
+    getLocaleCookie(),
+  ]);
   const feed = await myHomeFeed(viewer, { limit: 36 });
 
   return (
     <div className="mx-auto max-w-[980px] px-5 py-8 md:px-10 md:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.24em] text-gold-soft">Home Feed</p>
-          <h1 className="mt-1.5 font-display text-[clamp(30px,4vw,44px)] leading-[1.06] text-ivory">
-            Your followed & subscribed creators.
+          <p className="text-[11px] uppercase tracking-[0.24em] text-gold-soft">
+            {t(locale, "home.eyebrow")}
+          </p>
+          <h1 className="mt-1.5 font-display text-[clamp(30px,4vw,44px)] leading-[1.12] text-ivory">
+            {t(locale, "home.title")}
           </h1>
           <p className="mt-1.5 text-[14px] text-stone">
-            Latest posts from the Diva creators you follow or subscribe to.
+            {t(locale, "home.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -55,33 +63,39 @@ export default async function FanHomePage() {
             href="/discover"
             className="inline-flex h-10 items-center rounded-full border border-line-strong px-4 text-[13px] text-ivory hover:border-gold/50"
           >
-            Explore creators
+            {t(locale, "home.exploreCreators")}
           </Link>
           <Link
             href="/library"
             className="inline-flex h-10 items-center rounded-full border border-line px-4 text-[13px] text-stone hover:text-ivory"
           >
-            My Access
+            {t(locale, "home.myAccess")}
           </Link>
         </div>
       </header>
 
       {!feed.hasConnections || feed.items.length === 0 ? (
         <section className="mt-8 space-y-8">
-          <div className="rounded-[var(--radius-lg)] border border-gold/30 bg-obsidian/70 p-7 md:p-9">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-gold-soft">Welcome to DivaFans</p>
-            <h2 className="mt-2 font-display text-[28px] leading-snug text-ivory">
-              Follow or subscribe to creators to build your personal feed.
-            </h2>
-            <p className="mt-2 max-w-[56ch] text-[14px] leading-relaxed text-stone">
-              When you follow or subscribe to a Diva creator, their free previews, membership updates, and individual unlockable posts appear right here in chronological order.
+          <div className="lux-panel-gold relative overflow-hidden rounded-[var(--radius-xl)] p-7 md:p-10">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgb(242_41_136/0.18),transparent_70%)]"
+            />
+            <p className="relative text-[12px] font-medium tracking-[0.2em] text-gold-soft">
+              {t(locale, "home.welcomeEyebrow")}
             </p>
-            <div className="mt-6">
+            <h2 className="relative mt-2.5 font-display text-[30px] leading-snug text-ivory md:text-[34px]">
+              {t(locale, "home.welcomeTitle")}
+            </h2>
+            <p className="relative mt-2.5 max-w-[58ch] text-[15px] leading-relaxed text-stone">
+              {t(locale, "home.welcomeBody")}
+            </p>
+            <div className="relative mt-7">
               <Link
                 href="/discover"
-                className="inline-flex h-11 items-center rounded-full bg-gold px-6 text-[13px] font-medium tracking-[0.06em] text-ink hover:bg-gold-soft"
+                className="inline-flex h-11 items-center rounded-full bg-[linear-gradient(180deg,var(--mk-fill-gold-soft)_0%,var(--mk-fill-gold)_100%)] px-6 text-[14px] font-medium tracking-[0.04em] text-on-gold shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_10px_28px_-10px_rgb(216_173_88/0.65)] transition hover:brightness-105"
               >
-                Explore creators
+                {t(locale, "home.exploreCreators")}
               </Link>
             </div>
           </div>
@@ -89,24 +103,26 @@ export default async function FanHomePage() {
           {feed.recommendedCreators.length > 0 && (
             <div>
               <div className="mb-4 flex items-baseline justify-between">
-                <h3 className="font-display text-[22px] text-ivory">Available creators to explore</h3>
+                <h3 className="font-display text-[22px] text-ivory">
+                  {t(locale, "home.availableCreators")}
+                </h3>
                 <Link href="/discover" className="text-[13px] text-gold-soft underline underline-offset-4">
-                  See all in Explore
+                  {t(locale, "home.seeAllExplore")}
                 </Link>
               </div>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {feed.recommendedCreators.map((c) => (
-                  <CreatorPlate key={c.id} c={c} />
+                  <CreatorPlate key={c.id} c={c} locale={locale} />
                 ))}
               </div>
             </div>
           )}
         </section>
       ) : (
-        <section aria-label="Personalized creator feed" className="mt-8 space-y-6">
+        <section aria-label={t(locale, "home.feedAria")} className="mt-8 space-y-6">
           {feed.items.map((item) => {
             const badge = ACCESS_STATE_BADGE[item.access];
-            const stateLabel = item.unlocked ? badge.unlockedLabel : badge.lockedLabel;
+            const stateLabel = t(locale, item.unlocked ? badge.unlockedKey : badge.lockedKey);
             const postHref = `/c/${item.creator.handle}#post-${item.id}`;
 
             return (
@@ -129,7 +145,7 @@ export default async function FanHomePage() {
                         {item.creator.displayName}
                       </p>
                       <p className="text-[12px] text-stone">
-                        @{item.creator.handle} · {item.creator.discipline}
+                        <span className="ltr-isolate">@{item.creator.handle}</span> · {item.creator.discipline}
                       </p>
                     </div>
                   </Link>
@@ -145,7 +161,7 @@ export default async function FanHomePage() {
                       {stateLabel}
                     </span>
                     <time dateTime={item.publishedAt} className="text-[12px] text-ash">
-                      {new Date(item.publishedAt).toLocaleDateString("en-US", {
+                      {formatLocalizedDate(item.publishedAt, locale, {
                         month: "short",
                         day: "numeric",
                       })}
@@ -157,13 +173,7 @@ export default async function FanHomePage() {
                 <div className="grid gap-5 p-5 md:grid-cols-[240px_1fr]">
                   <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-md)] border border-line bg-ink">
                     {item.unlocked && item.media?.[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.media[0]}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
+                      <ProtectedMedia src={item.media} alt="" />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_50%_30%,rgba(201,164,107,0.18),transparent_70%),#100d13] p-5 text-center">
                         <span className="grid h-11 w-11 place-items-center rounded-full border border-gold/40 bg-obsidian/80 text-gold">
@@ -174,19 +184,19 @@ export default async function FanHomePage() {
                         </span>
                         <p className="mt-3 text-[11px] uppercase tracking-[0.18em] text-gold-soft">
                           {item.access === "ppv" && item.priceLabel
-                            ? `Unlock for ${item.priceLabel}`
+                            ? t(locale, "home.unlockFor", { price: item.priceLabel })
                             : item.access === "vip"
-                              ? "VIP Members Only"
-                              : "Subscribers Only"}
+                              ? t(locale, "home.vipOnly")
+                              : t(locale, "home.subscribersOnly")}
                         </p>
                       </div>
                     )}
-                    <span className="absolute bottom-2.5 left-2.5 rounded-full border border-line bg-ink/80 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.16em] text-stone backdrop-blur-sm">
+                    <span className="absolute bottom-2.5 start-2.5 rounded-full border border-line bg-ink/80 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.16em] text-stone backdrop-blur-sm">
                       {item.mediaKind === "set"
-                        ? `${item.mediaCount} photos`
+                        ? formatPlural(locale, item.mediaCount, "photos")
                         : item.mediaKind === "video"
-                          ? "Video"
-                          : "Photo"}
+                          ? t(locale, "home.media.video")
+                          : t(locale, "home.media.photo")}
                     </span>
                   </div>
 
@@ -198,12 +208,13 @@ export default async function FanHomePage() {
                       ) : (
                         <p className="mt-2.5 text-[13px] leading-relaxed text-ash">
                           {item.access === "ppv" && item.priceLabel
-                            ? `One-time pay-per-view release (${item.priceLabel}). Unlock once to keep permanent access.`
+                            ? t(locale, "home.locked.ppv", { price: item.priceLabel })
                             : item.access === "vip"
-                              ? `Included with a VIP subscription to ${item.creator.displayName}.`
-                              : `Included with a monthly subscription to ${item.creator.displayName}.`}
+                              ? t(locale, "home.locked.vip")
+                              : t(locale, "home.locked.members")}
                         </p>
                       )}
+                      {item.unlocked && <PostActions postId={item.id} teaser={item.teaser} liked={item.liked} locale={locale} />}
                     </div>
 
                     {/* One obvious primary action */}
@@ -213,30 +224,31 @@ export default async function FanHomePage() {
                           href={postHref}
                           className="inline-flex h-10 items-center rounded-full border border-gold/45 bg-gold/[0.1] px-5 text-[13px] font-medium text-gold-soft hover:bg-gold/[0.18]"
                         >
-                          {item.access === "preview" ? "View post" : "View unlocked post"}
+                          {t(locale, item.access === "preview" ? "home.viewPost" : "home.viewUnlockedPost")}
                         </Link>
                       ) : item.access === "ppv" && item.priceLabel ? (
                         <CheckoutButton target={{ kind: "post", id: item.id }} size="md">
-                          Unlock for {item.priceLabel}
+                          {t(locale, "home.unlockFor", { price: item.priceLabel })}
                         </CheckoutButton>
                       ) : item.requiredTier ? (
                         <CheckoutButton target={{ kind: "tier", id: item.requiredTier.id }} variant="outline" size="md">
-                          Subscribe to access · {item.requiredTier.priceLabel}/mo
+                          {t(locale, "home.subscribeToAccessPrice", { price: item.requiredTier.priceLabel })}
                         </CheckoutButton>
                       ) : (
                         <Link
                           href={`/c/${item.creator.handle}`}
                           className="inline-flex h-10 items-center rounded-full border border-gold/45 px-5 text-[13px] text-gold-soft hover:bg-gold/[0.1]"
                         >
-                          Subscribe to access
+                          {t(locale, "home.subscribeToAccess")}
                         </Link>
                       )}
 
                       <Link
                         href={`/c/${item.creator.handle}`}
-                        className="text-[12px] text-stone underline underline-offset-4 hover:text-ivory"
+                        className="inline-flex items-center gap-1 text-[12px] text-stone underline underline-offset-4 hover:text-ivory"
                       >
-                        Visit {item.creator.displayName} →
+                        <span>{t(locale, "home.visitCreator", { name: item.creator.displayName })}</span>
+                        <span aria-hidden="true" className="inline-block rtl-flip">→</span>
                       </Link>
                     </div>
                   </div>

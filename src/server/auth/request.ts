@@ -6,13 +6,21 @@ import { brand } from "@/config/brand";
 import { env, isProd } from "@/server/env";
 import { clientIp, type TrustedProxy } from "@/server/net/ip";
 import { contextFrom } from "@/server/security/monitor";
+import { isDiscoveryPath, RETURN_PATH_HEADER, signInHref } from "@/lib/safePath";
+import { sharedCookieDomain } from "@/lib/crmHost";
 import { hashIp } from "./crypto";
 import { can, type Permission, type Viewer, type WorkspaceMode } from "./permissions";
 import { normalizeLocale, type Locale } from "@/lib/i18n";
 import { resolveSession, revokeSession, SESSION_TTL_DAYS } from "@/server/services/sessions";
 
-/** `__Host-` pins the cookie to this exact origin over HTTPS (production). */
-export const SESSION_COOKIE = isProd() ? `__Host-${brand.cookiePrefix}_session` : `${brand.cookiePrefix}_session`;
+/**
+ * With a CRM host, the session cookie is shared with it through their common parent domain, so
+ * signing in or out on either address applies to both (A28). `__Host-` can't carry a Domain, so
+ * that case uses `__Secure-` (HTTPS-only). Without a CRM host, `__Host-` pins it to this origin.
+ */
+const SESSION_DOMAIN = isProd() ? sharedCookieDomain(process.env.APP_URL, process.env.CRM_HOST) : undefined;
+const LEGACY_HOST_COOKIE = `__Host-${brand.cookiePrefix}_session`;
+export const SESSION_COOKIE = !isProd() ? `${brand.cookiePrefix}_session` : SESSION_DOMAIN ? `__Secure-${brand.cookiePrefix}_session` : LEGACY_HOST_COOKIE;
 export const WORKSPACE_COOKIE = `${brand.cookiePrefix}_workspace`;
 export const LOCALE_COOKIE = `${brand.cookiePrefix}_locale`;
 /** Remembers a validated creator recruitment code until the creator applies (90 days, HttpOnly, Lax). */
@@ -25,6 +33,7 @@ export async function setSessionCookie(token: string) {
     secure: isProd(),
     sameSite: "lax",
     path: "/",
+    domain: SESSION_DOMAIN,
     maxAge: SESSION_TTL_DAYS * 24 * 60 * 60,
   });
 }
@@ -63,7 +72,14 @@ export async function clearSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await revokeSession(token);
-  jar.delete(SESSION_COOKIE);
+  // Same attributes as when set: browsers ignore a __Secure- cookie deletion that lacks Secure.
+  jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: isProd(), sameSite: "lax", path: "/", domain: SESSION_DOMAIN, maxAge: 0 });
+  // A per-host cookie from before A28 would otherwise linger on this address.
+  if (SESSION_COOKIE !== LEGACY_HOST_COOKIE && jar.get(LEGACY_HOST_COOKIE)) {
+    const legacy = jar.get(LEGACY_HOST_COOKIE)!.value;
+    await revokeSession(legacy);
+    jar.delete({ name: LEGACY_HOST_COOKIE, path: "/", secure: true });
+  }
 }
 
 /**
@@ -85,6 +101,17 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 });
 
 /**
+ * Where a signed-out visitor is sent. Only the member directory remembers its
+ * destination (/signin?next=/discover…); every other protected route keeps the
+ * plain /signin redirect. The path comes from the proxy, never from the client,
+ * and is re-validated after sign-in by resolvePostLoginDestination.
+ */
+export async function signedOutDestination(): Promise<string> {
+  const requested = (await headers()).get(RETURN_PATH_HEADER);
+  return isDiscoveryPath(requested) ? signInHref(requested) : "/signin";
+}
+
+/**
  * Server-side gate for every protected page and action.
  * - no session → /signin
  * - second factor enrolled but not yet verified in this session → /signin/verify
@@ -93,13 +120,16 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
  * - missing permission → 404 (does not reveal that the route exists)
  * `allowMfaSetup` is used only by the account-security area itself.
  */
-export async function requireViewer(permission?: Permission, opts: { allowMfaSetup?: boolean } = {}): Promise<Viewer> {
+export async function requireViewer(
+  permission?: Permission,
+  opts: { allowMfaSetup?: boolean } = {},
+): Promise<Viewer> {
   const v = await getViewer();
-  if (!v) redirect("/signin");
+  if (!v) redirect(await signedOutDestination());
   if (v.mfa === "pending") redirect("/signin/verify");
   if (v.status !== "active") redirect("/pending");
-  // Two-step sign-in is mandatory for the owner before any owner tools open.
-  // It is optional for creators, who can enable it in Account security.
+  // Two-step sign-in is mandatory for owners everywhere; optional for creators and fans.
+  // (Anyone who has enrolled is still challenged: mfa === "pending" above.)
   if (v.role === "owner" && v.mfa === "none" && !opts.allowMfaSetup) redirect("/account/security?setup=required");
   if (permission && !can(v, permission)) notFound();
   return v;

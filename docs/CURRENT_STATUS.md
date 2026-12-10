@@ -165,7 +165,7 @@ Join and sign-in (2026-12-10, decision A30):
 - **Fields:** "Your Diva name" and "Profile link" (filled in from the Diva name, shows the full address).
 - **Sign-out:** clears the shared cookie properly and always lands on the website, also from the CRM address.
 - **Not built yet:** Apple sign-in (the owner will set it up).
-- **Email is on (live):** `EMAIL_TRANSPORT=smtp` through the Hostinger mailbox `welcome@divafans.io` (SMTP 465; SPF, DKIM and DMARC already set on divafans.io). Every email is sent from welcome@; security alerts go to `security@divafans.io` (`SECURITY_EMAIL_TO`). The password lives only in the server's `deploy/app.env`. Emails created while sending was off stay suppressed.
+- **Email is on (live):** `EMAIL_TRANSPORT=smtp` through the Hostinger mailbox `welcome@divafans.io` (SMTP 465; SPF, DKIM and DMARC already set on divafans.io). Welcome emails (invites, welcome, approvals) are sent from welcome@; security emails (password resets, sign-in and device notices, alerts, digest) are sent from `security@divafans.io` through its own login (`SECURITY_SMTP_URL`, `SECURITY_EMAIL_FROM`), and alerts are delivered to security@ (`SECURITY_EMAIL_TO`). Both passwords live only in the server's `deploy/app.env`. Emails created while sending was off stay suppressed.
 
 ## Latest full local run (`pnpm verify`, 2026-12-10)
 All steps pass, run locally (not CI): typecheck, audit, 527 / 527 unit and PostgreSQL tests (58 files), build, env check, every browser suite with axe (44, 70, 67, 47, 39, 53, 44, 21, 52, 22, 33, 11, 34, 30), and the backup and restore drill (92 tables, 166 policies, 120 definer functions, 47 triggers).

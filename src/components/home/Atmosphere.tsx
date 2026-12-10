@@ -1,3 +1,4 @@
+import { Smoke } from "@/components/ui/Smoke";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -190,16 +191,8 @@ export function SmokySection({
         className={cn("pointer-events-none absolute inset-0 -z-20", VARIANT_LIGHTING[variant])}
       />
 
-      {/* Real smoke photograph, the same texture as the signed-in pages, drifting slowly. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/atmosphere-smoke.jpg"
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        className="mk-smoke-drift pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-[0.32] mix-blend-screen [mask-image:radial-gradient(120%_90%_at_50%_45%,#000_35%,transparent_100%)]"
-      />
+      {/* Real smoke, the same texture as the signed-in pages, churning slowly. */}
+      <Smoke className="-z-10 opacity-[0.45] [mask-image:radial-gradient(120%_90%_at_50%_45%,#000_35%,transparent_100%)]" />
 
       {/* Soft charcoal smoke plumes (SVG radial clouds, zero external image requests) */}
       <svg

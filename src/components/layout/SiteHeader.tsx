@@ -44,7 +44,6 @@ export function SiteHeader({ overlay = false, canBrowse = false }: { overlay?: b
         className={cn(
           "inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-[520ms]",
           overlay ? "fixed" : "sticky",
-          overlay && !solid && "mk-force-dark",
           solid
             ? "border-b border-line bg-ink/88 backdrop-blur-md"
             : "bg-gradient-to-b from-ink/80 via-ink/35 to-transparent",

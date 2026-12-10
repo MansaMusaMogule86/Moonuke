@@ -231,18 +231,14 @@
   padding-block: var(--mk-section);
 }
 
-/* The approved logo art sits on pure black. "lighten" lets the page surface
-   show where the art is black and keeps the gold and pink exactly as drawn. */
+/* The logo art has a transparent background, so it needs no blending and
+   works over blurred headers. Light theme: the gold turns deep gold for contrast. */
 @utility logo-art {
-  mix-blend-mode: lighten;
-  /* Light theme: the gold-on-black PNG becomes deep gold on white, and multiply drops the white. */
   [data-theme="light"] & {
     filter: invert(1) hue-rotate(180deg) saturate(1.6) contrast(1.15);
-    mix-blend-mode: multiply;
   }
   .mk-force-dark & {
     filter: none;
-    mix-blend-mode: lighten;
   }
 }
 
@@ -383,6 +379,20 @@
   }
 }
 
+/* Cards that paint their own gradient (bg-[linear-gradient(...)]) replace the clay-glass
+   hover band, so they must not inherit its 260% background size: it left part of the card bare. */
+main :is(div, section, article, li, a, form).border[class*="bg-[linear-gradient("]:is(.rounded-xl, .rounded-2xl, [class*="rounded-[var(--radius"]) {
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+
+/* Light theme: cards drawn with a hard-coded dark gradient (bg-[linear-gradient(...)])
+   take the light card surface. Unlayered on purpose, so it beats those utilities. */
+[data-theme="light"] main :is(div, section, article, li, a, form).border[class*="bg-[linear-gradient("]:is(.rounded-xl, .rounded-2xl, [class*="rounded-[var(--radius"]):not(.mk-force-dark *) {
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.55) 55%, rgb(179 18 93 / 0.05));
+  box-shadow: inset 0 1.5px 0 #fff, 0 1px 0 rgb(122 88 16 / 0.10), 0 22px 44px -28px rgb(70 40 20 / 0.35);
+}
+
 /* Slow gold light sweep behind the page. */
 .mk-sweep {
   position: absolute;
@@ -422,13 +432,26 @@
 .mk-protected, .mk-protected img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
 @media print { .mk-protected { visibility: hidden; } }
 
-/* Landing-page smoke drifts slowly across each section. */
+/* Smoke: two copies of the smoke photo drift, swirl and breathe against each
+   other at different speeds, so the plumes churn instead of sliding. */
+.mk-smoke-layer { position: absolute; inset: -15%; width: 130%; max-width: none; height: 130%; object-fit: cover; will-change: transform, opacity; }
+.mk-smoke, .mk-smoke-layer + .mk-smoke-layer { mix-blend-mode: screen; }
+/* Light theme: the same smoke, inverted to soft dark wisps and multiplied onto the light page. */
+[data-theme="light"] .mk-smoke:not(.mk-force-dark *), [data-theme="light"] .mk-smoke:not(.mk-force-dark *) .mk-smoke-layer + .mk-smoke-layer { mix-blend-mode: multiply; }
+[data-theme="light"] .mk-smoke:not(.mk-force-dark *) .mk-smoke-layer { filter: invert(1) hue-rotate(180deg) saturate(1.3); }
 @media (prefers-reduced-motion: no-preference) {
-  .mk-smoke-drift { animation: mk-smoke-drift 38s ease-in-out infinite alternate; }
+  .mk-smoke-a { animation: mk-smoke-a 26s ease-in-out infinite alternate; }
+  .mk-smoke-b { animation: mk-smoke-b 19s ease-in-out infinite alternate; }
 }
-@keyframes mk-smoke-drift {
-  from { transform: scale(1.08) translate3d(-2%, 0, 0); }
-  to { transform: scale(1.16) translate3d(2%, -2%, 0); }
+@keyframes mk-smoke-a {
+  0%   { transform: translate3d(-7%, 3%, 0) scale(1.05) rotate(-3deg); opacity: 0.85; }
+  50%  { transform: translate3d(1%, -4%, 0) scale(1.18) rotate(1deg); opacity: 1; }
+  100% { transform: translate3d(8%, 2%, 0) scale(1.1) rotate(4deg); opacity: 0.8; }
+}
+@keyframes mk-smoke-b {
+  0%   { transform: scaleX(-1) translate3d(8%, -3%, 0) scale(1.2) rotate(4deg); opacity: 0.35; }
+  45%  { transform: scaleX(-1) translate3d(-2%, 4%, 0) scale(1.08) rotate(-1deg); opacity: 0.9; }
+  100% { transform: scaleX(-1) translate3d(-9%, -1%, 0) scale(1.25) rotate(-5deg); opacity: 0.5; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .mk-ring-spin { animation: mk-ring-spin 60s linear infinite; }

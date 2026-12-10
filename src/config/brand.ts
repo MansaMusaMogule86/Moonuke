@@ -22,12 +22,12 @@ export const brand = {
   /** Wordmark letters, rendered in Bodoni capitals. */
   wordmark: { text: "DIVA FANS" },
   /**
-   * Approved logo art, on pure black (not transparent): render with the `logo-art` utility.
+   * Approved logo art on a transparent background: render with the `logo-art` utility.
    * `logo` is the full lockup with its empty margin trimmed; `monogram` is the DF mark cropped from it.
-   * Both derive from public/images/brand/diva-fans-logo.png (see docs/ASSETS.md).
+   * Both derive from public/images/brand/diva-fans-logo.png (see docs/ASSETS.md); the -clear files turn its black into transparency.
    */
-  logo: { src: "/images/brand/diva-fans-logo-trimmed.png", width: 1081, height: 877 },
-  monogram: { src: "/images/brand/diva-fans-monogram.png", width: 738, height: 738 },
+  logo: { src: "/images/brand/diva-fans-logo-clear.png", width: 1081, height: 877 },
+  monogram: { src: "/images/brand/diva-fans-monogram-clear.png", width: 738, height: 738 },
   /** How the platform owner is referred to in the UI. */
   houseName: "The House",
   /** Default sender display name for transactional email. */

@@ -1,3 +1,4 @@
+import { Smoke } from "@/components/ui/Smoke";
 import Image from "next/image";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/Button";
@@ -25,7 +26,7 @@ const TRUST = [
 ];
 
 /**
- * Approved DivaFans Smoky Luxury Hero.
+ * Approved DivaFans Smoky Luxury Hero. Follows the site theme (light or dark).
  * Reconstructed as live, responsive, accessible HTML and CSS over the clean,
  * text-free extracted hero artwork (/assets/brand/divafans-hero-smoky.webp).
  * Preserves the obsidian/charcoal smoky atmosphere, champagne gold highlights,
@@ -36,22 +37,15 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="mk-force-dark relative isolate overflow-hidden bg-ink text-ivory lg:min-h-[min(100svh,937px)]"
+      className="relative isolate overflow-hidden bg-ink text-ivory lg:min-h-[min(100svh,937px)]"
     >
       {/* Level 1 Cinematic atmospheric underglow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-20 smoke-cinematic" />
 
       {/* Smoke + gold monogram stage: real drifting smoke, a glowing gold ring and the DF mark. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand/atmosphere-smoke.jpg"
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          className="mk-smoke-drift absolute inset-0 h-full w-full object-cover opacity-[0.55] mix-blend-screen [mask-image:radial-gradient(110%_95%_at_70%_45%,#000_30%,transparent_100%)]"
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(38%_42%_at_72%_42%,rgb(216_173_82/0.20)_0%,transparent_70%),radial-gradient(34%_36%_at_80%_70%,rgb(245_42_139/0.16)_0%,transparent_72%),linear-gradient(90deg,#050405_0%,rgb(5_4_5/0.75)_40%,transparent_75%)]" />
+        <Smoke priority className="opacity-[0.7] [mask-image:radial-gradient(110%_95%_at_70%_45%,#000_30%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(38%_42%_at_72%_42%,rgb(216_173_82/0.20)_0%,transparent_70%),radial-gradient(34%_36%_at_80%_70%,rgb(245_42_139/0.16)_0%,transparent_72%),linear-gradient(90deg,var(--mk-ink)_0%,color-mix(in_srgb,var(--mk-ink)_75%,transparent)_40%,transparent_75%)]" />
       </div>
 
       <div className="hero-mobile-stage relative mt-[56px] grid h-[30svh] min-h-[200px] max-h-[260px] place-items-center sm:mt-[64px] lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-full lg:max-h-none lg:w-[52%]">
@@ -67,7 +61,7 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
             preload
             fetchPriority="high"
             sizes="(min-width: 1024px) 36vw, 56vw"
-            className="relative w-[58%] mix-blend-screen [mask-image:radial-gradient(closest-side,#000_70%,transparent_100%)]"
+            className="logo-art relative w-[58%] [mask-image:radial-gradient(closest-side,#000_70%,transparent_100%)]"
           />
         </div>
       </div>

@@ -153,7 +153,17 @@ Creator workflow fixes (2026-12-09, decisions A26–A28):
 - **Fan → creator:** a signed-in fan who opens a Creator invitation for their own email becomes a pending creator for owner approval.
 - **Sign-out on two addresses:** with `CRM_HOST` set, one session cookie covers the main site and the CRM address, so signing out of one signs out of both.
 
-## Test results (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
+Owner and creator polish (2026-12-10):
+- **Approval history:** Admin → Applications has a History section under "Awaiting approval": everyone let in or turned away, who invited or vouched for them, when they joined, who decided and when, and notes. Filters for everyone, creators and members. Owners and reviewers only.
+- **Creator names:** every creator-name field (sign-up, invitation application, fan → creator, Studio → Settings) shows a locked "Diva" box; only the name after it is editable. The server strips a typed "Diva".
+- **Password fields:** every shared password field has a show/hide button ("Show characters" / "Hide characters").
+- **Earnings and Referrals:** no longer crash before a creator saves a profile; they point to Settings instead.
+- **Look:** the logo files are now transparent (`*-clear.png`, see `docs/ASSETS.md`), so no box shows behind the logo on blurred or light headers. The smoke is two churning layers (`src/components/ui/Smoke.tsx`) and stays still for people who reduce motion. The homepage hero and header follow the light theme; cards with their own gradient get the light surface in light mode.
+
+## Latest full local run (`pnpm verify`, 2026-12-10)
+All steps pass, run locally (not CI): typecheck, audit, 527 / 527 unit and PostgreSQL tests (58 files), build, env check, every browser suite with axe (44, 70, 67, 47, 39, 53, 44, 21, 52, 22, 33, 11, 34, 30), and the backup and restore drill (92 tables, 166 policies, 120 definer functions, 47 triggers).
+
+## Earlier full run (last full local run: `pnpm verify`, launch debug pass on `c0130d1`, 2026-11-29, 1754 s)
 This was a **local** run. GitHub Actions did not run.
 
 | Step | Result |
@@ -169,8 +179,9 @@ This was a **local** run. GitHub Actions did not run.
 * Phase 4 failed in that run (a test still expected creator MFA setup to be forced). After the fix and the `SecurityForms` translations, Phases 3 and 4, security monitoring, two-owner and hardening were rerun against a fresh production build: all pass (66, 47, 34, 30, 21). The whole suite was not rerun after that.
 
 ## Known issues and limitations
+- **Legal pages:** sign-up asks people to accept "the Terms, Privacy Policy, and community rules", but there are no Terms or Privacy pages yet. The text needs counsel.
 - **Auth:** our own implementation; the Supabase switch is planned, not done. There's no ID-verification vendor; checks are manual.
-- **Studio:** a cohesive workspace (persistent sidebar + Overview dashboard + Earnings). Blasts are implemented (composer, custom lists, templates, worker, history). Uploads remain inert (no approved storage or scan provider). Earnings is a read-only interface over the payment ledger — payments are off, so it shows availability, not income. Analytics are counts only. See `docs/CREATOR_STUDIO_IMPLEMENTATION.md`.
+- **Studio:** a cohesive workspace (persistent sidebar + Overview dashboard + Earnings). Blasts are implemented (composer, custom lists, templates, worker, history). Photo and video uploads are built (A29) with owner review instead of automated scanning. Earnings is a read-only interface over the payment ledger — payments are off, so it shows availability, not income. Analytics are counts only. See `docs/CREATOR_STUDIO_IMPLEMENTATION.md`.
 - **Messaging:** text only, no attachments (storage not approved) and no paid messages or tips (payments). Updates arrive by polling, not websockets. Not end-to-end encrypted. No separate moderator role. Appeals cover messaging pauses only.
 - **Fan app:** no tips, notification preferences or email or push notifications. The unread badge updates on navigation, not live. Memberships never renew, because there's no billing. Scheduled posts go live silently, with no notification.
 - **Media:** placeholder SVGs only. No uploads, no object storage, no CSAM/NCII hash-matching (required before real uploads).

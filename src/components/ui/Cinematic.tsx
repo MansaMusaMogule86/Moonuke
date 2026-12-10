@@ -1,3 +1,4 @@
+import { Smoke } from "@/components/ui/Smoke";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -53,8 +54,14 @@ export function CinematicBackdrop({
       {/* Layer 2b: slow gold light sweep */}
       <div className="mk-sweep" />
 
-      {/* Layer 3: Subtle silk smoke / luminous ribbon texture */}
-      {imgSrc && (
+      {/* Layer 3: moving smoke, or the still ribbon texture */}
+      {imgSrc && texture === "smoke" && (
+        <Smoke
+          src={imgSrc}
+          className={cn("lux-mask-soft inset-x-0 bottom-auto top-0 h-[72vh]", variant === "studio" || variant === "auth" ? "opacity-[0.3]" : "opacity-[0.36]")}
+        />
+      )}
+      {imgSrc && texture === "ribbons" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imgSrc}

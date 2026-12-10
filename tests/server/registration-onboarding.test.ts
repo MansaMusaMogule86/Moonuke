@@ -32,29 +32,29 @@ describe("public fan registration & email verification", () => {
     _resetEnvCache();
   });
 
-  it("refuses open sign-up: no invite link, unknown creator, or invite links switched off", async () => {
-    await expect(
-      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123" }, meta),
-    ).rejects.toMatchObject({ code: "forbidden" });
-    await expect(
-      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123", creatorHandle: "nobody-here" }, meta),
-    ).rejects.toMatchObject({ code: "forbidden" });
+  it("opens fan sign-up without an invite link (A30); an unknown or switched-off link is simply not credited", async () => {
+    const open = await registerPublicFan({ email: "open@example.test", password: "very-secure-password-123" }, meta);
+    expect(open.viewer.status).toBe("active");
+    expect(open.creatorHandle).toBeNull();
+    const unknown = await registerPublicFan({ email: "open2@example.test", password: "very-secure-password-123", creatorHandle: "nobody-here" }, meta);
+    expect(unknown.creatorHandle).toBeNull();
     vi.stubEnv("FEATURE_CREATOR_REFERRALS", "off");
     _resetEnvCache();
-    await expect(
-      registerPublicFan({ email: "open@example.test", password: "very-secure-password-123", ...viaInvite }, meta),
-    ).rejects.toMatchObject({ code: "forbidden" });
-    const n = await system((q) => q.one<{ n: number }>(`select count(*)::int as n from app.users where email = 'open@example.test'`));
-    expect(n?.n).toBe(0);
+    const off = await registerPublicFan({ email: "open3@example.test", password: "very-secure-password-123", ...viaInvite }, meta);
+    expect(off.creatorHandle).toBeNull();
+    const refs = await system((q) =>
+      q.one<{ n: number }>(`select count(*)::int as n from app.creator_referrals where user_id = any($1::uuid[])`, [[open.userId, unknown.userId, off.userId]]),
+    );
+    expect(refs?.n).toBe(0);
   });
 
-  it("creates a pending fan account (owner approves) with auto-generated private alias and verification email", async () => {
+  it("creates an active fan account with auto-generated private alias and verification email", async () => {
     const r = await registerPublicFan(
       { email: "new.fan@example.test", password: "very-secure-password-123", ...viaInvite },
       meta,
     );
     expect(r.viewer.role).toBe("member");
-    expect(r.viewer.status).toBe("pending");
+    expect(r.viewer.status).toBe("active");
     expect(r.viewer.fanAlias).toMatch(/^Member [0-9A-F]{6}$/);
 
     const dbUser = await system((q) =>
@@ -64,7 +64,7 @@ describe("public fan registration & email verification", () => {
       ),
     );
     expect(dbUser?.role).toBe("member");
-    expect(dbUser?.status).toBe("pending");
+    expect(dbUser?.status).toBe("active");
     expect(dbUser?.email_verified_at).toBeNull();
 
     // Verification email was queued in outbox
@@ -98,9 +98,9 @@ describe("public fan registration & email verification", () => {
       meta,
     );
     expect(r.creatorHandle).toBe("isadora");
-    // Pending until the owner approves, so even a safe creator return URL waits.
+    // Active at once, so the fan lands back on the creator's page.
     const dest = await resolvePostLoginDestination(r.viewer, `/c/${r.creatorHandle}`);
-    expect(dest).toBe("/pending");
+    expect(dest).toBe("/c/isadora");
 
     const ref = await system((q) =>
       q.one<{ creator_id: string }>(`select creator_id from app.creator_referrals where user_id = $1`, [r.userId]),

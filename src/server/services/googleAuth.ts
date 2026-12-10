@@ -3,7 +3,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { sanitizeInternalPath } from "@/lib/safePath";
 import { appUrl, env, googleAuthEnabled } from "@/server/env";
 import { system } from "@/server/db";
-import { sha256 } from "@/server/auth/crypto";
+import { hashPassword, sha256 } from "@/server/auth/crypto";
+import { featureEnabled } from "@/server/flags";
 import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { audit } from "./audit";
@@ -194,7 +195,7 @@ export async function exchangeGoogleCode(
 
 /**
  * Signs in an existing user linked to Google (or safely links a verified email
- * to an active existing account). Never creates an account (invitation-only).
+ * to an active existing account), or creates an active fan for a new Google email (A30).
  *
  * Security invariants:
  * - Never creates creator or owner accounts.
@@ -328,8 +329,45 @@ export async function authenticateWithGoogle(
       return { sessionToken, viewer, isNewUser: false, attributedHandle: null as string | null };
     }
 
-    // 3. No account: invitation-only, so Google sign-in never creates one.
-    throw new AppError("not_found", "No account uses this Google email. Join with an invitation first.");
+    // 3. No account: open fan sign-up (A30) creates an active fan. Never a creator or owner.
+    // The Join and sign-in pages say that continuing confirms 18+ and the Terms.
+    const alias = `Member ${randomBytes(3).toString("hex").toUpperCase()}`;
+    const user = await q.one<{ id: string }>(
+      `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at, email_verified_at)
+       values ($1, $2, 'member', 'active', $3, $3, 'fan', now(), now()) returning id`,
+      // No usable password until the fan sets one with "Forgot password".
+      [email, await hashPassword(randomBytes(32).toString("hex")), alias],
+    );
+    await q.query(
+      `insert into app.oauth_accounts (user_id, provider, provider_subject, provider_email, email_verified) values ($1, 'google', $2, $3, true)`,
+      [user!.id, profile.sub, email],
+    );
+    const c =
+      handle && featureEnabled("creator_referrals") && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)
+        ? await q.one<{ id: string; handle: string }>(
+            `select c.user_id as id, c.handle::text as handle from app.creators c join app.users u on u.id = c.user_id
+              where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null and u.role = 'creator' and u.status = 'active'`,
+            [handle],
+          )
+        : null;
+    if (c) await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
+    const sessionToken = await createSession(user!.id, meta.userAgent, q);
+    const session = await q.one<{ public_id: string }>(`select public_id from app.sessions where id_hash = $1`, [sha256(sessionToken)]);
+    await audit(q, { actorId: user!.id, action: "account.fan_signup", targetType: "user", targetId: user!.id, ipHash: meta.ipHash, metadata: { google: true, attributedHandle: c?.handle ?? null } });
+    const viewer: Viewer = {
+      id: user!.id,
+      role: "member",
+      status: "active",
+      alias,
+      fanAlias: alias,
+      preferredWorkspace: "fan",
+      email,
+      emailVerified: true,
+      aal: 1,
+      mfa: "none",
+      sessionId: session?.public_id,
+    };
+    return { sessionToken, viewer, isNewUser: true, attributedHandle: c?.handle ?? null };
   });
 
   const ctx = contextFromMeta(meta);

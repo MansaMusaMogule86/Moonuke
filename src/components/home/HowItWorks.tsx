@@ -3,7 +3,7 @@ import { GoldGlowCard, PinkAccent, SmokySection } from "./Atmosphere";
 import { SectionHeading } from "./SectionHeading";
 
 const STEPS = [
-  ["Get your invitation", `${brand.name} is invitation-only for now. Open the personal link you were sent, choose the name creators will see, and we approve your account.`],
+  ["Create your free account", `Join ${brand.name} in seconds with Google or your email, and choose the name creators will see.`],
   ["Follow and choose a membership", "Follow creators for free, then join a membership level when you want more. Each creator sets their own levels and prices."],
   ["Enjoy content and conversations", "See the posts your membership includes and message creators directly. Members can ask us to invite someone they know."],
 ] as const;

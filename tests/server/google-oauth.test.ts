@@ -39,16 +39,19 @@ describe("Google OAuth 2.0 / OIDC Authentication", () => {
     expect(sanitizeOAuthNext("/\\evil")).toBeNull();
   });
 
-  it("never creates an account (invitation-only) and links an existing active account by verified email", async () => {
+  it("creates an active fan for a new Google email (A30) and links an existing active account by verified email", async () => {
     const uniq = randomBytes(4).toString("hex");
     const sub = `google-sub-${uniq}`;
     const email = `gfan-${uniq}@divafans.test`;
 
-    await expect(
-      authenticateWithGoogle({ sub, email, emailVerified: true }, { creatorHandle: "isadora" }, { ipHash: null, userAgent: "vitest-google" }),
-    ).rejects.toMatchObject({ code: "not_found" });
-    const n = await system((q) => q.one<{ n: number }>(`select count(*)::int as n from app.users where email = $1`, [email]));
-    expect(n?.n).toBe(0);
+    const fresh = await authenticateWithGoogle({ sub: `${sub}-new`, email, emailVerified: true }, { creatorHandle: "isadora" }, { ipHash: null, userAgent: "vitest-google" });
+    expect(fresh.isNewUser).toBe(true);
+    const created = await system((q) => q.one<{ role: string; status: string }>(`select role, status from app.users where email = $1`, [email]));
+    expect(created).toEqual({ role: "member", status: "active" });
+    // Signing in again with the same Google account reuses it.
+    const again = await authenticateWithGoogle({ sub: `${sub}-new`, email, emailVerified: true }, {}, { ipHash: null, userAgent: "vitest-google" });
+    expect(again.isNewUser).toBe(false);
+    expect(again.viewer.id).toBe(fresh.viewer.id);
 
     // An existing, active member signs in and their Google sub is linked to the same user.
     const first = await authenticateWithGoogle(

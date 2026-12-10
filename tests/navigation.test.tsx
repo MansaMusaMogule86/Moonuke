@@ -103,9 +103,9 @@ describe("single navigation map (DF-03)", () => {
 });
 
 describe("homepage CTAs (DF-01 / DF-02)", () => {
-  it("hero: Creator Access → /#creators and Sign In to Browse → /discover", () => {
+  it("hero: Join DivaFans → /signup and Sign In to Browse → /discover", () => {
     render(<Hero />);
-    expect(hrefsOf("Creator Access")).toEqual(["/#creators"]);
+    expect(hrefsOf("Join DivaFans")).toEqual(["/signup"]);
     expect(hrefsOf("Sign In to Browse")).toEqual(["/discover"]);
     expect(screen.queryByRole("link", { name: /Discover Creators|Become a Diva/ })).toBeNull();
   });

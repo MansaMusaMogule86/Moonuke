@@ -13,32 +13,27 @@ import { brand } from "@/config/brand";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
 export type RegistrationMode = "fan" | "creator";
-/** No creator invite link: ask first whether the visitor is a fan or a creator. */
-export type EntryChoice = "ask" | "fan-info" | "creator";
 
 type Props = {
   locale?: Locale;
   googleEnabled?: boolean;
   initialMode: RegistrationMode;
-  initialChoice?: EntryChoice;
   creatorHandle?: string | null;
   creatorDisplayName?: string | null;
   nextPath?: string | null;
   recruitCode?: string | null;
 };
 
+/** One Join page: a Fan / Creator switch. Fans sign up straight away (A30); creators apply for review. */
 export function RegistrationFlow({
   locale = "en",
   googleEnabled = false,
   initialMode,
-  initialChoice = "creator",
   creatorHandle,
-  creatorDisplayName,
   nextPath,
   recruitCode,
 }: Props) {
-  const mode = initialMode;
-  const [choice, setChoice] = useState<EntryChoice>(initialChoice);
+  const [mode, setMode] = useState<RegistrationMode>(initialMode);
   const [fanState, fanAction] = useActionState(publicFanSignupAction, idle);
   const [creatorState, creatorAction] = useActionState(creatorApplicationAction, idle);
   const [creatorNamePreview, setCreatorNamePreview] = useState("");
@@ -51,18 +46,58 @@ export function RegistrationFlow({
     ? formatCreatorPublicName(creatorNamePreview)
     : null;
 
-  if (mode === "fan") {
+  if (creatorState.status === "success") {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-          <div>
-            <p className="eyebrow text-[11px] text-gold">
-              {creatorDisplayName ? `${t(locale, "auth.signup.fanCta")} · ${creatorDisplayName}` : t(locale, "auth.signup.fanBadge")}
-            </p>
-            <h2 className="mt-1 font-display text-[24px] text-ivory">{t(locale, "auth.signup.fanFormTitle")}</h2>
-          </div>
+      <div className="space-y-6 rounded-[var(--radius-xl)] border border-gold/40 bg-gold/[0.05] p-6 sm:p-8" role="status">
+        <p className="eyebrow text-gold">{t(locale, "auth.signup.submittedEyebrow")}</p>
+        <h2 className="font-display text-[28px] leading-tight text-ivory">
+          {t(locale, "auth.signup.submittedTitle")}
+        </h2>
+        <p className="text-[14.5px] leading-relaxed text-stone">{creatorState.message}</p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong px-5 text-[13.5px] text-ivory hover:border-gold/60"
+          >
+            {t(locale, "common.returnHome")}
+          </Link>
         </div>
+      </div>
+    );
+  }
 
+  const tabs = [
+    { key: "fan" as const, label: t(locale, "auth.signup.tabFan") },
+    { key: "creator" as const, label: t(locale, "auth.signup.tabCreator") },
+  ];
+
+  return (
+    <div className="space-y-7">
+      <div role="tablist" aria-label={t(locale, "auth.signup.eyebrow")} className="grid grid-cols-2 rounded-full border border-line bg-ink-2 p-1">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={mode === tab.key}
+            onClick={() => setMode(tab.key)}
+            className={
+              mode === tab.key
+                ? "h-11 rounded-full bg-gold/[0.16] text-[14.5px] font-medium text-gold-soft ring-1 ring-gold/40"
+                : "h-11 rounded-full text-[14.5px] text-stone transition-colors hover:text-ivory"
+            }
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-center text-[14.5px] text-stone">
+        {t(locale, mode === "fan" ? "auth.signup.fanIntro" : "auth.signup.creatorIntro")}
+      </p>
+
+      {mode === "fan" ? (
+        <div className="space-y-6">
         {googleEnabled && (
           <GoogleSignInButton
             locale={locale}
@@ -132,104 +167,15 @@ export function RegistrationFlow({
           <Submit className="w-full">{t(locale, "auth.signup.fanCta")}</Submit>
         </form>
 
-        <p className="text-center text-[13.5px] text-stone">
-          {t(locale, "auth.signup.alreadyHave")}{" "}
-          <Link href={signInHref} className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
-            {t(locale, "auth.signin.submit")}
-          </Link>
-        </p>
-      </div>
-    );
-  }
-
-  // mode === "creator"
-  if (creatorState.status === "success") {
-    return (
-      <div className="space-y-6 rounded-[var(--radius-xl)] border border-gold/40 bg-gold/[0.05] p-6 sm:p-8" role="status">
-        <p className="eyebrow text-gold">{t(locale, "auth.signup.submittedEyebrow")}</p>
-        <h2 className="font-display text-[28px] leading-tight text-ivory">
-          {t(locale, "auth.signup.submittedTitle")}
-        </h2>
-        <p className="text-[14.5px] leading-relaxed text-stone">{creatorState.message}</p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link
-            href="/"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-line-strong px-5 text-[13.5px] text-ivory hover:border-gold/60"
-          >
-            {t(locale, "common.returnHome")}
-          </Link>
         </div>
-      </div>
-    );
-  }
-
-  const backButton = initialChoice !== "creator" && (
-    <button type="button" onClick={() => setChoice("ask")} className="text-[13px] text-stone underline decoration-line-strong underline-offset-4 hover:text-gold-soft">
-      {t(locale, "auth.signup.back")}
-    </button>
-  );
-
-  if (choice === "ask") {
-    const cards = [
-      { key: "fan-info" as const, title: t(locale, "auth.signup.fanTitle"), desc: t(locale, "auth.signup.fanDesc"), cta: t(locale, "auth.signup.fanCta"), tone: "text-gold" },
-      { key: "creator" as const, title: t(locale, "auth.signup.creatorTitle"), desc: t(locale, "auth.signup.creatorDesc"), cta: t(locale, "auth.signup.creatorCta"), tone: "text-pink" },
-    ];
-    return (
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {cards.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              onClick={() => setChoice(c.key)}
-              className="rounded-[var(--radius-lg)] border border-line-strong bg-ink-2 p-5 text-start transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-            >
-              <span className="block font-display text-[22px] text-ivory">{c.title}</span>
-              <span className="mt-2 block text-[13.5px] leading-relaxed text-stone">{c.desc}</span>
-              <span className={`mt-4 block text-[13px] font-medium ${c.tone}`}>{c.cta} →</span>
-            </button>
-          ))}
-        </div>
-        <p className="text-center text-[13.5px] text-stone">
-          {t(locale, "auth.signup.alreadyHave")}{" "}
-          <Link href={signInHref} className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
-            {t(locale, "auth.signin.submit")}
-          </Link>
-        </p>
-      </div>
-    );
-  }
-
-  if (choice === "fan-info") {
-    return (
-      <div className="space-y-6">
-        <div className="rounded-[var(--radius-lg)] border border-line-strong bg-ink-2 p-6">
-          <p className="eyebrow text-[11px] text-gold">{t(locale, "auth.signup.fanTitle")}</p>
-          <h2 className="mt-2 font-display text-[24px] text-ivory">{t(locale, "auth.signup.fanHowTitle")}</h2>
-          <p className="mt-3 text-[14.5px] leading-relaxed text-stone">{t(locale, "auth.signup.fanHowBody")}</p>
-          <Link href={signInHref} className="mt-5 inline-block text-[14px] font-medium text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
-            {t(locale, "auth.signin.submit")}
-          </Link>
-        </div>
-        {backButton}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {backButton}
-      <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <p className="eyebrow text-[11px] text-pink">{t(locale, "auth.signup.creatorBadge")}</p>
-          <h2 className="mt-1 font-display text-[24px] text-ivory">{t(locale, "auth.signup.creatorFormTitle")}</h2>
-        </div>
-      </div>
-
-      <div className="rounded-[var(--radius-lg)] border border-line bg-ink-2 p-4 text-[13px] leading-relaxed text-stone">
-        <p className="font-medium text-ivory">{t(locale, "auth.signup.creatorQualTitle")}</p>
-        <p className="mt-1">{t(locale, "auth.signup.creatorQualBody")}</p>
-      </div>
+      ) : (
+        <div className="space-y-6">
+          <details className="group rounded-[var(--radius-lg)] border border-line bg-ink-2/60 text-[13px] leading-relaxed text-stone">
+            <summary className="cursor-pointer list-none px-4 py-3 text-center font-medium text-ivory [&::-webkit-details-marker]:hidden">
+              {t(locale, "auth.signup.viewQualifications")}
+            </summary>
+            <p className="px-4 pb-4">{t(locale, "auth.signup.creatorQualBody")}</p>
+          </details>
 
       <form action={creatorAction} className="space-y-6" noValidate>
         <FormMessage state={creatorState} />
@@ -359,14 +305,16 @@ export function RegistrationFlow({
           </details>
         </fieldset>
 
-        <Field
-          label={t(locale, "auth.signup.recruitCode")}
-          name="recruitmentCode"
-          dir="ltr"
-          maxLength={32}
-          defaultValue={creatorState.values?.recruitmentCode ?? recruitCode ?? ""}
-          error={creatorState.fields?.recruitmentCode}
-        />
+        {(recruitCode || creatorState.values?.recruitmentCode) && (
+          <Field
+            label={t(locale, "auth.signup.recruitCode")}
+            name="recruitmentCode"
+            dir="ltr"
+            maxLength={32}
+            defaultValue={creatorState.values?.recruitmentCode ?? recruitCode ?? ""}
+            error={creatorState.fields?.recruitmentCode}
+          />
+        )}
 
         <div className="space-y-3.5 pt-1">
           <Check
@@ -389,6 +337,8 @@ export function RegistrationFlow({
 
         <Submit className="w-full">{t(locale, "auth.signup.submitCreator")}</Submit>
       </form>
+        </div>
+      )}
 
       <p className="text-center text-[13.5px] text-stone">
         {t(locale, "auth.signup.alreadyHave")}{" "}

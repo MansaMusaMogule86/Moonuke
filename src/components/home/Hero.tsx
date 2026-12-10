@@ -2,11 +2,12 @@ import { Smoke } from "@/components/ui/Smoke";
 import Image from "next/image";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/Button";
-import { CREATOR_ACCESS, directoryItem, shouldPrefetch } from "@/config/navigation";
+import { directoryItem, shouldPrefetch } from "@/config/navigation";
+
 
 const TRUST = [
   {
-    label: "By invitation",
+    label: "Curated creators",
     icon: (
       <path d="M10 2.75a3.25 3.25 0 0 0-3.25 3.25V8.5H5.5A1.25 1.25 0 0 0 4.25 9.75v6A1.25 1.25 0 0 0 5.5 17h9a1.25 1.25 0 0 0 1.25-1.25v-6A1.25 1.25 0 0 0 14.5 8.5h-1.25V6A3.25 3.25 0 0 0 10 2.75Zm-1.75 3.25a1.75 1.75 0 1 1 3.5 0V8.5h-3.5V6Z" />
     ),
@@ -118,12 +119,12 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
 
           <div className="mk-rise-4 mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:items-center sm:gap-3 md:mt-6 lg:mt-8">
             <Button
-              href={CREATOR_ACCESS.href}
+              href="/signup"
               size="lg"
               arrow
               className="h-[46px] w-full px-6 text-[14.5px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_10px_32px_-8px_rgb(216_173_82/0.55)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_14px_40px_-8px_rgb(216_173_82/0.72)] sm:w-auto lg:h-14 lg:px-8 lg:text-[15px]"
             >
-              {CREATOR_ACCESS.label}
+              Join {brand.name}
             </Button>
             <Button
               href={directory.href}

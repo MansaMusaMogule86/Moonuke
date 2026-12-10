@@ -9,7 +9,7 @@ import { googleAuthEnabled } from "@/server/env";
 import { featureEnabled } from "@/server/flags";
 import { referralCreator } from "@/server/services/creatorReferral";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
-import { RegistrationFlow, type EntryChoice, type RegistrationMode } from "./RegistrationFlow";
+import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
 
 export const metadata: Metadata = { title: "Join DivaFans", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -32,10 +32,8 @@ export default async function SignupPage({
   const cookieRecruit = (await cookies()).get(RECRUIT_COOKIE)?.value ?? null;
   const recruitCode = recruit?.trim() || cookieRecruit || null;
 
-  // Invitation-only: the fan form needs a live creator invite link; everyone else applies as a creator.
-  const initialMode: RegistrationMode = creator ? "fan" : "creator";
-  // Without an invite link, ask fan or creator first; a creator referral code or ?mode= skips the question.
-  const initialChoice: EntryChoice = mode === "creator" || recruitCode ? "creator" : mode === "fan" ? "fan-info" : "ask";
+  // Creator tab by default; a creator's invite link or ?mode=fan opens the fan tab.
+  const initialMode: RegistrationMode = creator || mode === "fan" ? "fan" : "creator";
 
   const effectiveNext = safeNext ?? (creator ? `/c/${creator.handle}` : null);
 
@@ -53,13 +51,11 @@ export default async function SignupPage({
           t(locale, "auth.signup.title")
         )
       }
-      lede={<p>{t(locale, "auth.signup.subtitle")}</p>}
     >
       <RegistrationFlow
         locale={locale}
         googleEnabled={googleAuthEnabled()}
         initialMode={initialMode}
-        initialChoice={initialChoice}
         creatorHandle={creator?.handle ?? null}
         creatorDisplayName={creator?.displayName ?? null}
         nextPath={effectiveNext}

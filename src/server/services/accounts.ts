@@ -300,10 +300,9 @@ export type PublicFanSignupInput = {
 };
 
 /**
- * Fan registration through a creator's invite link (role = 'member', status = 'pending'
- *   with an application in the owner's queue; the owner approves before any access).
- * - Invitation-only: refused unless FEATURE_CREATOR_REFERRALS is on and the handle is a
- *   published, active creator. Attribution is always recorded.
+ * Open fan registration (decision A30): role = 'member', status = 'active' at once.
+ * - A creator's invite link (published, active creator; FEATURE_CREATOR_REFERRALS on)
+ *   records that creator as the referrer; otherwise the fan simply joins.
  * - Supports optional anonymous fan alias (auto-generates 'Member <6-hex>' if omitted).
  * - Always creates role = 'member' (never creator/staff/owner).
  * - Enqueues a 7-day HMAC email verification link in the same transaction.
@@ -326,22 +325,21 @@ export async function registerPublicFan(
     }
   }
 
-  // Invitation-only: a fan account needs a live creator invite link (CLAUDE.md non-negotiable rule).
+  // Open fan sign-up (decision A30). A creator's invite link only credits that creator as the referrer.
   const handle = input.creatorHandle?.trim().toLowerCase() || null;
-  if (!featureEnabled("creator_referrals") || !handle || !/^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)) {
-    throw new AppError("forbidden", "Membership is by invitation only. Use your invitation link or a creator's invite link to join.");
-  }
   const passwordHash = await hashPassword(input.password);
 
   const done = await system(async (q) => {
-    const c = await q.one<{ id: string; handle: string }>(
-      `select c.user_id as id, c.handle::text as handle
-         from app.creators c join app.users u on u.id = c.user_id
-        where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
-          and u.role = 'creator' and u.status = 'active'`,
-      [handle],
-    );
-    if (!c) throw new AppError("forbidden", "This invite link isn't valid any more. Ask the creator for a new one.");
+    const c =
+      handle && featureEnabled("creator_referrals") && /^[a-z0-9][a-z0-9-]{1,30}$/.test(handle)
+        ? await q.one<{ id: string; handle: string }>(
+            `select c.user_id as id, c.handle::text as handle
+               from app.creators c join app.users u on u.id = c.user_id
+              where c.handle = $1 and c.visibility = 'listed' and c.published_at is not null
+                and u.role = 'creator' and u.status = 'active'`,
+            [handle],
+          )
+        : null;
 
     const clash = await q.one<{ email_taken: boolean; alias_taken: boolean }>(
       `select exists(select 1 from app.users where email = $1) as email_taken,
@@ -355,16 +353,15 @@ export async function registerPublicFan(
       throw new AppError("conflict", "That fan alias is already taken. Choose another.", "alias");
     }
 
-    // Pending until the owner approves (invitation + approval for every account).
+    // Fans are active at once (A30); creators still need an invitation and owner approval.
     const user = await q.one<{ id: string }>(
       `insert into app.users (email, password_hash, role, status, alias, fan_alias, preferred_workspace, adult_attested_at)
-       values ($1, $2, 'member', 'pending', $3, $3, 'fan', now()) returning id`,
+       values ($1, $2, 'member', 'active', $3, $3, 'fan', now()) returning id`,
       [email, passwordHash, finalAlias],
     );
-    await q.query(`insert into app.applications (user_id, referral_creator_id) values ($1, $2)`, [user!.id, c.id]);
 
-    const attributedHandle = c.handle;
-    await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
+    const attributedHandle = c?.handle ?? null;
+    if (c) await q.query(`insert into app.creator_referrals (creator_id, user_id) values ($1, $2) on conflict do nothing`, [c.id, user!.id]);
 
     await enqueue(
       q,
@@ -386,7 +383,7 @@ export async function registerPublicFan(
     const viewer: Viewer = {
       id: user!.id,
       role: "member",
-      status: "pending",
+      status: "active",
       alias: finalAlias,
       fanAlias: finalAlias,
       preferredWorkspace: "fan",

@@ -11,7 +11,7 @@
    - Detailed references in `docs/phase-*-architecture.md`, `docs/design-system.md`, `docs/deployment.md`, `docs/supabase-auth-migration.md`, `docs/verification-design.md`
 
 ## Non-negotiable rules
-- **Invitation-only.** Never add public sign-up, waitlists or any path that creates an account without a valid invitation **and** owner approval.
+- **Creators are invitation-only.** Never add a path that creates a creator (or owner) account without a valid invitation **and** owner approval. Fans may sign up openly (decision A30 in `docs/DECISIONS.md`).
 - **Single owner.** Exactly one `owner`. Owner powers require MFA (AAL2) in app code **and** in the database (`app.is_owner()` checks `app.aal`).
 - **Server-side authorization in two layers.** Every page and action calls `requireViewer(permission)`, and viewer queries run through `asViewer()` as role `mk_app` under RLS. Hiding a button is never a security control.
 - **Never trust the client** for prices, entitlements, balances, roles or ids of other users.

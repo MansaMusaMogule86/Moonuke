@@ -160,6 +160,12 @@ Owner and creator polish (2026-12-10):
 - **Earnings and Referrals:** no longer crash before a creator saves a profile; they point to Settings instead.
 - **Look:** the logo files are now transparent (`*-clear.png`, see `docs/ASSETS.md`), so no box shows behind the logo on blurred or light headers. The smoke is two churning layers (`src/components/ui/Smoke.tsx`) and stays still for people who reduce motion. The homepage hero and header follow the light theme; cards with their own gradient get the light surface in light mode.
 
+Join and sign-in (2026-12-10, decision A30):
+- **Join page (`/signup`):** one page with a Fan / Creator switch (Creator by default; `?mode=fan` or a creator's invite link opens Fan). Fans create an active account at once with email or Google; creators apply and are reviewed. Every Join button on the site leads here. The brand panel stays pinned with the moving smoke.
+- **Fields:** "Your Diva name" and "Profile link" (filled in from the Diva name, shows the full address).
+- **Sign-out:** clears the shared cookie properly and always lands on the website, also from the CRM address.
+- **Not built yet:** Apple sign-in (the owner will set it up).
+
 ## Latest full local run (`pnpm verify`, 2026-12-10)
 All steps pass, run locally (not CI): typecheck, audit, 527 / 527 unit and PostgreSQL tests (58 files), build, env check, every browser suite with axe (44, 70, 67, 47, 39, 53, 44, 21, 52, 22, 33, 11, 34, 30), and the backup and restore drill (92 tables, 166 policies, 120 definer functions, 47 triggers).
 

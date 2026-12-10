@@ -335,7 +335,9 @@ async function ownerSignIn(opts = desktop) {
   check("decision buttons removed after decision", (await row.getByRole("button", { name: "Approve" }).count()) === 0);
   await row.getByRole("button", { name: "Done" }).click();
   await o.page.waitForTimeout(1200);
-  check("Done refreshes: decided application leaves the queue", (await o.page.getByRole("listitem").filter({ hasText: "satellite@divafans.test" }).count()) === 0);
+  const queue = o.page.getByRole("region", { name: "Awaiting approval" });
+  check("Done refreshes: decided application leaves the queue", (await queue.getByRole("listitem").filter({ hasText: "satellite@divafans.test" }).count()) === 0);
+  check("decided application appears in History with its approver", (await o.page.getByTestId("decision-history").getByRole("listitem").filter({ hasText: "satellite@divafans.test" }).filter({ hasText: /Approved\s*by/ }).count()) === 1);
 
   await o.page.goto(`${BASE}/admin/referrals`);
   const ref = o.page.getByRole("listitem").filter({ hasText: "celeste@example.com" });

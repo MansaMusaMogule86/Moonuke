@@ -7,6 +7,7 @@ import { brand } from "@/config/brand";
 import { t, type Locale } from "@/lib/i18n";
 import { switchLocaleAction } from "@/server/actions/workspace";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Smoke } from "@/components/ui/Smoke";
 
 /**
  * Shell for sign-in, invitation, pending, reset and age-check screens.
@@ -68,17 +69,9 @@ export function AuthShell({
 
   return (
     <div className="min-h-[100svh] bg-ink lg:grid lg:grid-cols-12">
-      <aside className="smoke-cinematic relative hidden overflow-hidden border-e border-line bg-ink-2 lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        {/* Subtle luminous silk ribbon texture aligned with homepage hero */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand/atmosphere-ribbons.jpg"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          aria-hidden="true"
-          className="lux-mask-soft pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.22] mix-blend-screen"
-        />
+      {/* Pinned to the viewport so the logo stays centred however long the form is. */}
+      <aside className="smoke-cinematic relative hidden overflow-hidden border-e border-line bg-ink-2 lg:sticky lg:top-0 lg:col-span-5 lg:flex lg:h-[100svh] lg:flex-col lg:justify-between lg:self-start lg:p-12">
+        <Smoke priority className="opacity-[0.55] [mask-image:radial-gradient(ellipse_90%_80%_at_50%_45%,#000_40%,transparent_95%)]" />
         <div className="relative flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-3 self-start rounded-md">
             <span className="sr-only">{`${brand.name} home`}</span>

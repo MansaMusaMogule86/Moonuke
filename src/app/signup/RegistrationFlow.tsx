@@ -264,7 +264,7 @@ export function RegistrationFlow({
               name="desiredCreatorName"
               required
               placeholder="e.g. Isadora"
-              hint={formattedPreview ? `${formattedPreview}` : "Diva {Name}"}
+              hint={formattedPreview ?? undefined}
               defaultValue={creatorState.values?.desiredCreatorName}
               error={creatorState.fields?.desiredCreatorName}
               onChange={(e) => setCreatorNamePreview(e.target.value)}
@@ -279,7 +279,7 @@ export function RegistrationFlow({
             placeholder="isadora"
             value={handle ?? (suggestedHandle || creatorState.values?.desiredHandle || "")}
             onChange={(e) => setHandle(e.target.value.toLowerCase())}
-            hint={`${brand.siteUrl.replace(/^https?:\/\//, "")}/c/${handle ?? (suggestedHandle || "…")} · ${t(locale, "auth.signup.handleHint")}`}
+            hint={`${brand.siteUrl.replace(/^https?:\/\//, "")}/c/${handle ?? (suggestedHandle || "…")}`}
             error={creatorState.fields?.desiredHandle}
           />
         </div>

@@ -22,6 +22,8 @@ const schema = z.object({
   TRUSTED_PROXY: trustedProxy.default("none"),
   EMAIL_TRANSPORT: z.enum(["dev", "smtp", "resend", "disabled"]).default("dev"),
   SMTP_URL: z.string().optional(),
+  // Optional second SMTP login for security emails (mail hosts that only let a mailbox send as itself).
+  SECURITY_SMTP_URL: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   // Resend (EMAIL_TRANSPORT=resend). Server-only: never prefix with NEXT_PUBLIC_.
   RESEND_API_KEY: z.string().regex(/^re_[A-Za-z0-9_]{16,}$/, "RESEND_API_KEY must be a Resend API key (re_…)").optional(),

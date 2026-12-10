@@ -32,6 +32,12 @@ describe("Google OAuth 2.0 / OIDC Authentication", () => {
     expect(decodeGoogleOAuthCookie(expired)).toBeNull();
   });
 
+  it("lets the privileged path write Google links (RLS is not forced on the owner)", async () => {
+    // Tests run as a superuser, which skips RLS; production's owner login does not.
+    const r = await system((q) => q.one<{ forced: boolean }>(`select relforcerowsecurity as forced from pg_class where oid = 'app.oauth_accounts'::regclass`));
+    expect(r?.forced).toBe(false);
+  });
+
   it("blocks open redirects in sanitizeOAuthNext", () => {
     expect(sanitizeOAuthNext("/c/isadora")).toBe("/c/isadora");
     expect(sanitizeOAuthNext("https://evil.example")).toBeNull();

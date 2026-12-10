@@ -9,7 +9,7 @@ import { googleAuthEnabled } from "@/server/env";
 import { featureEnabled } from "@/server/flags";
 import { referralCreator } from "@/server/services/creatorReferral";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
-import { RegistrationFlow, type RegistrationMode } from "./RegistrationFlow";
+import { RegistrationFlow, type EntryChoice, type RegistrationMode } from "./RegistrationFlow";
 
 export const metadata: Metadata = { title: "Join DivaFans", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -17,9 +17,9 @@ export const dynamic = "force-dynamic";
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ creator?: string; next?: string; recruit?: string }>;
+  searchParams: Promise<{ creator?: string; next?: string; recruit?: string; mode?: string }>;
 }) {
-  const [{ creator: handle, next, recruit }, viewer, locale] = await Promise.all([
+  const [{ creator: handle, next, recruit, mode }, viewer, locale] = await Promise.all([
     searchParams,
     getViewer(),
     getLocaleCookie(),
@@ -34,6 +34,8 @@ export default async function SignupPage({
 
   // Invitation-only: the fan form needs a live creator invite link; everyone else applies as a creator.
   const initialMode: RegistrationMode = creator ? "fan" : "creator";
+  // Without an invite link, ask fan or creator first; a creator referral code or ?mode= skips the question.
+  const initialChoice: EntryChoice = mode === "creator" || recruitCode ? "creator" : mode === "fan" ? "fan-info" : "ask";
 
   const effectiveNext = safeNext ?? (creator ? `/c/${creator.handle}` : null);
 
@@ -57,6 +59,7 @@ export default async function SignupPage({
         locale={locale}
         googleEnabled={googleAuthEnabled()}
         initialMode={initialMode}
+        initialChoice={initialChoice}
         creatorHandle={creator?.handle ?? null}
         creatorDisplayName={creator?.displayName ?? null}
         nextPath={effectiveNext}

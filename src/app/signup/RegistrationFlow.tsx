@@ -12,11 +12,14 @@ import { t, type Locale } from "@/lib/i18n";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
 export type RegistrationMode = "fan" | "creator";
+/** No creator invite link: ask first whether the visitor is a fan or a creator. */
+export type EntryChoice = "ask" | "fan-info" | "creator";
 
 type Props = {
   locale?: Locale;
   googleEnabled?: boolean;
   initialMode: RegistrationMode;
+  initialChoice?: EntryChoice;
   creatorHandle?: string | null;
   creatorDisplayName?: string | null;
   nextPath?: string | null;
@@ -27,12 +30,14 @@ export function RegistrationFlow({
   locale = "en",
   googleEnabled = false,
   initialMode,
+  initialChoice = "creator",
   creatorHandle,
   creatorDisplayName,
   nextPath,
   recruitCode,
 }: Props) {
   const mode = initialMode;
+  const [choice, setChoice] = useState<EntryChoice>(initialChoice);
   const [fanState, fanAction] = useActionState(publicFanSignupAction, idle);
   const [creatorState, creatorAction] = useActionState(creatorApplicationAction, idle);
   const [creatorNamePreview, setCreatorNamePreview] = useState("");
@@ -154,8 +159,62 @@ export function RegistrationFlow({
     );
   }
 
+  const backButton = initialChoice !== "creator" && (
+    <button type="button" onClick={() => setChoice("ask")} className="text-[13px] text-stone underline decoration-line-strong underline-offset-4 hover:text-gold-soft">
+      {t(locale, "auth.signup.back")}
+    </button>
+  );
+
+  if (choice === "ask") {
+    const cards = [
+      { key: "fan-info" as const, title: t(locale, "auth.signup.fanTitle"), desc: t(locale, "auth.signup.fanDesc"), cta: t(locale, "auth.signup.fanCta"), tone: "text-gold" },
+      { key: "creator" as const, title: t(locale, "auth.signup.creatorTitle"), desc: t(locale, "auth.signup.creatorDesc"), cta: t(locale, "auth.signup.creatorCta"), tone: "text-pink" },
+    ];
+    return (
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {cards.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setChoice(c.key)}
+              className="rounded-[var(--radius-lg)] border border-line-strong bg-ink-2 p-5 text-start transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              <span className="block font-display text-[22px] text-ivory">{c.title}</span>
+              <span className="mt-2 block text-[13.5px] leading-relaxed text-stone">{c.desc}</span>
+              <span className={`mt-4 block text-[13px] font-medium ${c.tone}`}>{c.cta} →</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-[13.5px] text-stone">
+          {t(locale, "auth.signup.alreadyHave")}{" "}
+          <Link href={signInHref} className="text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
+            {t(locale, "auth.signin.submit")}
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  if (choice === "fan-info") {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-[var(--radius-lg)] border border-line-strong bg-ink-2 p-6">
+          <p className="eyebrow text-[11px] text-gold">{t(locale, "auth.signup.fanTitle")}</p>
+          <h2 className="mt-2 font-display text-[24px] text-ivory">{t(locale, "auth.signup.fanHowTitle")}</h2>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-stone">{t(locale, "auth.signup.fanHowBody")}</p>
+          <Link href={signInHref} className="mt-5 inline-block text-[14px] font-medium text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold">
+            {t(locale, "auth.signin.submit")}
+          </Link>
+        </div>
+        {backButton}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {backButton}
       <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="eyebrow text-[11px] text-pink">{t(locale, "auth.signup.creatorBadge")}</p>

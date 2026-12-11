@@ -60,6 +60,14 @@ describe("single navigation map (DF-03)", () => {
     expect(primaryNav(true)[1]).toMatchObject({ label: "Browse Creators", href: "/discover" });
   });
 
+  it("footer links every policy page", () => {
+    render(<SiteFooter />);
+    const footer = screen.getByRole("contentinfo");
+    for (const [label, href] of [["Terms", "/terms"], ["Privacy Policy", "/privacy"], ["Content Policy", "/content-policy"], ["Community Guidelines", "/guidelines"], ["Refunds", "/refunds"], ["Contact", "/contact"]]) {
+      expect(hrefsOf(label, footer)).toEqual([href]);
+    }
+  });
+
   it("header and footer agree on every label and destination", () => {
     render(
       <>

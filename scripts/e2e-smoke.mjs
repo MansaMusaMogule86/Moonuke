@@ -121,7 +121,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
 }
 
 // ---- axe-core WCAG 2.1 AA scan
-for (const route of ["/", "/design-system"]) {
+for (const route of ["/", "/design-system", "/terms", "/privacy", "/content-policy", "/guidelines", "/refunds", "/contact"]) {
   for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const ctx = await browser.newContext({ viewport: vp, reducedMotion: "reduce" });
     const page = await ctx.newPage();

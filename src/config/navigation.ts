@@ -35,6 +35,16 @@ export function primaryNav(canBrowse: boolean): readonly NavItem[] {
   return [HOW_IT_WORKS, directoryItem(canBrowse), CREATOR_ACCESS, FEATURES];
 }
 
+/** Policy pages. One list feeds the footer, the sign-up forms and the sitemap. */
+export const LEGAL_LINKS = [
+  { id: "terms", href: "/terms", label: "Terms" },
+  { id: "privacy-policy", href: "/privacy", label: "Privacy Policy" },
+  { id: "content-policy", href: "/content-policy", label: "Content Policy" },
+  { id: "guidelines", href: "/guidelines", label: "Community Guidelines" },
+  { id: "refunds", href: "/refunds", label: "Refunds" },
+  { id: "contact", href: "/contact", label: "Contact" },
+] as const;
+
 /** Footer columns reuse the primary items; only footer-specific links are listed here. */
 export function footerColumns(canBrowse: boolean) {
   return [
@@ -54,6 +64,7 @@ export function footerColumns(canBrowse: boolean) {
         { id: "report", href: "/takedown", label: "Report content" },
       ] as const,
     },
+    { title: "Legal", links: LEGAL_LINKS },
   ] as const;
 }
 

@@ -25,7 +25,7 @@ describe("robots.txt and sitemap", () => {
       rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/invite/", "/reset/", "/verify-email/"] },
       sitemap: "https://www.divafans.io/sitemap.xml",
     });
-    expect(sitemap()).toEqual([{ url: "https://www.divafans.io/" }]);
+    expect(sitemap().map((e) => e.url)).toEqual(["/", "/terms", "/privacy", "/content-policy", "/guidelines", "/refunds", "/contact"].map((p) => `https://www.divafans.io${p}`));
   });
 
   it("Vercel preview: blocks everything and lists nothing, even with an https URL", () => {

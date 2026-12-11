@@ -10,6 +10,7 @@ import { formatCreatorPublicName } from "@/lib/creatorName";
 import { DivaNameField } from "@/components/forms/DivaNameField";
 import { t, type Locale } from "@/lib/i18n";
 import { brand } from "@/config/brand";
+import { LEGAL_LINKS } from "@/config/navigation";
 import { creatorApplicationAction, publicFanSignupAction } from "@/server/actions/auth";
 
 export type RegistrationMode = "fan" | "creator";
@@ -162,6 +163,7 @@ export function RegistrationFlow({
             >
               {t(locale, "auth.signup.acceptTerms")}
             </Check>
+            <PolicyLinks />
           </div>
 
           <Submit className="w-full">{t(locale, "auth.signup.fanCta")}</Submit>
@@ -350,6 +352,7 @@ export function RegistrationFlow({
           >
             {t(locale, "auth.signup.acceptCreatorTerms")}
           </Check>
+          <PolicyLinks />
         </div>
 
         <Submit className="w-full">{t(locale, "auth.signup.submitCreator")}</Submit>
@@ -364,5 +367,21 @@ export function RegistrationFlow({
         </Link>
       </p>
     </div>
+  );
+}
+
+/** The documents the tick box above refers to. New tab, so the half-filled form isn't lost. */
+function PolicyLinks() {
+  return (
+    <p className="text-[13px] text-ash">
+      {LEGAL_LINKS.slice(0, 4).map((l, i) => (
+        <span key={l.id}>
+          {i > 0 && " · "}
+          <a href={l.href} target="_blank" rel="noopener" className="text-gold-soft underline decoration-gold/40 underline-offset-4">
+            {l.label}
+          </a>
+        </span>
+      ))}
+    </p>
   );
 }

@@ -23,7 +23,7 @@ export function SiteFooter({ canBrowse = false }: { canBrowse?: boolean }) {
           </div>
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-stone">{brand.tagline}.</p>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7 md:col-start-6">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-8 md:col-start-5">
           {cols.map((c) => (
             <div key={c.title}>
               <p className="mb-4 flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.2em] text-gold-soft">

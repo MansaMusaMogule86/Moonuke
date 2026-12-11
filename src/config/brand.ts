@@ -28,6 +28,10 @@ export const brand = {
    */
   logo: { src: "/images/brand/diva-fans-logo-clear.png", width: 1081, height: 877 },
   monogram: { src: "/images/brand/diva-fans-monogram-clear.png", width: 738, height: 738 },
+  /** The company that operates the service. Shown on the policy and contact pages only, never the owners' own names. */
+  operator: { legalName: "ADAMAS Talent & Media LLC", jurisdiction: "Wyoming, USA", address: ["30 N Gould St, Ste R", "Sheridan, WY 82801", "United States"] },
+  /** Public contact address for members, creators, legal and privacy requests. */
+  supportEmail: "support@divafans.io",
   /** How the platform owner is referred to in the UI. */
   houseName: "The House",
   /** Default sender display name for transactional email. */

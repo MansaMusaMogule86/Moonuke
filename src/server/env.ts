@@ -76,6 +76,10 @@ const schema = z.object({
   // Google OAuth 2.0 / OIDC (server-only). When both are set, "Continue with Google" is enabled.
   GOOGLE_CLIENT_ID: z.string().min(10).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
+  // Stripe Connect SAMPLE (/stripe-sample): development only, TEST keys only. A live key is refused here.
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_test_[A-Za-z0-9_]+$/, "STRIPE_SECRET_KEY must be a Stripe TEST key (sk_test_… or rk_test_…), never a live key").optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_WEBHOOK_SECRET must start with whsec_").optional(),
+  STRIPE_THIN_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_THIN_WEBHOOK_SECRET must start with whsec_").optional(),
 });
 
 export type Env = z.infer<typeof schema> & { APP_SECRET: string };

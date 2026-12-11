@@ -11,6 +11,7 @@ import { isAppError } from "@/server/errors";
 import * as ob from "@/server/services/onboarding";
 import { approveCreatorApplicationAndInvite, blockCreatorApplication, decideCreatorApplication } from "@/server/services/creatorApplications";
 import { hit, LIMITS } from "@/server/services/rateLimit";
+import { closeApplicationMessages } from "@/server/services/telegram";
 import { email, fieldErrors, uuid } from "@/server/validation";
 
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string).trim() : "");
@@ -104,6 +105,7 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
       await hit(`invite:create:${owner.id}`, LIMITS.invitationCreate);
       const r = await approveCreatorApplicationAndInvite(owner, { id, note, sendEmail }, await requestMeta());
       if (r.emailed) after(() => deliverPending().catch(() => {}));
+      after(() => closeApplicationMessages(id).catch(() => {}));
       // No revalidatePath: it would unmount the card holding the one-time link. "Done" refreshes.
       return {
         status: "success",
@@ -115,6 +117,7 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
     }
     if (decision === "blocked") await blockCreatorApplication(owner, { id, note }, await requestMeta());
     else await decideCreatorApplication(owner, { id, decision: "rejected", note }, await requestMeta());
+    after(() => closeApplicationMessages(id).catch(() => {}));
     revalidatePath("/admin/onboarding");
     revalidatePath("/crm/pipeline");
     return { status: "success", message: decision === "blocked" ? "Application rejected and the email blocked from applying again." : "Application marked rejected." };

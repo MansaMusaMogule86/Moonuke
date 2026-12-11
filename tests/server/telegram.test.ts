@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { _resetEnvCache } from "@/server/env";
-import { blockCreatorApplication, submitCreatorApplication } from "@/server/services/creatorApplications";
-import { handleTelegramUpdate, notifyOwnersOfApplication, type TelegramApi } from "@/server/services/telegram";
+import { blockCreatorApplication, decideCreatorApplication, submitCreatorApplication } from "@/server/services/creatorApplications";
+import { closeApplicationMessages, handleTelegramUpdate, notifyOwnersOfApplication, type TelegramApi } from "@/server/services/telegram";
 import type { SeedResult } from "@/server/seed";
 import { asViewer, closePool, meta, resetDb, rlsError, system, viewer } from "./helpers";
 
@@ -11,7 +11,8 @@ const STRANGER_CHAT = 999888777;
 
 let s: SeedResult;
 let calls: { method: string; body: Record<string, unknown> }[];
-const api: TelegramApi = async (method, body) => void calls.push({ method, body });
+// Like Telegram, sendMessage answers with the new message (its id is what lets us close it later).
+const api: TelegramApi = async (method, body) => ({ message_id: calls.push({ method, body }) });
 
 beforeEach(async () => {
   s = await resetDb();
@@ -184,5 +185,31 @@ describe("block: app-layer and RLS denials", () => {
     const seen = await asViewer(s.memberId, (q) => q.query(`select 1 from app.creator_application_blocks`));
     expect(seen).toHaveLength(0);
     expect(await appStatus(a.id)).toBe("pending");
+  });
+});
+
+describe("closing Telegram messages after a decision", () => {
+  it("a decision on the site edits every announced message and removes its buttons", async () => {
+    const a = await apply();
+    await notifyOwnersOfApplication(a.id, api);
+    await closeApplicationMessages(a.id, api);
+    expect(calls.filter((c) => c.method === "editMessageText")).toHaveLength(0); // still pending: nothing to close
+
+    await decideCreatorApplication(await viewer(s.jadeUserId), { id: a.id, decision: "rejected" }, meta);
+    await closeApplicationMessages(a.id, api);
+    const edits = calls.filter((c) => c.method === "editMessageText");
+    expect(edits.map((e) => [e.body.chat_id, e.body.message_id])).toEqual([[OWNER_CHAT, 1], [444555666, 2]]);
+    expect(String(edits[0].body.text)).toContain("Rejected on the dashboard");
+    expect(edits[0].body.reply_markup).toBeUndefined();
+  });
+
+  it("a press by one owner also closes the other owner's message", async () => {
+    const a = await apply();
+    await notifyOwnersOfApplication(a.id, api);
+    const update = press("reject", a.id);
+    update.callback_query.message.message_id = 1;
+    expect(await handleTelegramUpdate(SECRET, update, api)).toBe(200);
+    const edits = calls.filter((c) => c.method === "editMessageText");
+    expect(edits.map((e) => [e.body.chat_id, e.body.message_id])).toEqual([[OWNER_CHAT, 1], [444555666, 2]]);
   });
 });

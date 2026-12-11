@@ -49,6 +49,7 @@ const callTelegram: TelegramApi = async (method, body) => {
     throw new Error(`telegram ${method} network error: ${e.name}`);
   });
   if (!r.ok) throw new Error(`telegram ${method} ${r.status}`);
+  return ((await r.json()) as { result?: unknown }).result;
 };
 
 /** Telegram being down must never fail the request: email and the dashboard still carry the application. */
@@ -62,18 +63,20 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
  * handle, the applicant's name, email and Telegram (if given), social links and
  * pitch. The owner chose to include the contact details (A31, 2026-12-11).
  */
-export async function notifyOwnersOfApplication(applicationId: string, api: TelegramApi = callTelegram): Promise<void> {
-  const cfg = config();
-  if (!cfg) return;
-  const a = await system((q) =>
-    q.one<{ desired_creator_name: string; desired_handle: string; full_name: string; email: string; telegram: string | null; social_profiles: SubmittedSocialProfile[]; bio_pitch: string | null }>(
-      `select desired_creator_name, desired_handle::text as desired_handle, full_name, email::text as email, telegram, social_profiles, bio_pitch
-         from app.creator_applications where id = $1 and status = 'pending'`,
-      [applicationId],
+type SentMessage = { chat_id: number; message_id: number };
+type ApplicationRow = { status: string; desired_creator_name: string; desired_handle: string; full_name: string; email: string; telegram: string | null; social_profiles: SubmittedSocialProfile[]; bio_pitch: string | null; telegram_messages: SentMessage[] };
+
+const loadApplication = (id: string) =>
+  system((q) =>
+    q.one<ApplicationRow>(
+      `select status, desired_creator_name, desired_handle::text as desired_handle, full_name, email::text as email, telegram, social_profiles, bio_pitch, telegram_messages
+         from app.creator_applications where id = $1`,
+      [id],
     ),
   );
-  if (!a) return;
-  const text = [
+
+const applicationText = (a: ApplicationRow) =>
+  [
     `New creator application · ${brand.name}`,
     `${a.desired_creator_name} (@${a.desired_handle})`,
     "",
@@ -84,6 +87,30 @@ export async function notifyOwnersOfApplication(applicationId: string, api: Tele
     ...a.social_profiles.map((s) => `${s.platform}: ${s.url}`),
     ...(a.bio_pitch ? ["", a.bio_pitch.slice(0, 600)] : []),
   ].join("\n");
+
+/**
+ * Once an application is decided (on the site, or by one owner in Telegram),
+ * show the outcome on every Telegram message that announced it and drop the buttons.
+ * Messages sent before message ids were stored are not known and stay as they are.
+ */
+export async function closeApplicationMessages(applicationId: string, api: TelegramApi = callTelegram, opts: { result?: string; skip?: SentMessage } = {}): Promise<void> {
+  if (!config()) return;
+  const a = await loadApplication(applicationId);
+  if (!a || a.status === "pending") return;
+  const result = opts.result ?? (a.status === "approved" ? "✅ Approved on the dashboard." : "❌ Rejected on the dashboard.");
+  for (const m of a.telegram_messages) {
+    if (opts.skip && m.chat_id === opts.skip.chat_id && m.message_id === opts.skip.message_id) continue;
+    // No reply_markup: the buttons disappear with the edit.
+    await quietly(api, "editMessageText", { ...m, text: `${applicationText(a)}\n\n${result}`, link_preview_options: { is_disabled: true } });
+  }
+}
+
+export async function notifyOwnersOfApplication(applicationId: string, api: TelegramApi = callTelegram): Promise<void> {
+  const cfg = config();
+  if (!cfg) return;
+  const a = await loadApplication(applicationId);
+  if (!a || a.status !== "pending") return;
+  const text = applicationText(a);
   // The CRM is where the owners decide applications; locally it is /crm on the app itself.
   const crm = crmHref();
   const dashboard = `${crm.startsWith("/") ? appUrl() + crm : crm}/pipeline#applications`;
@@ -97,9 +124,12 @@ export async function notifyOwnersOfApplication(applicationId: string, api: Tele
     ...(dashboard.startsWith("https://") ? [[{ text: "Open dashboard", url: dashboard }]] : []),
   ];
   // shortcut: no retry if Telegram is down (the email and dashboard still notify); add an outbox if this proves lossy.
+  const sent: SentMessage[] = [];
   for (const chat_id of cfg.chats) {
-    await quietly(api, "sendMessage", { chat_id, text, reply_markup: { inline_keyboard: keyboard }, link_preview_options: { is_disabled: true } });
+    const r = (await quietly(api, "sendMessage", { chat_id, text, reply_markup: { inline_keyboard: keyboard }, link_preview_options: { is_disabled: true } })) as { message_id?: number } | undefined;
+    if (typeof r?.message_id === "number") sent.push({ chat_id, message_id: r.message_id });
   }
+  if (sent.length) await system((q) => q.query(`update app.creator_applications set telegram_messages = $2::jsonb where id = $1`, [applicationId, JSON.stringify(sent)]));
 }
 
 const updateSchema = z.object({
@@ -226,6 +256,8 @@ export async function handleTelegramUpdate(secretHeader: string | null, body: un
     text: `${cb.message.text ?? "Creator application"}\n\n${result}`,
     link_preview_options: { is_disabled: true },
   });
+  // The other owner's copy of the message gets the same outcome.
+  await closeApplicationMessages(id, api, { result, skip: { chat_id: cb.message.chat.id, message_id: cb.message.message_id } });
   await answer(result, false);
   return 200;
 }

@@ -14,7 +14,7 @@ What the buttons do:
 | Reject | The application is marked rejected. |
 | Block | Rejected, and that email address can never apply again. |
 
-After a press the message is edited to show the outcome and the buttons disappear. A button only ever works once; pressing an old one says "Already decided".
+After a press the message is edited to show the outcome and the buttons disappear. The same happens on every owner's copy, and when the application is decided on the site instead (messages sent before 2026-12-11 are not tracked and keep their buttons). A button only ever works once; pressing an old one says "Already decided".
 
 The Telegram message shows the creator name, the wanted @username, the applicant's real name, email and Telegram username (if they filled it in), their social links and their pitch. Remember these sit in Telegram's chat history.
 

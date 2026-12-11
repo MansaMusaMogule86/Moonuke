@@ -77,7 +77,7 @@ export default async function EarningsPage() {
       <StudioHeader
         eyebrow="Creator Studio"
         title="Earnings, Referrals & Withdrawals"
-        lede="85% creator allocation on every eligible purchase, plus 10% of the 15% platform fee (1.5% of eligible purchase) on direct single-level creator referrals. Referral rewards are funded strictly from the platform fee and never reduce a referred creator's 85% earnings."
+        lede="80% creator allocation on every eligible purchase, plus 10% of the 20% platform fee (2% of eligible purchase) on direct single-level creator referrals. Referral rewards are funded strictly from the platform fee and never reduce a referred creator's 80% earnings."
       />
 
       {!e.paymentsEnabled && (
@@ -118,7 +118,7 @@ export default async function EarningsPage() {
               {money(bal.contentPendingCents, ccy)}
             </p>
             <p className="mt-2 text-[12px] text-ash">
-              85% creator share clearing {e.platformConfig.settlementHoldDays}-day settlement window
+              80% creator share clearing {e.platformConfig.settlementHoldDays}-day settlement window
             </p>
           </div>
 
@@ -128,7 +128,7 @@ export default async function EarningsPage() {
               {money(bal.referralPendingCents, ccy)}
             </p>
             <p className="mt-2 text-[12px] text-ash">
-              1.5% direct referral share (10% of 15% platform fee) in settlement hold
+              2% direct referral share (10% of 20% platform fee) in settlement hold
             </p>
           </div>
 
@@ -184,7 +184,7 @@ export default async function EarningsPage() {
 
         {e.referredCreators.length === 0 ? (
           <Empty>
-            You haven&apos;t recruited any creators yet. Share your unique creator recruitment link{e.recruitmentLink ? ` (${e.recruitmentLink.recruitmentPath})` : ""} to earn 10% of the platform fee (1.5% of eligible purchases) from creators you directly refer.
+            You haven&apos;t recruited any creators yet. Share your unique creator recruitment link{e.recruitmentLink ? ` (${e.recruitmentLink.recruitmentPath})` : ""} to earn 10% of the platform fee (2% of eligible purchases) from creators you directly refer.
           </Empty>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
@@ -222,8 +222,8 @@ export default async function EarningsPage() {
               <thead>
                 <tr className="border-b border-line text-[12px] uppercase tracking-[0.12em] text-ash">
                   <th scope="col" className="px-4 py-3 font-normal">Eligible Sale</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Platform Fee (15%)</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Your Commission (1.5%)</th>
+                  <th scope="col" className="px-4 py-3 font-normal">Platform Fee (20%)</th>
+                  <th scope="col" className="px-4 py-3 font-normal">Your Commission (2%)</th>
                   <th scope="col" className="px-4 py-3 font-normal">Refunded</th>
                   <th scope="col" className="px-4 py-3 font-normal">Status</th>
                   <th scope="col" className="px-4 py-3 font-normal">Date</th>
@@ -269,7 +269,7 @@ export default async function EarningsPage() {
                 <tr className="border-b border-line text-[12px] uppercase tracking-[0.12em] text-ash">
                   <th scope="col" className="px-4 py-3 font-normal">Type</th>
                   <th scope="col" className="px-4 py-3 font-normal">Gross Amount</th>
-                  <th scope="col" className="px-4 py-3 font-normal">Your Allocation (85%)</th>
+                  <th scope="col" className="px-4 py-3 font-normal">Your Allocation (80%)</th>
                   <th scope="col" className="px-4 py-3 font-normal">Status</th>
                   <th scope="col" className="px-4 py-3 font-normal">Date</th>
                 </tr>

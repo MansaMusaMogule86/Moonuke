@@ -78,21 +78,21 @@ async function createTestCreator(handle: string, creatorName: string, email: str
 }
 
 describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal System", () => {
-  it("1 & 2. $100 eligible purchase allocates $85 to creator, $15 platform fee, $1.50 to direct referrer (10% of fee), and $13.50 net to platform without reducing creator's $85", async () => {
+  it("1 & 2. $100 eligible purchase allocates $80 to creator, $20 platform fee, $2.00 to direct referrer (10% of fee), and $18.00 net to platform without reducing creator's $80", async () => {
     // Pure allocation check first
     const pureReferred = splitPurchaseAllocation({
       eligibleAmountCents: 10000, // $100.00
-      platformFeeBps: 1500, // 15%
-      referralFeeBpsOfPlatform: 1000, // 10% of platform fee = 1.5%
+      platformFeeBps: 2000, // 20%
+      referralFeeBpsOfPlatform: 1000, // 10% of platform fee = 2%
       hasEligibleReferrer: true,
       processorFeeCents: 320, // e.g. $3.20 Stripe fee
     });
-    expect(pureReferred.creatorAllocationCents).toBe(8500); // $85.00
-    expect(pureReferred.platformFeeCents).toBe(1500); // $15.00
-    expect(pureReferred.referralCommissionCents).toBe(150); // $1.50
-    expect(pureReferred.platformRemainderBeforeExpensesCents).toBe(1350); // $13.50
+    expect(pureReferred.creatorAllocationCents).toBe(8000); // $80.00
+    expect(pureReferred.platformFeeCents).toBe(2000); // $20.00
+    expect(pureReferred.referralCommissionCents).toBe(200); // $2.00
+    expect(pureReferred.platformRemainderBeforeExpensesCents).toBe(1800); // $18.00
     expect(pureReferred.processorCostSupportedByPlatformRemainder).toBe(true);
-    expect(pureReferred.platformNetAfterProcessingCents).toBe(1030); // $10.30
+    expect(pureReferred.platformNetAfterProcessingCents).toBe(1480); // $14.80
 
     // End-to-end DB & ledger verification: Miriam refers Britney
     const miriam = await createTestCreator("miriam", "Miriam", "miriam@divafans.test");
@@ -146,18 +146,18 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     );
     expect(outcome).toBe("applied");
 
-    // Britney receives $85.00 (8500 cents) — never reduced by referral!
-    expect(await creatorBalance(britney.id)).toEqual({ available: 8500, onHold: 0 });
-    // Miriam receives $1.50 (150 cents) in referral balance
-    expect(await referralBalance(miriam.id)).toEqual({ available: 150, onHold: 0 });
+    // Britney receives $80.00 (8000 cents) — never reduced by referral!
+    expect(await creatorBalance(britney.id)).toEqual({ available: 8000, onHold: 0 });
+    // Miriam receives $2.00 (200 cents) in referral balance
+    expect(await referralBalance(miriam.id)).toEqual({ available: 200, onHold: 0 });
 
-    // Platform fees ledger entry is $13.50 (1350 cents)
+    // Platform fees ledger entry is $18.00 (1800 cents)
     const platRow = await system((q) =>
       q.one<{ amt: string }>(`select amount_cents as amt from app.ledger_entries where payment_id = $1 and account = 'platform_fees'`, [
         pay.id,
       ]),
     );
-    expect(Number(platRow?.amt)).toBe(1350);
+    expect(Number(platRow?.amt)).toBe(1800);
   });
 
   it("3. Enforces single-level referral only (Miriam -> Britney -> Jade: Miriam earns $0 on Jade's sales) and blocks self/circular referrals and silent replacement", async () => {
@@ -212,8 +212,8 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     ).rejects.toMatchObject({ code: "conflict" });
 
     // Now Jade makes a $100.00 (10000 cents) sale:
-    // - Jade earns $85.00 (8500 cents)
-    // - Britney (direct referrer) earns $1.50 (150 cents)
+    // - Jade earns $80.00 (8000 cents)
+    // - Britney (direct referrer) earns $2.00 (200 cents)
     // - Miriam (2 levels up) earns $0.00 (0 cents)!
     const pay = await createPayment(
       {
@@ -242,8 +242,8 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
 
-    expect(await creatorBalance(jadeCreator.id)).toEqual({ available: 8500, onHold: 0 });
-    expect(await referralBalance(britney.id)).toEqual({ available: 150, onHold: 0 });
+    expect(await creatorBalance(jadeCreator.id)).toEqual({ available: 8000, onHold: 0 });
+    expect(await referralBalance(britney.id)).toEqual({ available: 200, onHold: 0 });
     expect(await referralBalance(miriam.id)).toEqual({ available: 0, onHold: 0 });
 
     // Authorized audited owner override works and logs audit event
@@ -256,7 +256,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     expect(reassigned.referrerCreatorId).toBe(miriam.id);
   });
 
-  it("4. Unreferred sale creates no referral liability ($85 creator, $15 platform, $0 referral)", async () => {
+  it("4. Unreferred sale creates no referral liability ($80 creator, $20 platform, $0 referral)", async () => {
     const solo = await createTestCreator("solodiva", "Solange", "solange@divafans.test");
 
     const pay = await createPayment(
@@ -286,7 +286,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
 
-    expect(await creatorBalance(solo.id)).toEqual({ available: 8500, onHold: 0 });
+    expect(await creatorBalance(solo.id)).toEqual({ available: 8000, onHold: 0 });
     const commCount = await system((q) =>
       q.one<{ n: number }>(`select count(*)::int as n from app.referral_commissions where payment_id = $1`, [pay.id]),
     );
@@ -297,7 +297,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
         pay.id,
       ]),
     );
-    expect(Number(platRow?.amt)).toBe(1500);
+    expect(Number(platRow?.amt)).toBe(2000);
   });
 
   it("5 & 6. Full and partial refunds reverse exact creator, referral, and platform allocations proportionately, and duplicate webhooks do not duplicate money or commissions", async () => {
@@ -351,11 +351,11 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
     expect(dupSucceed).toBe("duplicate");
-    expect(await creatorBalance(britney.id)).toEqual({ available: 8500, onHold: 0 });
-    expect(await referralBalance(miriam.id)).toEqual({ available: 150, onHold: 0 });
+    expect(await creatorBalance(britney.id)).toEqual({ available: 8000, onHold: 0 });
+    expect(await referralBalance(miriam.id)).toEqual({ available: 200, onHold: 0 });
 
     // 40% Partial Refund ($40.00 = 4000 cents):
-    // Reverses $34.00 (3400 cents) from Britney, $0.60 (60 cents) from Miriam, $5.40 (540 cents) from Platform
+    // Reverses $32.00 (3200 cents) from Britney, $0.80 (80 cents) from Miriam, $7.20 (720 cents) from Platform
     const partial = await applyRefund(
       "mock",
       {
@@ -368,12 +368,12 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     );
     expect(partial).toEqual({
       outcome: "applied",
-      creatorReversedCents: 3400,
-      referralReversedCents: 60,
-      platformNetReversedCents: 540,
+      creatorReversedCents: 3200,
+      referralReversedCents: 80,
+      platformNetReversedCents: 720,
     });
-    expect(await creatorBalance(britney.id)).toEqual({ available: 5100, onHold: 0 });
-    expect(await referralBalance(miriam.id)).toEqual({ available: 90, onHold: 0 });
+    expect(await creatorBalance(britney.id)).toEqual({ available: 4800, onHold: 0 });
+    expect(await referralBalance(miriam.id)).toEqual({ available: 120, onHold: 0 });
 
     // Duplicate partial refund webhook does not double-reverse
     const dupPartial = await applyRefund(
@@ -401,9 +401,9 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     );
     expect(rest).toEqual({
       outcome: "applied",
-      creatorReversedCents: 5100,
-      referralReversedCents: 90,
-      platformNetReversedCents: 810,
+      creatorReversedCents: 4800,
+      referralReversedCents: 120,
+      platformNetReversedCents: 1080,
     });
     expect(await creatorBalance(britney.id)).toEqual({ available: 0, onHold: 0 });
     expect(await referralBalance(miriam.id)).toEqual({ available: 0, onHold: 0 });
@@ -427,7 +427,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       kycVerified: true,
     });
 
-    // Credit $100.00 (10000 cents) sale -> $85.00 (8500 cents) creator earnings
+    // Credit $100.00 (10000 cents) sale -> $80.00 (8000 cents) creator earnings
     const pay = await createPayment(
       {
         kind: "tip",
@@ -467,7 +467,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       ),
     ).rejects.toMatchObject({ code: "validation" });
 
-    // Launch TWO concurrent $60.00 (6000 cents) withdrawal requests against an $85.00 (8500 cents) available balance!
+    // Launch TWO concurrent $60.00 (6000 cents) withdrawal requests against an $80.00 (8000 cents) available balance!
     // Exactly one must succeed and the other must be rejected with insufficient balance!
     const results = await Promise.allSettled([
       requestCreatorWithdrawal(
@@ -494,10 +494,10 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     expect(winPayout.transferRef).toMatch(/^tr_sandbox_/);
     expect(winPayout.bankPayoutRef).toBeNull();
 
-    // Available balance is now $25.00 (2500 cents)
-    expect(await creatorBalance(creator.id)).toEqual({ available: 2500, onHold: 0 });
+    // Available balance is now $20.00 (2000 cents)
+    expect(await creatorBalance(creator.id)).toEqual({ available: 2000, onHold: 0 });
 
-    // Simulate payout failure webhook -> restores $60.00 back to creator's available balance ($85.00 total)
+    // Simulate payout failure webhook -> restores $60.00 back to creator's available balance ($80.00 total)
     const failRes = await applyCreatorPayoutWebhook(
       {
         eventId: "ev_payout_fail_1",
@@ -508,7 +508,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
     expect(failRes).toEqual({ outcome: "applied", status: "failed" });
-    expect(await creatorBalance(creator.id)).toEqual({ available: 8500, onHold: 0 });
+    expect(await creatorBalance(creator.id)).toEqual({ available: 8000, onHold: 0 });
 
     // Duplicate failure webhook does not double-credit
     const dupFail = await applyCreatorPayoutWebhook(
@@ -520,7 +520,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
     expect(dupFail.outcome).toBe("duplicate");
-    expect(await creatorBalance(creator.id)).toEqual({ available: 8500, onHold: 0 });
+    expect(await creatorBalance(creator.id)).toEqual({ available: 8000, onHold: 0 });
 
     // Now request a fresh $55.00 (5500 cents) withdrawal and settle it via 'paid' webhook
     const secondPayout = await requestCreatorWithdrawal(
@@ -540,7 +540,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
     expect(paidRes).toEqual({ outcome: "applied", status: "paid" });
-    expect(await creatorBalance(creator.id)).toEqual({ available: 3000, onHold: 0 });
+    expect(await creatorBalance(creator.id)).toEqual({ available: 2500, onHold: 0 });
 
     const detailed = await myDetailedStudioEarnings(cViewer);
     expect(detailed.detailedBalances[0]?.withdrawnCompletedCents).toBe(5500);
@@ -650,7 +650,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     expect(notifRow?.data.title).toContain("Commerzbank (•••• 9876)");
   });
 
-  it("11 & 12. Owner distributions deduct both 85% creator and 1.5% referral liabilities before splitting 50/50 between Jade and Kael Veyre; historical transaction allocations remain unchanged after config updates", async () => {
+  it("11 & 12. Owner distributions deduct both 80% creator and 2% referral liabilities before splitting 50/50 between Jade and Kael Veyre; historical transaction allocations remain unchanged after config updates", async () => {
     const miriam = await createTestCreator("miriam_hist", "Miriam", "miriam_hist@divafans.test");
     const britney = await createTestCreator("britney_hist", "Britney", "britney_hist@divafans.test");
 
@@ -660,7 +660,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     await captureCreatorReferralAtSignup({ referredUserId: britney.id, recruitmentCode: link.recruitmentCode });
     await confirmCreatorReferralOnboarding(britneyViewer, { acceptReferralTerms: true });
 
-    // 1. Process a $100.00 (10000 cents) sale at the default 15% platform fee / 10% of fee referral rate
+    // 1. Process a $100.00 (10000 cents) sale at the default 20% platform fee / 10% of fee referral rate
     const pay1 = await createPayment(
       {
         kind: "tip",
@@ -688,21 +688,21 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       { testing: true },
     );
 
-    // 2. Verify owner waterfall deducts both $85.00 creator liability AND $1.50 referral liability before 50/50 split
+    // 2. Verify owner waterfall deducts both $80.00 creator liability AND $2.00 referral liability before 50/50 split
     const wf = calculateWaterfallPure({
       grossSettledFanCollectionsMinor: 10000,
       applicableTaxesMinor: 0,
       transactionReversalsMinor: 0,
-      creatorContractualEarningsMinor: 8500,
-      referralLiabilitiesMinor: 150,
+      creatorContractualEarningsMinor: 8000,
+      referralLiabilitiesMinor: 200,
       processingAndSettlementCostsMinor: 150,
       approvedOperatingExpensesMinor: 100,
       reserveAllocationsMinor: 100,
     });
-    expect(wf.platformRevenueBeforeCostsMinor).toBe(1350); // $13.50 after $85 creator + $1.50 referral
-    expect(wf.netDistributableEarningsMinor).toBe(1000); // $10.00 after $3.50 costs/expenses/reserves
-    expect(wf.jadeAllocationMinor).toBe(500); // $5.00 (50% OWNER_001 Jade)
-    expect(wf.kaelAllocationMinor).toBe(500); // $5.00 (50% OWNER_002 Kael Veyre)
+    expect(wf.platformRevenueBeforeCostsMinor).toBe(1800); // $18.00 after $80 creator + $2.00 referral
+    expect(wf.netDistributableEarningsMinor).toBe(1450); // $14.50 after $3.50 costs/expenses/reserves
+    expect(wf.jadeAllocationMinor).toBe(725); // $7.25 (50% OWNER_001 Jade)
+    expect(wf.kaelAllocationMinor).toBe(725); // $7.25 (50% OWNER_002 Kael Veyre)
 
     // Also verify DB-backed distribution period calculation records referral_liabilities_minor
     const jadeOwnerViewer = await viewer(s.jadeUserId);
@@ -718,23 +718,23 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
         [period.periodId],
       ),
     );
-    expect(Number(periodRow?.creator_liabilities_minor)).toBe(8500);
-    expect(Number(periodRow?.referral_liabilities_minor)).toBe(150);
-    expect(Number(periodRow?.platform_revenue_minor)).toBe(1350);
+    expect(Number(periodRow?.creator_liabilities_minor)).toBe(8000);
+    expect(Number(periodRow?.referral_liabilities_minor)).toBe(200);
+    expect(Number(periodRow?.platform_revenue_minor)).toBe(1800);
 
-    // 3. Update platform financial configuration (e.g. change platformFeeBps to 2000 and referralFeeBpsOfPlatform to 500)
-    // and verify that historical payment `pay1` keeps its exact snapshot (1500 bps, $85.00, $1.50, $13.50)!
+    // 3. Update platform financial configuration (e.g. change platformFeeBps to 2500 and referralFeeBpsOfPlatform to 500)
+    // and verify that historical payment `pay1` keeps its exact snapshot (2000 bps, $80.00, $2.00, $18.00)!
     await expect(() => validateStatementDescriptorCandidate("Creator Platform")).toThrow();
     await updatePlatformFinancialConfig({
       formationState: "WY",
-      platformFeeBps: 2000,
+      platformFeeBps: 2500,
       referralFeeBpsOfPlatform: 500,
       fanStatementDescriptor: "DIVAFANS CLUB",
     });
 
     const cfgAfter = await getPlatformFinancialConfig();
     expect(cfgAfter.formationState).toBe("WY");
-    expect(cfgAfter.platformFeeBps).toBe(2000);
+    expect(cfgAfter.platformFeeBps).toBe(2500);
     expect(describePaymentIdentities(cfgAfter).fanCardStatement.checkoutNotice).toContain("DIVAFANS CLUB");
 
     const snap1 = await system((q) =>
@@ -754,16 +754,16 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       ),
     );
     expect(snap1).toEqual({
-      fee_bps: 1500,
-      creator_share_bps: 8500,
+      fee_bps: 2000,
+      creator_share_bps: 8000,
       referral_fee_bps_of_platform: 1000,
-      creator_allocation_cents: 8500,
-      platform_fee_cents: 1500,
-      referral_commission_cents: 150,
-      platform_net_cents: 1350,
+      creator_allocation_cents: 8000,
+      platform_fee_cents: 2000,
+      referral_commission_cents: 200,
+      platform_net_cents: 1800,
     });
 
-    // Refunding `pay1` AFTER the config change still reverses the historical snapshot ($85.00 / $1.50 / $13.50), NOT the new 20% fee!
+    // Refunding `pay1` AFTER the config change still reverses the historical snapshot ($80.00 / $2.00 / $18.00), NOT the new 25% fee!
     const refAfterConfigChange = await applyRefund(
       "mock",
       {
@@ -776,9 +776,9 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     );
     expect(refAfterConfigChange).toEqual({
       outcome: "applied",
-      creatorReversedCents: 8500,
-      referralReversedCents: 150,
-      platformNetReversedCents: 1350,
+      creatorReversedCents: 8000,
+      referralReversedCents: 200,
+      platformNetReversedCents: 1800,
     });
   });
 });

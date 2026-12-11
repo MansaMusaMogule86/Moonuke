@@ -474,7 +474,7 @@ export function calculateWaterfallPure(input: WaterfallInput): WaterfallResult {
     exceptions.push("Taxes and reversals exceed gross settled collections for the period.");
   }
 
-  // Default creator contractual earnings to 85% (8500 bps) of net settled collections
+  // Default creator contractual earnings to 80% (8000 bps) of net settled collections
   // using deterministic ceiling protection for creator liabilities so creator share is never under-allocated.
   const defaultCreatorEarningsBig =
     (netSettledCollectionsBig * BigInt(creatorShareBps) + 9999n) / BigInt(TOTAL_OWNERSHIP_BPS);

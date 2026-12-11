@@ -34,13 +34,13 @@ export default async function CreatorRecruitmentLandingPage({
           <p className="font-medium text-ivory">Transparent Creator & Referral Terms</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <strong className="text-ivory">85% Creator Allocation:</strong> You keep 85% of every eligible subscription,
+              <strong className="text-ivory">80% Creator Allocation:</strong> You keep 80% of every eligible subscription,
               paid post, paid message unlock, and tip.
             </li>
             <li>
               <strong className="text-ivory">Your Earnings Are Never Reduced:</strong> {referrer.displayName} receives a
-              direct referral reward equal to 10% of the 15% platform fee (1.5% of eligible purchases), funded strictly
-              out of the platform&apos;s 15% commission.
+              direct referral reward equal to 10% of the 20% platform fee (2% of eligible purchases), funded strictly
+              out of the platform&apos;s 20% commission.
             </li>
             <li>
               <strong className="text-ivory">Single-Level Only:</strong> Attribution is direct (1 level only) and must be

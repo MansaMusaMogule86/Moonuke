@@ -160,14 +160,14 @@ export function EarningsInteractivePanel({
       <section className="rounded-[var(--radius-lg)] border border-line bg-ink-2 p-6">
         <div className="flex items-center justify-between gap-2">
           <p className="eyebrow text-gold-soft">Creator Recruitment Program</p>
-          <Badge tone="vip">10% of Platform Fee (1.5%)</Badge>
+          <Badge tone="vip">10% of Platform Fee (2%)</Badge>
         </div>
         <h3 className="mt-2 font-display text-[22px] text-ivory">Direct Creator Referral Link</h3>
         <p className="mt-1.5 text-[13px] leading-relaxed text-stone">
-          Recruit fellow creators directly. You earn <strong className="text-ivory">10% of the 15% platform fee</strong>{" "}
-          (equals <strong className="text-ivory">1.5%</strong> of eligible purchases) from creators you directly refer.
-          Your reward is funded strictly from the platform&apos;s 15% fee and <strong className="text-ivory">never reduces</strong>{" "}
-          the referred creator&apos;s 85% allocation. Single-level only (no multi-level commissions).
+          Recruit fellow creators directly. You earn <strong className="text-ivory">10% of the 20% platform fee</strong>{" "}
+          (equals <strong className="text-ivory">2%</strong> of eligible purchases) from creators you directly refer.
+          Your reward is funded strictly from the platform&apos;s 20% fee and <strong className="text-ivory">never reduces</strong>{" "}
+          the referred creator&apos;s 80% allocation. Single-level only (no multi-level commissions).
         </p>
 
         {!recruitmentLink ? (

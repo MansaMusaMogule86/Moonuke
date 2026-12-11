@@ -4,11 +4,11 @@
  * Signed amounts; every posting set sums to zero per currency.
  *
  * Approved DivaFans Commission & Referral Model:
- *   - Default Platform Fee: 15% (1500 bps) of eligible purchase amount (excluding separately collected tax)
- *   - Default Creator Allocation: 85% (8500 bps) of eligible purchase amount
- *   - Direct Creator Referral Reward: 10% (1000 bps) of the platform fee (= 1.5% / 150 bps of eligible purchase)
- *     - Funded strictly out of the platform fee (platform keeps 13.5% = $13.50 on $100 when referred, or 15% = $15.00 when unreferred).
- *     - Referral reward MUST NEVER reduce the referred creator's 85% allocation.
+ *   - Default Platform Fee: 20% (2000 bps) of eligible purchase amount (excluding separately collected tax)
+ *   - Default Creator Allocation: 80% (8000 bps) of eligible purchase amount
+ *   - Direct Creator Referral Reward: 10% (1000 bps) of the platform fee (= 2% / 200 bps of eligible purchase)
+ *     - Funded strictly out of the platform fee (platform keeps 18% = $18.00 on $100 when referred, or 20% = $20.00 when unreferred).
+ *     - Referral reward MUST NEVER reduce the referred creator's 80% allocation.
  *   - Rounding rule:
  *     - Platform fee is `Math.floor((eligibleAmountCents * platformFeeBps) / 10000)` (rounds in creator's favor).
  *     - Creator allocation is `eligibleAmountCents - platformFeeCents`.
@@ -17,9 +17,9 @@
  */
 export type Posting = { account: string; amountCents: number; memo: string };
 
-export const DEFAULT_PLATFORM_FEE_BPS = 1500; // 15%
-export const DEFAULT_CREATOR_SHARE_BPS = 8500; // 85%
-export const DEFAULT_REFERRAL_FEE_BPS_OF_PLATFORM = 1000; // 10% of the 15% platform fee = 1.5% of eligible purchase
+export const DEFAULT_PLATFORM_FEE_BPS = 2000; // 20%
+export const DEFAULT_CREATOR_SHARE_BPS = 8000; // 80%
+export const DEFAULT_REFERRAL_FEE_BPS_OF_PLATFORM = 1000; // 10% of the 20% platform fee = 2% of eligible purchase
 
 export type PurchaseAllocationInput = {
   /** Gross amount charged to the fan (including any separately collected tax, after discount). */
@@ -32,9 +32,9 @@ export type PurchaseAllocationInput = {
   taxCents?: number;
   /** Explicit eligible purchase amount in minor units (if provided directly). */
   eligibleAmountCents?: number;
-  /** Platform fee in basis points (default: 1500 = 15%). */
+  /** Platform fee in basis points (default: 2000 = 20%). */
   platformFeeBps?: number;
-  /** Referral share of the platform fee in basis points (default: 1000 = 10% of platform fee = 1.5% of purchase). */
+  /** Referral share of the platform fee in basis points (default: 1000 = 10% of platform fee = 2% of purchase). */
   referralFeeBpsOfPlatform?: number;
   /** Whether the creator has an eligible confirmed direct (1-level) referrer. */
   hasEligibleReferrer: boolean;
@@ -77,8 +77,8 @@ export function splitFee(grossCents: number, feeBps: number): { fee: number; net
  * Complete DivaFans purchase allocation calculator with explicit treatment of:
  *   - Discounts (reduce eligible purchase amount prior to split)
  *   - Separately collected taxes (excluded from commission calculation)
- *   - 85% Creator / 15% Platform split
- *   - 10% of Platform Fee (= 1.5% of eligible purchase) Direct Referral allocation
+ *   - 80% Creator / 20% Platform split
+ *   - 10% of Platform Fee (= 2% of eligible purchase) Direct Referral allocation
  *   - Payment processing cost coverage reporting
  */
 export function splitPurchaseAllocation(input: PurchaseAllocationInput): PurchaseAllocationResult {
@@ -109,7 +109,7 @@ export function splitPurchaseAllocation(input: PurchaseAllocationInput): Purchas
     throw new Error("referralFeeBpsOfPlatform must be 0..10000");
   }
 
-  // 1. Platform fee & Creator allocation (referral NEVER reduces creator's 85% share)
+  // 1. Platform fee & Creator allocation (referral NEVER reduces creator's 80% share)
   const platformFeeCents = Math.floor((eligibleAmountCents * platformFeeBps) / 10000);
   const creatorAllocationCents = eligibleAmountCents - platformFeeCents;
 

@@ -75,10 +75,10 @@ describe("CRM affiliates", () => {
     for (const id of [s.jadeUserId, s.kaelUserId]) {
       const rows = await crmAffiliates(await viewer(id));
       const m = rows.find((r) => r.handle === "miriam")!;
-      expect(m).toMatchObject({ creatorsBrought: 1, creatorsConfirmed: 1, commission: { usd: 150 } });
+      expect(m).toMatchObject({ creatorsBrought: 1, creatorsConfirmed: 1, commission: { usd: 200 } });
       expect(m.fansBrought).toBeGreaterThanOrEqual(1);
       expect(m.recruits).toEqual([
-        expect.objectContaining({ id: britney.id, status: "confirmed", earnings: [{ currency: "usd", salesCents: 10000, commissionCents: 150, rateBps: 1000 }] }),
+        expect.objectContaining({ id: britney.id, status: "confirmed", earnings: [{ currency: "usd", salesCents: 10000, commissionCents: 200, rateBps: 1000 }] }),
       ]);
       expect(JSON.stringify(rows)).not.toContain(s.memberId);
     }

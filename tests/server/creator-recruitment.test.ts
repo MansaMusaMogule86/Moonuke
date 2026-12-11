@@ -107,7 +107,7 @@ describe("creator recruitment redemption journey", () => {
     await expect(myReferralAttribution(await viewer(s.memberId))).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("commissions accrue only on confirmed attribution (1.5% of eligible sale)", async () => {
+  it("commissions accrue only on confirmed attribution (2% of eligible sale)", async () => {
     const referrer = await viewer(s.creatorIds.isadora);
     const link = (await getOrCreateCreatorRecruitmentLink(referrer))!;
     const referred = await makeCreator("recruit.d@test.local", "Recruit D", "recruitd");
@@ -122,7 +122,7 @@ describe("creator recruitment redemption journey", () => {
       publish: "now",
     });
 
-    // Captured but NOT confirmed: the $100 sale allocates $85/$15, no referral commission.
+    // Captured but NOT confirmed: the $100 sale allocates $80/$20, no referral commission.
     await captureCreatorReferralAtSignup({ referredUserId: referred.id, recruitmentCode: link.recruitmentCode });
     const fan = await viewer(s.memberId);
     await processSandboxCheckout(fan, { kind: "post", targetId: postId, idempotencyKey: "idem-recruit-noconfirm-01", outcome: "succeeded" });
@@ -131,7 +131,7 @@ describe("creator recruitment redemption journey", () => {
     );
     expect(none?.n ?? -1).toBe(0);
 
-    // Confirmed: the same fan unlock (idempotent replay path) funds a $1.50 commission.
+    // Confirmed: the same fan unlock (idempotent replay path) funds a $2.00 commission.
     await confirmCreatorReferralOnboarding(referred, { acceptReferralTerms: true });
     const post2 = await createPost(referred, {
       access: "ppv",
@@ -147,7 +147,7 @@ describe("creator recruitment redemption journey", () => {
         [referred.id],
       ),
     );
-    expect(paid.map((r) => Number(r.commission_cents))).toEqual([150]);
+    expect(paid.map((r) => Number(r.commission_cents))).toEqual([200]);
   });
 
   it("fan invite links stay separate from creator recruitment links", async () => {

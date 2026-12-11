@@ -19,8 +19,8 @@ export function AttributionForm() {
         <input type="checkbox" name="acceptTerms" className="mt-1 h-4 w-4 accent-[#c9a46b]" />
         <span className="text-[13px] leading-relaxed text-stone">
           I confirm <strong className="text-ivory">this creator referred me</strong> and I accept the referral terms:
-          a direct single-level reward of 10% of the 15% platform fee (1.5% of eligible sales), funded from the
-          platform fee — my 85% creator allocation is never reduced.
+          a direct single-level reward of 10% of the 20% platform fee (2% of eligible sales), funded from the
+          platform fee — my 80% creator allocation is never reduced.
         </span>
       </label>
       {state.fields?.acceptTerms && (

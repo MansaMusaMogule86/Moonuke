@@ -466,8 +466,8 @@ export async function applyEvent(
 
 /**
  * Apply a partial or full refund to a succeeded payment using its historical snapshot terms.
- * Guarantees idempotency via `eventId` and proportional reversal across creator (85%),
- * direct referrer (1.5%), and platform (13.5%).
+ * Guarantees idempotency via `eventId` and proportional reversal across creator (80%),
+ * direct referrer (2%), and platform (18%) at the default terms.
  */
 export async function applyRefund(
   provider: string,

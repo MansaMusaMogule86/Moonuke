@@ -58,8 +58,8 @@ export default async function OwnerReportsPage() {
                   <th className="py-3 pr-4">Period</th>
                   <th className="py-3 px-3">Status</th>
                   <th className="py-3 px-3 text-right">Gross</th>
-                  <th className="py-3 px-3 text-right">Creator (85%)</th>
-                  <th className="py-3 px-3 text-right">Platform (15%)</th>
+                  <th className="py-3 px-3 text-right">Creator (80%)</th>
+                  <th className="py-3 px-3 text-right">Platform (20%)</th>
                   <th className="py-3 px-3 text-right">Deductions</th>
                   <th className="py-3 px-3 text-right">Distributable</th>
                   <th className="py-3 pl-3 text-right">My 50%</th>

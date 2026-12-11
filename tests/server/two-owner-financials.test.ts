@@ -281,20 +281,20 @@ describe("8–9. Role separation: Creator and Fan independence and security", ()
 });
 
 describe("11–14. Financial waterfall, creator liability protection, and deterministic 50/50 rounding", () => {
-  it("deducts taxes, reversals, and 85% creator contractual liabilities BEFORE calculating 15% platform revenue, then deducts expenses and reserves before the 50/50 split", () => {
+  it("deducts taxes, reversals, and 80% creator contractual liabilities BEFORE calculating 20% platform revenue, then deducts expenses and reserves before the 50/50 split", () => {
     // Example:
     // Gross settled fan collections: $10,000.00 (1,000,000 cents)
     // Applicable taxes: $500.00 (50,000 cents)
     // Refunds & chargebacks: $500.00 (50,000 cents)
     // Net settled collections: $9,000.00 (900,000 cents)
-    // Creator contractual earnings (85%): $7,650.00 (765,000 cents) — protected creator liability
-    // Platform revenue before costs (15%): $1,350.00 (135,000 cents)
+    // Creator contractual earnings (80%): $7,200.00 (720,000 cents) — protected creator liability
+    // Platform revenue before costs (20%): $1,800.00 (180,000 cents)
     // Processing costs: $50.00 (5,000 cents)
     // Approved operating expenses: $200.00 (20,000 cents)
     // Reserve allocations: $100.00 (10,000 cents)
-    // Net distributable earnings: $1,000.00 (100,000 cents)
-    // Jade (50%): $500.00 (50,000 cents)
-    // Kael Veyre (50%): $500.00 (50,000 cents)
+    // Net distributable earnings: $1,450.00 (145,000 cents)
+    // Jade (50%): $725.00 (72,500 cents)
+    // Kael Veyre (50%): $725.00 (72,500 cents)
     const wf = calculateWaterfallPure({
       grossSettledFanCollectionsMinor: 1_000_000,
       applicableTaxesMinor: 50_000,
@@ -305,12 +305,12 @@ describe("11–14. Financial waterfall, creator liability protection, and determ
     });
 
     expect(wf.netSettledCollectionsMinor).toBe(900_000);
-    expect(wf.creatorContractualEarningsMinor).toBe(765_000);
-    expect(wf.platformRevenueBeforeCostsMinor).toBe(135_000);
+    expect(wf.creatorContractualEarningsMinor).toBe(720_000);
+    expect(wf.platformRevenueBeforeCostsMinor).toBe(180_000);
     expect(wf.totalDeductionsMinor).toBe(35_000);
-    expect(wf.netDistributableEarningsMinor).toBe(100_000);
-    expect(wf.jadeAllocationMinor).toBe(50_000);
-    expect(wf.kaelAllocationMinor).toBe(50_000);
+    expect(wf.netDistributableEarningsMinor).toBe(145_000);
+    expect(wf.jadeAllocationMinor).toBe(72_500);
+    expect(wf.kaelAllocationMinor).toBe(72_500);
     expect(wf.roundingCarryReserveMinor).toBe(0);
   });
 
@@ -326,13 +326,13 @@ describe("11–14. Financial waterfall, creator liability protection, and determ
       }),
     ).toThrow(/integer/i);
 
-    // Attempting to pass a smaller creator liability than the 85% contractual share is forbidden
+    // Attempting to pass a smaller creator liability than the 80% contractual share is forbidden
     expect(() =>
       calculateWaterfallPure({
         grossSettledFanCollectionsMinor: 100_000,
         applicableTaxesMinor: 0,
         transactionReversalsMinor: 0,
-        creatorContractualEarningsMinor: 50_000, // less than 85,000 contractual share
+        creatorContractualEarningsMinor: 50_000, // less than 80,000 contractual share
         processingAndSettlementCostsMinor: 0,
         approvedOperatingExpensesMinor: 0,
         reserveAllocationsMinor: 0,
@@ -631,9 +631,9 @@ describe("15–20. Dual-owner approval workflow, invalidation, simulated payouts
     const jadePayout = sim.payouts.find((p) => p.ownerId === "OWNER_001")!;
     const kaelPayout = sim.payouts.find((p) => p.ownerId === "OWNER_002")!;
     expect(jadePayout.status).toBe("SIMULATED");
-    expect(jadePayout.amountMinor).toBe(7_500); // Exactly Jade's 50% share — never increased by Kael's failed payout
+    expect(jadePayout.amountMinor).toBe(10_000); // Exactly Jade's 50% share — never increased by Kael's failed payout
     expect(kaelPayout.status).toBe("FAILED");
-    expect(kaelPayout.amountMinor).toBe(7_500);
+    expect(kaelPayout.amountMinor).toBe(10_000);
 
     // Webhook retry deduplication check
     const post = await system((q) =>

@@ -20,12 +20,12 @@ export default async function OwnerRevenuePage() {
       note: "Taxes, settled refunds, and lost chargebacks/disputes",
     },
     {
-      step: "3. Less creator contractual earnings (85%)",
+      step: "3. Less creator contractual earnings (80%)",
       amount: `-${formatMinorCurrency(overview.creatorLiabilitiesMinor)}`,
       note: "Protected creator liabilities — strictly segregated and never distributable to owners",
     },
     {
-      step: "4. Equals platform revenue before platform-borne costs (15% provisional)",
+      step: "4. Equals platform revenue before platform-borne costs (20%)",
       amount: formatMinorCurrency(overview.platformRevenueMinor),
       note: "Gross platform fee share before operating deductions",
       highlight: "gold",

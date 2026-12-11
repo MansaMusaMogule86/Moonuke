@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatCreatorPublicName } from "@/lib/creatorName";
 import { idle } from "@/lib/forms";
+import { REJECT_REASONS } from "@/lib/rejectReasons";
 import { reviewCreatorApplicationAction } from "@/server/actions/onboarding";
 import type { CreatorApplicationRecord } from "@/server/services/creatorApplications";
 
@@ -111,6 +112,23 @@ function ApplicationCard({
               className="mt-1.5 w-full rounded-[var(--radius-md)] border border-line-strong bg-ink px-3.5 py-2 text-[13.5px] text-ivory placeholder:text-ash focus:border-gold focus:outline-none"
             />
           </div>
+          <div>
+            <label htmlFor={`reason-${app.id}`} className="block text-[12px] uppercase tracking-[0.14em] text-ash">
+              Reason, if rejecting
+            </label>
+            <select
+              id={`reason-${app.id}`}
+              name="reason"
+              defaultValue=""
+              className="mt-1.5 w-full rounded-[var(--radius-md)] border border-line-strong bg-ink px-3.5 py-2 text-[13.5px] text-ivory focus:border-gold focus:outline-none"
+            >
+              <option value="">Other (use the note above)</option>
+              <option value="adult_content">{REJECT_REASONS.adult_content}</option>
+            </select>
+          </div>
+          <Check name="socialsChecked" error={state.fields?.socialsChecked}>
+            I checked the linked profiles: no nudity or sexually explicit content (required to approve)
+          </Check>
           {emailEnabled && <Check name="sendEmail">Email private invitation link upon approval</Check>}
           <FormMessage state={state} />
           {state.status === "success" && state.data?.link && (

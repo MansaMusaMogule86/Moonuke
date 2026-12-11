@@ -8,6 +8,7 @@ import { deliverPending } from "@/server/email/outbox";
 import { isAppError } from "@/server/errors";
 import { uuid } from "@/server/validation";
 import { decideTakedown, submitTakedown, takedownContact, type RequesterRole, type TakedownCategory, type TakedownDecision } from "@/server/services/takedown";
+import { rejectionNote } from "@/lib/rejectReasons";
 import { decideReview, setReviewMode } from "@/server/services/review";
 import { addConsent, addParticipant, revealIdentity, reviewParticipant, setPostParticipants, withdrawConsent, type DocType } from "@/server/services/participants";
 import { attestTraining, cyberTiplineDraft, decideCase, releaseHold, type CaseAction } from "@/server/services/safeguarding";
@@ -104,7 +105,7 @@ export async function decideReviewAction(_prev: FormState, fd: FormData): Promis
   const decision = str(fd, "decision");
   if (!uuid.safeParse(id).success || !["approve", "reject"].includes(decision)) return bad;
   try {
-    const s = await decideReview(v, id, decision === "approve", str(fd, "note"));
+    const s = await decideReview(v, id, decision === "approve", decision === "reject" ? rejectionNote(str(fd, "reason"), str(fd, "note")) : str(fd, "note"));
     return { status: "success", message: s === "approved" ? "Approved. Members can see it from its publish time." : "Rejected. The creator sees your note." };
   } catch (e) {
     return fail(e, { note: str(fd, "note") });

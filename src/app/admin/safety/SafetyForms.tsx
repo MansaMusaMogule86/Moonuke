@@ -2,7 +2,8 @@
 
 import { DatePicker } from "@/components/ui/DatePicker";
 import { useActionState } from "react";
-import { Check, FormMessage, Submit, TextArea } from "@/components/forms";
+import { Check, FormMessage, Select, Submit, TextArea } from "@/components/forms";
+import { REJECT_REASONS } from "@/lib/rejectReasons";
 import { Field } from "@/components/ui/Field";
 import { idle } from "@/lib/forms";
 import {
@@ -74,7 +75,11 @@ export function ReviewDecision({ id }: { id: string }) {
     <form action={action} className="space-y-3">
       <FormMessage state={state} />
       <input type="hidden" name="id" value={id} />
-      <Field label="Note for the creator (required to reject)" name="note" maxLength={500} defaultValue={state.values?.note} error={state.fields?.note} />
+      <Select label="Reason, if rejecting" name="reason" defaultValue="">
+        <option value="">Other (write a note below)</option>
+        {Object.entries(REJECT_REASONS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+      </Select>
+      <Field label="Note for the creator (required to reject with “Other”)" name="note" maxLength={300} defaultValue={state.values?.note} error={state.fields?.note} />
       <div className="flex flex-wrap gap-2">
         <Submit name="decision" value="approve" className={small}>Approve</Submit>
         <Submit name="decision" value="reject" variant="outline" className={small}>Reject</Submit>

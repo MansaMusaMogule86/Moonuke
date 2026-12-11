@@ -1,5 +1,6 @@
 "use server";
 
+import { rejectionNote } from "@/lib/rejectReasons";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -95,10 +96,14 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
   await requireViewer("creators.verify");
   const id = str(fd, "id");
   const decision = str(fd, "decision");
-  const note = str(fd, "note") || undefined;
+  const note = (decision === "approved" ? str(fd, "note") : rejectionNote(str(fd, "reason"), str(fd, "note"))) || undefined;
   const sendEmail = fd.get("sendEmail") === "on";
   if (!uuid.safeParse(id).success || !["approved", "rejected", "blocked"].includes(decision)) {
     return { status: "error", message: "Invalid application review request." };
+  }
+  // Content Policy (A32): approving means the linked profiles were looked at.
+  if (decision === "approved" && fd.get("socialsChecked") !== "on") {
+    return { status: "error", message: "Tick the box to confirm you checked the linked profiles for adult content.", fields: { socialsChecked: "Required to approve." } };
   }
   try {
     if (decision === "approved") {

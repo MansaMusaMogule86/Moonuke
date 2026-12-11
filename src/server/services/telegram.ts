@@ -86,6 +86,8 @@ const applicationText = (a: ApplicationRow) =>
     "",
     ...a.social_profiles.map((s) => `${s.platform}: ${s.url}`),
     ...(a.bio_pitch ? ["", a.bio_pitch.slice(0, 600)] : []),
+    "",
+    "Before approving: open the linked profiles. Adult content is not allowed (Content Policy).",
   ].join("\n");
 
 /**

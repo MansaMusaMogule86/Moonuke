@@ -2,6 +2,9 @@ import "server-only";
 import { asViewer, system } from "@/server/db";
 import { can, type Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
+import { enqueue } from "@/server/email/outbox";
+import { emails } from "@/server/email/templates";
+import { appUrl } from "@/server/env";
 import { checkText } from "@/server/ai/safety";
 import { validateCreatorChosenName } from "@/lib/creatorName";
 import { normalizeSocial, type Platform } from "@/server/imports/social";
@@ -169,6 +172,8 @@ export type CreatorApplicationInput = {
   desiredHandle: string;
   socials: Partial<Record<ApplicationSocialPlatform, string>>;
   bioPitch?: string;
+  /** Optional Telegram username (@name or a t.me link) so the owner can contact the applicant. */
+  telegram?: string;
   recruitmentCode?: string | null;
 };
 
@@ -180,6 +185,7 @@ export type CreatorApplicationRecord = {
   desiredHandle: string;
   socialProfiles: SubmittedSocialProfile[];
   bioPitch: string | null;
+  telegram: string | null;
   recruitmentCode: string | null;
   status: "pending" | "approved" | "rejected" | "withdrawn";
   reviewNote: string | null;
@@ -234,6 +240,10 @@ export async function submitCreatorApplication(
     );
   }
 
+  const telegram = input.telegram?.trim().replace(/^(https?:\/\/)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").toLowerCase() || null;
+  if (telegram && !/^[a-z0-9_]{5,32}$/.test(telegram)) {
+    throw new AppError("validation", "Enter your Telegram username, like @yourname (5–32 letters, numbers or _).", "telegram");
+  }
   const bioPitch = input.bioPitch?.trim() ? input.bioPitch.trim().slice(0, 1000) : null;
   const rawCode = input.recruitmentCode?.trim().toLowerCase() || null;
   let validCode: string | null = null;
@@ -245,6 +255,9 @@ export async function submitCreatorApplication(
   }
 
   const id = await system(async (q) => {
+    const blocked = await q.one(`select 1 from app.creator_application_blocks where email = $1`, [email]);
+    if (blocked) throw new AppError("forbidden", "We can't accept an application from this email address.", "email");
+
     const existingPending = await q.one<{ id: string }>(
       `select id from app.creator_applications where email = $1 and status = 'pending'`,
       [email],
@@ -270,8 +283,8 @@ export async function submitCreatorApplication(
         `insert into app.creator_applications (
            email, full_name, desired_creator_name, desired_handle,
            social_profiles, bio_pitch, recruitment_code,
-           adult_attested_at, terms_accepted_at, ip_hash
-         ) values ($1, $2, $3, $4, $5::jsonb, $6, $7, now(), now(), $8)
+           adult_attested_at, terms_accepted_at, ip_hash, telegram
+         ) values ($1, $2, $3, $4, $5::jsonb, $6, $7, now(), now(), $8, $9)
          returning id`,
         [
           email,
@@ -282,6 +295,7 @@ export async function submitCreatorApplication(
           bioPitch,
           validCode,
           meta.ipHash,
+          telegram,
         ],
       )
       .catch((e: { code?: string }) => {
@@ -304,6 +318,12 @@ export async function submitCreatorApplication(
       metadata: { desiredHandle, platforms: parsedSocials.map((s) => s.platform), hasRecruitmentCode: !!validCode },
     });
 
+    // Tell every active owner (outbox: the email exists only if the application committed).
+    const owners = await q.query<{ id: string; email: string }>(`select id, email::text as email from app.users where role = 'owner' and status = 'active'`);
+    for (const o of owners) {
+      await enqueue(q, o.email, emails.creatorApplicationReceived({ creatorName: nameCheck.publicName, handle: desiredHandle, fullName, email, telegram, url: `${appUrl()}/admin/onboarding` }), o.id);
+    }
+
     return row!.id;
   });
 
@@ -322,6 +342,7 @@ export async function listCreatorApplications(viewer: Viewer): Promise<CreatorAp
       desired_handle: string;
       social_profiles: SubmittedSocialProfile[];
       bio_pitch: string | null;
+      telegram: string | null;
       recruitment_code: string | null;
       status: "pending" | "approved" | "rejected" | "withdrawn";
       review_note: string | null;
@@ -329,7 +350,7 @@ export async function listCreatorApplications(viewer: Viewer): Promise<CreatorAp
       reviewed_at: Date | null;
     }>(
       `select id, email::text as email, full_name, desired_creator_name, desired_handle::text as desired_handle,
-              social_profiles, bio_pitch, recruitment_code::text as recruitment_code,
+              social_profiles, bio_pitch, telegram, recruitment_code::text as recruitment_code,
               status, review_note, created_at, reviewed_at
          from app.creator_applications
         order by (status = 'pending') desc, created_at desc
@@ -343,6 +364,7 @@ export async function listCreatorApplications(viewer: Viewer): Promise<CreatorAp
       desiredHandle: r.desired_handle,
       socialProfiles: Array.isArray(r.social_profiles) ? r.social_profiles : [],
       bioPitch: r.bio_pitch,
+      telegram: r.telegram,
       recruitmentCode: r.recruitment_code,
       status: r.status,
       reviewNote: r.review_note,
@@ -441,6 +463,39 @@ export async function decideCreatorApplication(
     await audit(q, {
       actorId: viewer.id,
       action: `creator_application.${input.decision}`,
+      targetType: "creator_application",
+      targetId: input.id,
+      ipHash: meta.ipHash ?? null,
+    });
+  });
+}
+
+/**
+ * Owner-only "Block" (decision A31): reject the pending application and stop
+ * its email address from applying again. One transaction under RLS.
+ */
+export async function blockCreatorApplication(
+  viewer: Viewer,
+  input: { id: string; note?: string },
+  meta: { ipHash?: string | null } = {},
+): Promise<void> {
+  if (!can(viewer, "applications.review")) throw new AppError("forbidden", "Not allowed.");
+  await asViewer(viewer, async (q) => {
+    const row = await q.one<{ email: string }>(
+      `update app.creator_applications
+          set status = 'rejected', reviewed_by = $2, reviewed_at = now(), review_note = $3, updated_at = now()
+        where id = $1 and status = 'pending'
+        returning email::text as email`,
+      [input.id, viewer.id, input.note?.trim() || "Blocked: this email can no longer apply."],
+    );
+    if (!row) throw new AppError("conflict", "Application was already reviewed or not found.");
+    await q.query(
+      `insert into app.creator_application_blocks (email, application_id, blocked_by) values ($1, $2, $3) on conflict do nothing`,
+      [row.email, input.id, viewer.id],
+    );
+    await audit(q, {
+      actorId: viewer.id,
+      action: "creator_application.blocked",
       targetType: "creator_application",
       targetId: input.id,
       ipHash: meta.ipHash ?? null,

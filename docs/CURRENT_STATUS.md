@@ -186,6 +186,7 @@ This was a **local** run. GitHub Actions did not run.
 * Phase 4 failed in that run (a test still expected creator MFA setup to be forced). After the fix and the `SecurityForms` translations, Phases 3 and 4, security monitoring, two-owner and hardening were rerun against a fresh production build: all pass (66, 47, 34, 30, 21). The whole suite was not rerun after that.
 
 ## Known issues and limitations
+- **Telegram owner bot (A31, 2026-12-11):** built and covered by server tests with a fake Telegram (`tests/server/telegram.test.ts`), but **not yet run against a real bot** (needs the owner's token in `.env.local`) and **not enabled in production** (needs approval). No retry if Telegram is down; no unblock UI. See `docs/telegram.md`.
 - **Legal pages:** sign-up asks people to accept "the Terms, Privacy Policy, and community rules", but there are no Terms or Privacy pages yet. The text needs counsel.
 - **Auth:** our own implementation; the Supabase switch is planned, not done. There's no ID-verification vendor; checks are manual.
 - **Studio:** a cohesive workspace (persistent sidebar + Overview dashboard + Earnings). Blasts are implemented (composer, custom lists, templates, worker, history). Photo and video uploads are built (A29) with owner review instead of automated scanning. Earnings is a read-only interface over the payment ledger — payments are off, so it shows availability, not income. Analytics are counts only. See `docs/CREATOR_STUDIO_IMPLEMENTATION.md`.

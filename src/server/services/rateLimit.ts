@@ -6,6 +6,7 @@ export type Limit = { limit: number; windowSec: number };
 
 export const LIMITS = {
   stripeSample: { limit: 60, windowSec: 60 * 60 },
+  telegramChat: { limit: 60, windowSec: 60 * 60 },
   signinIp: { limit: 8, windowSec: 15 * 60 },
   signinEmail: { limit: 5, windowSec: 15 * 60 },
   inviteView: { limit: 30, windowSec: 10 * 60 },

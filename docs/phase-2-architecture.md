@@ -182,6 +182,8 @@ These are the only code paths that bypass RLS. Each runs a fixed query with no v
 | `services/accounts.ts` | inspect and redeem invitations, sign in, bootstrap the owner | Runs before any viewer exists |
 | `services/rateLimit.ts` | Increment counters | Shared across viewers |
 | `services/admin.ts` (via `revokeAllSessions`) | Revoke sessions after rejection or suspension | Runs only after an owner-authorised RLS update has succeeded |
+| `services/telegram.ts` | Load the application for the Telegram message, look up the owner account, write the `telegram.*` audit rows | No signed-in viewer exists on a Telegram webhook (A31); the decision itself runs through `asViewer` under RLS |
+| `services/creatorApplications.ts` (`submitCreatorApplication`) | Insert the public application, check the block list, queue the owner email | Runs before any viewer exists |
 | `seed/` | Dev data | Refuses to run when `NODE_ENV=production` |
 
 ## 12. Verification (this branch)

@@ -16,6 +16,7 @@ import { isAppError } from "@/server/errors";
 import { activateProvisionedAccount, redeemInvitation, registerPublicFan, resendVerificationEmail, signIn, upgradeToCreatorWithInvitation } from "@/server/services/accounts";
 import { RECRUIT_COOKIE } from "@/server/auth/request";
 import { APPLICATION_SOCIAL_PLATFORMS, submitCreatorApplication, type ApplicationSocialPlatform } from "@/server/services/creatorApplications";
+import { notifyOwnersOfApplication } from "@/server/services/telegram";
 import { captureCreatorReferralAtSignup, resolveRecruitmentCode } from "@/server/services/creatorReferralsAndWithdrawals";
 import { registerFanViaReferral } from "@/server/services/creatorReferral";
 import { confirmEmail } from "@/server/services/emailVerification";
@@ -323,6 +324,7 @@ export async function creatorApplicationAction(_prev: FormState, fd: FormData): 
     desiredCreatorName: str(fd, "desiredCreatorName"),
     desiredHandle: str(fd, "desiredHandle"),
     bioPitch: str(fd, "bioPitch"),
+    telegram: str(fd, "telegram"),
     recruitmentCode: str(fd, "recruitmentCode"),
     adult: str(fd, "adult"),
     terms: str(fd, "terms"),
@@ -340,6 +342,7 @@ export async function creatorApplicationAction(_prev: FormState, fd: FormData): 
     desiredCreatorName: str(fd, "desiredCreatorName"),
     desiredHandle: str(fd, "desiredHandle"),
     bioPitch: str(fd, "bioPitch"),
+    telegram: str(fd, "telegram"),
     recruitmentCode: str(fd, "recruitmentCode"),
     adult: fd.get("adult"),
     terms: fd.get("terms"),
@@ -363,10 +366,12 @@ export async function creatorApplicationAction(_prev: FormState, fd: FormData): 
         desiredHandle: parsed.data.desiredHandle,
         socials,
         bioPitch: parsed.data.bioPitch,
+        telegram: parsed.data.telegram,
         recruitmentCode,
       },
       meta,
     );
+    after(() => Promise.all([deliverPending(), notifyOwnersOfApplication(res.id)]).catch(() => {}));
     return {
       status: "success",
       message: `Application received for ${res.publicName} (@${res.desiredHandle}). Our team reviews every creator request and will email you with next steps.`,

@@ -63,6 +63,7 @@ export const publicCreatorApplicationSchema = z.object({
     .transform((v) => v.replace(/^@/, ""))
     .refine((v) => /^[a-z0-9][a-z0-9-]{1,30}$/.test(v), "2–31 lowercase letters, numbers, or hyphens."),
   bioPitch: z.string().trim().max(1000, "Keep your note under 1000 characters.").optional(),
+  telegram: z.string().trim().max(60).optional(),
   recruitmentCode: z.string().trim().max(40).optional(),
   adult: z.literal("on", { message: "You must confirm you are 18 or older." }),
   terms: z.literal("on", { message: "Please accept the creator terms and content guidelines." }),

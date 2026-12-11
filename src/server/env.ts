@@ -80,6 +80,12 @@ const schema = z.object({
   STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_test_[A-Za-z0-9_]+$/, "STRIPE_SECRET_KEY must be a Stripe TEST key (sk_test_… or rk_test_…), never a live key").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_WEBHOOK_SECRET must start with whsec_").optional(),
   STRIPE_THIN_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_THIN_WEBHOOK_SECRET must start with whsec_").optional(),
+  // Telegram owner bot (decision A31, docs/telegram.md). Server-only; the bot is on only when all three are set.
+  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "TELEGRAM_BOT_TOKEN must be the token from BotFather (123456:ABC…)").optional(),
+  // Numeric Telegram user ids of the owner(s), comma-separated. Only these may use the buttons.
+  TELEGRAM_OWNER_CHAT_IDS: z.string().regex(/^\d+(\s*,\s*\d+)*$/, "TELEGRAM_OWNER_CHAT_IDS must be numeric chat ids separated by commas").optional(),
+  // Random string we give Telegram; it sends it back on every webhook call.
+  TELEGRAM_WEBHOOK_SECRET: z.string().regex(/^[A-Za-z0-9_-]{32,256}$/, "TELEGRAM_WEBHOOK_SECRET must be 32+ letters, digits, _ or -").optional(),
 });
 
 export type Env = z.infer<typeof schema> & { APP_SECRET: string };

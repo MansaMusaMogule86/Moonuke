@@ -175,6 +175,8 @@ if (!QUICK) {
     TRUSTED_PROXY: "none",
     EMAIL_TRANSPORT: "dev",
     AI_PROVIDER: "template",
+    // If .env.local configures the Telegram owner bot, test applications must not reach the real owner chat.
+    TELEGRAM_OWNER_CHAT_IDS: "1",
     ALLOW_LOCAL_PRODUCTION: "true",
     NEXT_TELEMETRY_DISABLED: "1",
   };

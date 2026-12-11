@@ -174,7 +174,14 @@ export function RegistrationFlow({
             <summary className="cursor-pointer list-none px-4 py-3 text-center font-medium text-ivory [&::-webkit-details-marker]:hidden">
               {t(locale, "auth.signup.viewQualifications")}
             </summary>
-            <p className="px-4 pb-4">{t(locale, "auth.signup.creatorQualBody")}</p>
+            <ul className="space-y-3 px-4 pb-4">
+              {([1, 2, 3, 4, 5] as const).map((n) => (
+                <li key={n} className="rounded-[var(--radius-md)] border border-line bg-ink px-3.5 py-3">
+                  <p className="font-medium text-ivory">{t(locale, `auth.signup.qual${n}Title`)}</p>
+                  <p className="mt-1 text-stone">{t(locale, `auth.signup.qual${n}Body`)}</p>
+                </li>
+              ))}
+            </ul>
           </details>
 
       <form action={creatorAction} className="space-y-6" noValidate>
@@ -304,6 +311,16 @@ export function RegistrationFlow({
             </div>
           </details>
         </fieldset>
+
+        <Field
+          label={t(locale, "auth.signup.telegram")}
+          name="telegram"
+          dir="ltr"
+          placeholder="@username"
+          maxLength={60}
+          defaultValue={creatorState.values?.telegram}
+          error={creatorState.fields?.telegram}
+        />
 
         {(recruitCode || creatorState.values?.recruitmentCode) && (
           <Field

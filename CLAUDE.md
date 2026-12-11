@@ -12,7 +12,7 @@
 
 ## Non-negotiable rules
 - **Creators are invitation-only.** Never add a path that creates a creator (or owner) account without a valid invitation **and** owner approval. Fans may sign up openly (decision A30 in `docs/DECISIONS.md`).
-- **Single owner.** Exactly one `owner`. Owner powers require MFA (AAL2) in app code **and** in the database (`app.is_owner()` checks `app.aal`).
+- **Single owner.** Exactly one `owner`. Owner powers require MFA (AAL2) in app code **and** in the database (`app.is_owner()` checks `app.aal`). One approved exception: the three creator-application decisions from the owner's Telegram bot (decision A31, `docs/telegram.md`); don't widen it.
 - **Server-side authorization in two layers.** Every page and action calls `requireViewer(permission)`, and viewer queries run through `asViewer()` as role `mk_app` under RLS. Hiding a button is never a security control.
 - **Never trust the client** for prices, entitlements, balances, roles or ids of other users.
 - **Locked content never leaves the server.** Media is served only through short-lived signed URLs (`/api/media`).

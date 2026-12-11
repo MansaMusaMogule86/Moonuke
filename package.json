@@ -19,6 +19,7 @@
     "creator:make": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/make-creator.ts",
     "test:server": "vitest run --project server",
     "env:check": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/env-check.ts",
+    "telegram:poll": "node --env-file-if-exists=.env.local scripts/telegram-poll.mjs",
     "email:drain": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/email-drain.ts",
     "blasts:run": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/blasts-run.ts",
     "maintenance": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/maintenance.ts",

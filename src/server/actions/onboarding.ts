@@ -9,7 +9,7 @@ import { appUrl } from "@/server/env";
 import { deliverPending } from "@/server/email/outbox";
 import { isAppError } from "@/server/errors";
 import * as ob from "@/server/services/onboarding";
-import { approveCreatorApplicationAndInvite, decideCreatorApplication } from "@/server/services/creatorApplications";
+import { approveCreatorApplicationAndInvite, blockCreatorApplication, decideCreatorApplication } from "@/server/services/creatorApplications";
 import { hit, LIMITS } from "@/server/services/rateLimit";
 import { email, fieldErrors, uuid } from "@/server/validation";
 
@@ -96,7 +96,7 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
   const decision = str(fd, "decision");
   const note = str(fd, "note") || undefined;
   const sendEmail = fd.get("sendEmail") === "on";
-  if (!uuid.safeParse(id).success || !["approved", "rejected"].includes(decision)) {
+  if (!uuid.safeParse(id).success || !["approved", "rejected", "blocked"].includes(decision)) {
     return { status: "error", message: "Invalid application review request." };
   }
   try {
@@ -113,9 +113,10 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
         data: { link: `${appUrl()}/invite/${r.token}`, expiresAt: r.expiresAt.toISOString(), caseId: r.caseId },
       };
     }
-    await decideCreatorApplication(owner, { id, decision: "rejected", note }, await requestMeta());
+    if (decision === "blocked") await blockCreatorApplication(owner, { id, note }, await requestMeta());
+    else await decideCreatorApplication(owner, { id, decision: "rejected", note }, await requestMeta());
     revalidatePath("/admin/onboarding");
-    return { status: "success", message: "Application marked rejected." };
+    return { status: "success", message: decision === "blocked" ? "Application rejected and the email blocked from applying again." : "Application marked rejected." };
   } catch (e) {
     return fail(e);
   }

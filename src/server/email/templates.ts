@@ -150,6 +150,20 @@ export const emails = {
   verificationSubmitted: (p: { url: string }) =>
     make("verification_submitted", `${brand.name}: a creator submitted verification`, "A creator is ready for review.", ["A creator completed their profile and attestations and is waiting for verification."], { label: "Review creators", url: p.url }),
 
+  /** To the owner: a public creator application arrived, with the applicant's contact details (owner's choice, A31). */
+  creatorApplicationReceived: (p: { creatorName: string; handle: string; fullName: string; email: string; telegram: string | null; url: string }) =>
+    make(
+      "creator_application_received",
+      `${brand.name}: new creator application from ${p.creatorName}`,
+      "A creator asked to join.",
+      [
+        `${p.creatorName} (@${p.handle}) applied to become a creator and is waiting for your decision.`,
+        `Name: ${p.fullName}. Email: ${p.email}.${p.telegram ? ` Telegram: @${p.telegram}.` : ""}`,
+      ],
+      { label: "Review the application", url: p.url },
+      "Sign-in is required to see their social profiles and to decide.",
+    ),
+
   creatorVerified: (p: { alias: string; url: string }) =>
     make("creator_verified", `Your ${brand.name} profile is live`, `You're verified, ${p.alias}.`, ["Our team has verified your account and published your profile to members."], { label: "Open your studio", url: p.url }),
 

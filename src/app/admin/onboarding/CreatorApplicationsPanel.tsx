@@ -47,6 +47,14 @@ function ApplicationCard({
           <p className="mt-1 text-[13px] text-stone">
             Applicant: <strong className="text-ivory">{app.fullName}</strong> · {app.email} · desired{" "}
             <span className="font-mono text-gold-soft">@{app.desiredHandle}</span>
+            {app.telegram && (
+              <>
+                {" "}· Telegram{" "}
+                <a href={`https://t.me/${app.telegram}`} target="_blank" rel="noopener noreferrer nofollow" className="text-gold-soft underline-offset-2 hover:underline">
+                  @{app.telegram}
+                </a>
+              </>
+            )}
           </p>
           <p className="mt-0.5 text-[12px] text-ash">
             Submitted {new Date(app.createdAt).toLocaleString()}
@@ -140,6 +148,9 @@ function ApplicationCard({
             </Submit>
             <Submit name="decision" value="rejected" variant="outline" className="h-10 px-5 text-[13px]">
               Reject Application
+            </Submit>
+            <Submit name="decision" value="blocked" variant="outline" className="h-10 px-5 text-[13px]">
+              Reject &amp; Block Email
             </Submit>
           </div>}
         </form>

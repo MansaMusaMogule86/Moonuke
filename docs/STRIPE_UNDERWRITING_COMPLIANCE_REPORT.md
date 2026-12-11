@@ -6,7 +6,23 @@
 
 ---
 
-## 0. Bottom line (read this first)
+## Owner decision, 2026-12-11 (added after the first version of this report)
+
+Asked "Is adult content (nudity, sexual content) really banned on DivaFans as a business decision?", the owner answered: **"Yes, banned."** This is recorded as decision **A32** in `docs/DECISIONS.md`. So **Option A applies**, and the parts of this report that only waited on that answer are now drafted.
+
+**The decision is made; the enforcement is not built yet.** Until it is, "we prohibit adult content **and enforce it**" is still not a true sentence, and nothing should be sent to Stripe. In order:
+
+1. **Say where the line is (Q2)** and give the true creator list (Q3). One paragraph from the owner is enough.
+2. **Check today's creators (Q4).** Anyone invited, approved or live whose content or linked socials are adult has to be dealt with before the policy is published.
+3. **Build the enforcement (§3c: P1, P2, P8).** Every post reviewed before it is visible, a "not allowed: adult content" rejection reason, the same rule in application review, message media kept off.
+4. **Publish the legal pages (P4)** after a lawyer has read them, with the company name and contact email (Q5, Q6), and link them from the footer and sign-up.
+5. **Apply the copy changes (§3, §4)** in English, French and Arabic.
+6. **Correct the older documents** that say "adult" (§3c, P7).
+7. **Then** fill in §6 and apply to Stripe.
+
+Steps 3, 5 and 6 are code and copy work that can be done on request. Each needs the owner's go-ahead, and deployment needs it separately.
+
+## 0. Bottom line (as first written, before the decision)
 
 The prompt template says: *"we are NOT an adult platform; adult content is prohibited and we enforce that."*
 
@@ -78,7 +94,7 @@ Nothing below can be answered from the repository. Please don't let anyone guess
 
 | # | Question | Why it matters |
 |---|---|---|
-| **Q1** | **Is adult content (nudity, sexual content) banned on DivaFans as a real business decision, yes or no?** If yes: from when, and does it cover posts, direct messages, profile pictures and paid messages? | Everything else depends on it. See §0 |
+| ~~Q1~~ | ~~Is adult content banned as a real business decision?~~ **Answered 2026-12-11: "Yes, banned"** (A32). Assumed to cover posts, messages, profile images and paid messages; say so if any of those is meant to be an exception | — |
 | Q2 | If yes to Q1: where exactly is the line? For example swimwear, lingerie, implied nudity, artistic nudity, fitness and "boudoir" photography | A Content Policy has to say where the line is, and the reviewers have to apply it |
 | Q3 | What is the true, complete list of creator types you will accept? Are the seven homepage categories the real list? | Stripe asks what is sold. The answer must match the creators actually on the site |
 | Q4 | Do any creators who are invited, approved or live today post adult content here or on their linked socials (for example an OnlyFans link)? | A reviewer follows creators' links. One adult creator contradicts a "no adult content" statement |
@@ -194,7 +210,7 @@ Voice kept: short, confident, editorial. Nothing here claims a content rule; the
 
 ## 5. Drafted pages
 
-**Status:** the Content Policy's central clause (what content is and isn't allowed) is **held** until Q1 and Q2 are answered. The parts below are either already true of the product or are plainly marked as depending on Option A.
+**Status after decision A32:** the adult-content clause is now drafted. Two blanks remain in it: where the line sits (Q2) and the creator categories (Q3). **Don't publish these pages until the enforcement in §3c (P1, P2, P8) is live**, because the pages say it is.
 
 ### 5a. Content Policy (partial draft)
 
@@ -214,7 +230,9 @@ Voice kept: short, confident, editorial. Nothing here claims a content rule; the
 > - Anything illegal where you or we operate.
 > - Asking members to pay or talk outside DivaFans: no links, contact details or other payment services in messages.
 >
-> *[HELD — Option A only, wording depends on Q2:]* **Adult content.** *"DivaFans does not allow nudity or sexually explicit content, in posts, messages, profile images or anywhere else. [Where the line sits: Q2.] Creators whose linked social profiles contain such content are not accepted."* **Do not publish this paragraph unless it is true and enforced (§3c, P1, P2, P8).**
+> **No adult content.** DivaFans does not allow nudity or sexually explicit content: not in posts, messages, profile images, paid posts or anywhere else. *[One or two sentences on where the line sits, e.g. swimwear, lingerie, implied nudity: Q2.]* We don't accept creators whose linked social profiles contain such content. Content that breaks this rule is refused at review or removed, and repeated attempts close the account.
+>
+> *(Publish only once the review queue applies this rule to every post: §3c P1, P2, P8.)*
 >
 > **How we enforce this** *(true today)*:
 > - Creators join by invitation only. Our team reads every application and checks the applicant's identity before a profile is published.
@@ -235,7 +253,7 @@ Voice kept: short, confident, editorial. Nothing here claims a content rule; the
 >
 > **Your content (creators).** You confirm that: (a) you are 18 or older; (b) you own, or have permission to publish and sell, everything you post; (c) every person who appears in your content is 18 or older and has agreed to appear, and you will give us proof if we ask; (d) your content follows the Content Policy; (e) your content is lawful where you live and where it is sold.
 >
-> *[HELD — Option A only:]* *"(f) your content contains no nudity or sexually explicit material."*
+> (f) your content contains no nudity or sexually explicit material, as set out in the Content Policy.
 >
 > **Review and removal.** We review content before and after publication and may refuse, remove or restrict anything that breaks these Terms or the Content Policy.
 >
@@ -278,11 +296,17 @@ Held:
 
 ## 6. Stripe application language
 
-### 6a–6b. One-sentence category and 3–5 sentence description: **HELD**
+### 6a–6b. One-sentence category and description: drafted, **not yet usable**
 
-These are the two statements Stripe relies on most. They can't be written until Q1, Q3 and Q4 are answered, because every word must match what is on the site and what creators actually post. Skeleton to fill in afterwards:
+Drafted after decision A32. These become true only when the steps at the top of this report are done; `[…]` blanks need Q3, Q5 and Q10.
 
-> *"DivaFans is a membership platform where fans subscribe to [true list of creator categories] creators for [true description of what is sold]."*
+**Category (one sentence):**
+> "DivaFans is a membership platform where fans subscribe to [fashion, fitness, music, beauty, gaming, lifestyle and art] creators for members-only posts and direct messages; adult content is not permitted."
+
+**Description:**
+> "DivaFans ([legal entity], [country]) lets independent creators in [categories] sell monthly memberships and individual posts to their fans. Fans sign up free, follow creators and pay a monthly price set by each creator; DivaFans keeps a platform fee of [x]% and the creator receives the rest. Creators join by invitation only, after our team has reviewed their application and checked their identity. Nudity and sexually explicit content are prohibited by our Content Policy ([link]), and every post is reviewed by our team before it is published. Accounts are limited to people aged 18 and over because account holders enter a paid contract."
+
+Before using it, check each claim: "every post is reviewed" needs P1 built; "[link]" needs the page published; the category list must match the creators who are live.
 
 ### 6c. Moderation paragraph (true today; safe to use under either option)
 
@@ -290,7 +314,7 @@ These are the two statements Stripe relies on most. They can't be written until 
 
 The last sentence is not flattering, but it is true and should stay in.
 
-*[HELD — Option A only: one sentence on how the adult-content ban is enforced, once P1 is built.]*
+Add once P1 is built, and not before: *"Reviewers refuse any post containing nudity or sexually explicit content, and we do not accept creators whose linked social profiles contain it."*
 
 ### 6d. Connect note: **HELD**
 

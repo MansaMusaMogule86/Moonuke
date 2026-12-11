@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { _resetEnvCache } from "@/server/env";
-import { registerPublicFan, resendVerificationEmail } from "@/server/services/accounts";
+import { inspectInvitation, redeemInvitation, registerPublicFan, resendVerificationEmail, upgradeToCreatorWithInvitation } from "@/server/services/accounts";
+import { createInvitation } from "@/server/services/admin";
 import { confirmEmail, emailVerificationToken } from "@/server/services/emailVerification";
 import {
   approveCreatorApplicationAndInvite,
@@ -258,6 +259,54 @@ describe("public creator applications & social profile validation", () => {
     expect(allow?.email).toBe("mira.approved@example.test");
     const user = await system((q) => q.one(`select id from app.users where email = 'mira.approved@example.test'`));
     expect(user).toBeUndefined();
+  });
+
+  it("an approved applicant's invite is prefilled and opens an active creator account without a second review (A30)", async () => {
+    const created = await submitCreatorApplication(
+      { fullName: "Lune Doré", email: "lune.approved@example.test", desiredCreatorName: "Lune", desiredHandle: "lune-dore", socials: { instagram: "@lunedore" } },
+      meta,
+    );
+    const owner = await viewer(s.ownerId);
+    const inv = await approveCreatorApplicationAndInvite(owner, { id: created.id }, meta);
+
+    const preview = await inspectInvitation(inv.token);
+    expect(preview?.approvedApplicant).toEqual({ email: "lune.approved@example.test", name: "Lune" });
+
+    const r = await redeemInvitation(inv.token, { alias: "Lune", email: "lune.approved@example.test", password: "a-long-test-password" }, { ipHash: null, userAgent: "vitest" });
+    expect(r.active).toBe(true);
+    const u = await system((q) =>
+      q.one<{ role: string; status: string; approved_by: string | null; verified: boolean; app_status: string }>(
+        `select u.role, u.status, u.approved_by, u.email_verified_at is not null as verified, a.status as app_status
+           from app.users u join app.applications a on a.user_id = u.id where u.id = $1`,
+        [r.userId],
+      ),
+    );
+    expect(u).toEqual({ role: "creator", status: "active", approved_by: s.ownerId, verified: true, app_status: "approved" });
+  });
+
+  it("a creator invite without an approved application still waits for the owner's approval", async () => {
+    const owner = await viewer(s.ownerId);
+    await system((q) => q.query(`insert into app.creator_allowlist (email, source) values ('plain.invite@example.test', 'production') on conflict do nothing`));
+    const inv = await createInvitation(owner, { role: "creator", email: "plain.invite@example.test", maxUses: 1, expiresInDays: 7 }, meta);
+    expect((await inspectInvitation(inv.token))?.approvedApplicant).toBeNull();
+    const r = await redeemInvitation(inv.token, { alias: "Plain", email: "plain.invite@example.test", password: "a-long-test-password" }, { ipHash: null, userAgent: "vitest" });
+    expect(r.active).toBe(false);
+    const u = await system((q) => q.one<{ status: string }>(`select status from app.users where id = $1`, [r.userId]));
+    expect(u?.status).toBe("pending");
+  });
+
+  it("a signed-in fan whose creator application was approved becomes an active creator at once (A30)", async () => {
+    const fan = await registerPublicFan({ email: "fan.applicant@example.test", password: "a-long-test-password" }, meta);
+    const created = await submitCreatorApplication(
+      { fullName: "Fan Applicant", email: "fan.applicant@example.test", desiredCreatorName: "Soline", desiredHandle: "soline", socials: { instagram: "@soline" } },
+      meta,
+    );
+    const owner = await viewer(s.ownerId);
+    const inv = await approveCreatorApplicationAndInvite(owner, { id: created.id }, meta);
+    const out = await upgradeToCreatorWithInvitation(inv.token, await viewer(fan.viewer.id), "Soline", { ipHash: null });
+    expect(out.active).toBe(true);
+    const u = await system((q) => q.one<{ role: string; status: string }>(`select role, status from app.users where id = $1`, [fan.viewer.id]));
+    expect(u).toEqual({ role: "creator", status: "active" });
   });
 });
 

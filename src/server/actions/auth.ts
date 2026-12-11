@@ -86,16 +86,17 @@ export async function upgradeToCreatorAction(token: string, _prev: FormState, fd
   const values = { alias: str(fd, "alias") };
   const viewer = await requireViewer();
   const meta = await requestMeta();
+  let active = false;
   try {
     await hitIp("apply", meta.ipHash, LIMITS.applySubmit);
     await hit(`apply:token:${bucketKey("invite", token)}`, LIMITS.applySubmit);
-    await upgradeToCreatorWithInvitation(token, viewer, values.alias, meta);
+    active = (await upgradeToCreatorWithInvitation(token, viewer, values.alias, meta)).active;
   } catch (e) {
     if (isAppError(e)) return { status: "error", message: e.message, fields: e.field ? { [e.field]: e.message } : undefined, values };
     throw e;
   }
   await setWorkspaceCookie("studio");
-  redirect("/pending");
+  redirect(active ? "/studio" : "/pending");
 }
 
 export async function applyAction(token: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -126,11 +127,14 @@ export async function applyAction(token: string, _prev: FormState, fd: FormData)
   }
 
   const meta = await requestMeta();
+  let active = false;
   try {
     await hitIp("apply", meta.ipHash, LIMITS.applySubmit);
     await hit(`apply:token:${bucketKey("invite", token)}`, LIMITS.applySubmit);
     const r = await redeemInvitation(token, parsed.data, meta);
+    active = r.active;
     await setSessionCookie(r.sessionToken);
+    if (active) await setWorkspaceCookie("studio");
     // Attribution only: records who referred this creator. It grants no
     // role, no privileges, and no money; approval still decides everything.
     if (isCreatorApply && recruitCode) {
@@ -150,7 +154,7 @@ export async function applyAction(token: string, _prev: FormState, fd: FormData)
     }
     throw e;
   }
-  redirect("/pending");
+  redirect(active ? "/studio" : "/pending");
 }
 
 /** Join as a fan through a creator's link. The handle is validated server-side. */

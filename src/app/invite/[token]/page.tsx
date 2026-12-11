@@ -85,12 +85,13 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         title={<>Turn your account into a <em className="text-metal">creator account.</em></>}
         lede={
           <p>
-            You&apos;re signed in as a fan. Choose your creator name and your account becomes a creator account. Our team
-            then reviews it, and Studio opens once it&apos;s approved. This link only works for the address it was sent to.
+            {invitation.approvedApplicant
+              ? "You're signed in as a fan, and your creator application is approved. Confirm your Diva name and your Studio opens straight away. This link only works for the address it was sent to."
+              : "You're signed in as a fan. Choose your creator name and your account becomes a creator account. Our team then reviews it, and Studio opens once it's approved. This link only works for the address it was sent to."}
           </p>
         }
       >
-        <UpgradeForm token={token} />
+        <UpgradeForm token={token} defaultName={invitation.approvedApplicant?.name} approved={!!invitation.approvedApplicant} />
       </AuthShell>
     );
   }
@@ -98,18 +99,25 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     <AuthShell
       eyebrow={`Invitation · ${roleLabel}`}
       title={
-        <>
-          You&apos;ve been <em className="text-metal">invited.</em>
-        </>
+        invitation.approvedApplicant ? (
+          <>
+            You&apos;re <em className="text-metal">approved.</em>
+          </>
+        ) : (
+          <>
+            You&apos;ve been <em className="text-metal">invited.</em>
+          </>
+        )
       }
       lede={
         <p>
-          Choose the name creators will see. Your email stays private. After you apply, our team reviews your
-          request, and your account opens once it&apos;s approved.
+          {invitation.approvedApplicant
+            ? "Welcome to DivaFans. Check your Diva name, choose a password, and your Studio opens straight away."
+            : "Choose the name creators will see. Your email stays private. After you apply, our team reviews your request, and your account opens once it's approved."}
         </p>
       }
     >
-      <ApplyForm token={token} emailLocked={invitation.emailLocked} role={invitation.role} recruitCode={(await cookies()).get(RECRUIT_COOKIE)?.value ?? null} />
+      <ApplyForm token={token} emailLocked={invitation.emailLocked} role={invitation.role} recruitCode={(await cookies()).get(RECRUIT_COOKIE)?.value ?? null} approvedApplicant={invitation.approvedApplicant} />
     </AuthShell>
   );
 }

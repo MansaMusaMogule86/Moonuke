@@ -1,5 +1,5 @@
 import "server-only";
-import { system } from "@/server/db";
+import { system, type Q } from "@/server/db";
 import { randomBytes } from "node:crypto";
 import { dummyHash, hashPassword, sha256, verifyPassword } from "@/server/auth/crypto";
 import { featureEnabled } from "@/server/flags";
@@ -19,7 +19,24 @@ import { createSession, revokeAllSessions } from "./sessions";
 const INVALID = "This invitation is no longer valid.";
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
-export type InvitationPreview = { role: Exclude<Role, "owner">; emailLocked: boolean; expiresAt: Date; activation: boolean };
+export type InvitationPreview = {
+  role: Exclude<Role, "owner">;
+  emailLocked: boolean;
+  expiresAt: Date;
+  activation: boolean;
+  /** Creator link for an applicant the owner already approved: details come from the application, and Studio opens at once. */
+  approvedApplicant: { email: string; name: string } | null;
+};
+
+/** The owner's approval of a public creator application for this address, if any (decision A30). */
+async function approvedCreatorApplication(q: Q, email: string | null) {
+  if (!email) return null;
+  return q.one<{ name: string; reviewed_by: string | null }>(
+    `select desired_creator_name as name, reviewed_by from app.creator_applications
+      where email = $1 and status = 'approved' order by reviewed_at desc nulls last limit 1`,
+    [email],
+  );
+}
 
 /**
  * Checks an invitation token without consuming it. Every failure mode
@@ -30,11 +47,19 @@ export async function inspectInvitation(token: string): Promise<InvitationPrevie
   if (!TOKEN_RE.test(token)) return null;
   return system(async (q) => {
     const row = await q.one<{ intended_role: "member" | "creator"; email: string | null; expires_at: Date; activation: boolean }>(
-      `select intended_role, email, expires_at, activates_user_id is not null as activation from app.invitations
+      `select intended_role, email::text as email, expires_at, activates_user_id is not null as activation from app.invitations
         where token_hash = $1 and revoked_at is null and expires_at > now() and use_count < max_uses`,
       [sha256(token)],
     );
-    return row ? { role: row.intended_role, emailLocked: !!row.email, expiresAt: row.expires_at, activation: row.activation } : null;
+    if (!row) return null;
+    const approved = row.intended_role === "creator" && !row.activation ? await approvedCreatorApplication(q, row.email) : null;
+    return {
+      role: row.intended_role,
+      emailLocked: !!row.email,
+      expiresAt: row.expires_at,
+      activation: row.activation,
+      approvedApplicant: approved && row.email ? { email: row.email, name: approved.name } : null,
+    };
   });
 }
 
@@ -43,14 +68,15 @@ export type Application = { alias: string; email: string; password: string };
 /**
  * Redeems an invitation: atomically consumes one use, creates a PENDING
  * account and its application, opens a session, and audits — all in one
- * transaction. Concurrent redemptions cannot exceed max_uses because the
+ * transaction. A creator whose public application the owner already approved
+ * is not reviewed twice: the account opens ACTIVE (decision A30). Concurrent redemptions cannot exceed max_uses because the
  * consuming UPDATE re-checks every condition under a row lock.
  */
 export async function redeemInvitation(
   token: string,
   input: Application,
   meta: { ipHash: string | null; userAgent: string | null; security?: SecurityContext },
-): Promise<{ sessionToken: string; userId: string }> {
+): Promise<{ sessionToken: string; userId: string; active: boolean }> {
   if (!TOKEN_RE.test(token)) throw new AppError("invalid_invitation", INVALID);
   const passwordHash = await hashPassword(input.password);
 
@@ -100,12 +126,23 @@ export async function redeemInvitation(
     }
     if (clash?.alias_taken) throw new AppError("conflict", "That alias is taken. Choose another.", "alias");
 
+    // The email-locked link was issued after the owner approved this person's application.
+    const approved = inv.intended_role === "creator" ? await approvedCreatorApplication(q, inv.email) : null;
     const user = await q.one<{ id: string }>(
-      `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, invitation_id)
-       values ($1, $2, $3, 'pending', $4, now(), $5) returning id`,
-      [input.email, passwordHash, inv.intended_role, finalAlias, inv.id],
+      approved
+        ? `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, invitation_id, approved_at, approved_by, email_verified_at, preferred_workspace)
+           values ($1, $2, $3, 'active', $4, now(), $5, now(), $6, now(), 'studio') returning id`
+        : `insert into app.users (email, password_hash, role, status, alias, adult_attested_at, invitation_id)
+           values ($1, $2, $3, 'pending', $4, now(), $5) returning id`,
+      approved ? [input.email, passwordHash, inv.intended_role, finalAlias, inv.id, approved.reviewed_by] : [input.email, passwordHash, inv.intended_role, finalAlias, inv.id],
     );
-    const application = await q.one<{ id: string }>(`insert into app.applications (user_id, invitation_id) values ($1, $2) returning id`, [user!.id, inv.id]);
+    const application = await q.one<{ id: string }>(
+      approved
+        ? `insert into app.applications (user_id, invitation_id, status, decided_at, decided_by, decision_note)
+           values ($1, $2, 'approved', now(), $3, 'Approved with their creator application') returning id`
+        : `insert into app.applications (user_id, invitation_id) values ($1, $2) returning id`,
+      approved ? [user!.id, inv.id, approved.reviewed_by] : [user!.id, inv.id],
+    );
     // White-glove: attach the new account to its onboarding case, if the house opened one.
     await q.query(`update app.onboarding_cases set user_id = $1, updated_at = now() where invitation_id = $2 and user_id is null`, [user!.id, inv.id]);
     await audit(q, {
@@ -114,19 +151,26 @@ export async function redeemInvitation(
       targetType: "invitation",
       targetId: inv.id,
       ipHash: meta.ipHash,
-      metadata: { role: inv.intended_role },
+      metadata: { role: inv.intended_role, preApproved: !!approved },
     });
     // Same transaction as the account: this email exists only if the account was really created.
-    await enqueue(q, input.email, emails.accountCreated({ alias: finalAlias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(user!.id)}` }), user!.id);
+    await enqueue(
+      q,
+      input.email,
+      approved
+        ? emails.approved({ alias: finalAlias, role: "creator", url: `${appUrl()}/studio` })
+        : emails.accountCreated({ alias: finalAlias, verifyUrl: `${appUrl()}/verify-email/${emailVerificationToken(user!.id)}` }),
+      user!.id,
+    );
     const sessionToken = await createSession(user!.id, meta.userAgent, q);
-    return { sessionToken, userId: user!.id, role: inv.intended_role, invitationId: inv.id, applicationId: application!.id };
+    return { sessionToken, userId: user!.id, role: inv.intended_role, invitationId: inv.id, applicationId: application!.id, active: !!approved };
   });
   // Recorded only after the account committed; an invalid invitation never gets here.
   await recordRegistration(
     { userId: done.userId, role: done.role, invitationId: done.invitationId, applicationId: done.applicationId },
     contextFromMeta(meta),
   );
-  return { sessionToken: done.sessionToken, userId: done.userId };
+  return { sessionToken: done.sessionToken, userId: done.userId, active: done.active };
 }
 
 /**
@@ -142,7 +186,7 @@ export async function upgradeToCreatorWithInvitation(
   viewer: Viewer,
   chosenName: string,
   meta: { ipHash: string | null },
-): Promise<void> {
+): Promise<{ active: boolean }> {
   if (!TOKEN_RE.test(token)) throw new AppError("invalid_invitation", INVALID);
   if (viewer.role !== "member") throw new AppError("forbidden", "Only a fan account can be turned into a creator account.");
   const name = validateCreatorChosenName(chosenName);
@@ -150,7 +194,7 @@ export async function upgradeToCreatorWithInvitation(
   const safety = checkText(name.chosenName);
   if (!safety.ok) throw new AppError("validation", safety.reason ?? "Choose another creator name.", "alias");
 
-  await system(async (q) => {
+  return system(async (q) => {
     const inv = await q.one<{ id: string }>(
       `update app.invitations set use_count = use_count + 1
         where token_hash = $1 and intended_role = 'creator' and email = $2 and revoked_at is null
@@ -162,22 +206,29 @@ export async function upgradeToCreatorWithInvitation(
     if (!inv || !(await creatorEmailAllowed(q, viewer.email))) throw new AppError("invalid_invitation", INVALID);
     const taken = await q.one(`select 1 from app.users where id <> $1 and (alias = $2 or fan_alias = $2)`, [viewer.id, name.publicName]);
     if (taken) throw new AppError("conflict", "That creator name is taken. Choose another.", "alias");
+    // Already approved through a public creator application: no second review (A30).
+    const approved = await approvedCreatorApplication(q, viewer.email);
     const user = await q.one<{ id: string }>(
       `update app.users
-          set role = 'creator', status = 'pending', fan_alias = coalesce(fan_alias, alias), alias = $2,
-              preferred_workspace = 'studio', invitation_id = $3, updated_at = now()
+          set role = 'creator', status = $4::text::app.user_status, fan_alias = coalesce(fan_alias, alias), alias = $2,
+              preferred_workspace = 'studio', invitation_id = $3, updated_at = now(),
+              approved_at = case when $4::text = 'active' then now() else approved_at end,
+              approved_by = case when $4::text = 'active' then $5::uuid else approved_by end
         where id = $1 and role = 'member' and status = 'active' returning id`,
-      [viewer.id, name.publicName, inv.id],
+      [viewer.id, name.publicName, inv.id, approved ? "active" : "pending", approved?.reviewed_by ?? null],
     );
     if (!user) throw new AppError("forbidden", "Only an active fan account can be turned into a creator account.");
     await q.query(
-      `insert into app.applications (user_id, invitation_id) values ($1, $2)
-       on conflict (user_id) do update set invitation_id = excluded.invitation_id, status = 'pending',
-         submitted_at = now(), decided_at = null, decided_by = null, decision_note = null`,
-      [viewer.id, inv.id],
+      `insert into app.applications (user_id, invitation_id, status, decided_at, decided_by, decision_note) values ($1, $2, $3, $4, $5, $6)
+       on conflict (user_id) do update set invitation_id = excluded.invitation_id, status = excluded.status,
+         submitted_at = now(), decided_at = excluded.decided_at, decided_by = excluded.decided_by, decision_note = excluded.decision_note`,
+      approved
+        ? [viewer.id, inv.id, "approved", new Date(), approved.reviewed_by, "Approved with their creator application"]
+        : [viewer.id, inv.id, "pending", null, null, null],
     );
     await q.query(`update app.onboarding_cases set user_id = $1, updated_at = now() where invitation_id = $2 and user_id is null`, [viewer.id, inv.id]);
-    await audit(q, { actorId: viewer.id, action: "application.submit", targetType: "invitation", targetId: inv.id, ipHash: meta.ipHash, metadata: { role: "creator", upgradedFromMember: true } });
+    await audit(q, { actorId: viewer.id, action: "application.submit", targetType: "invitation", targetId: inv.id, ipHash: meta.ipHash, metadata: { role: "creator", upgradedFromMember: true, preApproved: !!approved } });
+    return { active: !!approved };
   });
 }
 

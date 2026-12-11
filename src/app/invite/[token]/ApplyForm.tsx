@@ -12,9 +12,21 @@ import {
 import { idle } from "@/lib/forms";
 import { applyAction } from "@/server/actions/auth";
 
-export function ApplyForm({ token, emailLocked, role, recruitCode }: { token: string; emailLocked: boolean; role: "member" | "creator"; recruitCode?: string | null }) {
+export function ApplyForm({
+  token,
+  emailLocked,
+  role,
+  recruitCode,
+  approvedApplicant,
+}: {
+  token: string;
+  emailLocked: boolean;
+  role: "member" | "creator";
+  recruitCode?: string | null;
+  approvedApplicant?: { email: string; name: string } | null;
+}) {
   const [state, action] = useActionState(applyAction.bind(null, token), idle);
-  const initialCreatorName = normalizeCreatorChosenName(state.values?.alias ?? "");
+  const initialCreatorName = normalizeCreatorChosenName(state.values?.alias ?? approvedApplicant?.name ?? "");
   const [chosenName, setChosenName] = useState(initialCreatorName);
   const id = useId();
   const inputId = `${id}-creator-name`;
@@ -30,7 +42,7 @@ export function ApplyForm({ token, emailLocked, role, recruitCode }: { token: st
     <form action={action} className="space-y-8" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="role" value={role} />
-      {role === "creator" && (
+      {role === "creator" && !approvedApplicant && (
         <Field
           label="Creator referral code (optional)"
           name="recruitCode"
@@ -108,8 +120,9 @@ export function ApplyForm({ token, emailLocked, role, recruitCode }: { token: st
         type="email"
         autoComplete="email"
         required
-        hint={emailLocked ? "This invitation is for one specific email address." : "Private. Used for sign-in and receipts only."}
-        defaultValue={state.values?.email}
+        hint={approvedApplicant ? "The address you applied with. You'll sign in with it." : emailLocked ? "This invitation is for one specific email address." : "Private. Used for sign-in and receipts only."}
+        defaultValue={state.values?.email ?? approvedApplicant?.email}
+        readOnly={!!approvedApplicant}
         error={state.fields?.email}
       />
       <Field
@@ -130,10 +143,12 @@ export function ApplyForm({ token, emailLocked, role, recruitCode }: { token: st
           I accept the community rules and the privacy policy.
         </Check>
       </div>
-      <Submit className="w-full">Request approval</Submit>
-      <p className="text-[13px] leading-relaxed text-ash">
-        Applying doesn&apos;t open your account straight away. Our team approves every new account.
-      </p>
+      <Submit className="w-full">{approvedApplicant ? "Open my Studio" : "Request approval"}</Submit>
+      {!approvedApplicant && (
+        <p className="text-[13px] leading-relaxed text-ash">
+          Applying doesn&apos;t open your account straight away. Our team approves every new account.
+        </p>
+      )}
     </form>
   );
 }

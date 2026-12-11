@@ -163,7 +163,8 @@ Owner and creator polish (2026-12-10):
 Join and sign-in (2026-12-10, decision A30):
 - **Join page (`/signup`):** one page with a Fan / Creator switch (Creator by default; `?mode=fan` or a creator's invite link opens Fan). Fans create an active account at once with email or Google; creators apply and are reviewed. Every Join button on the site leads here. The brand panel stays pinned with the moving smoke.
 - **Fields:** "Your Diva name" and "Profile link" (filled in from the Diva name, shows the full address).
-- **Sign-out:** clears the shared cookie properly and always lands on the website, also from the CRM address.
+- **Sign-out:** clears the shared cookie properly and lands on the website; from the CRM address it lands on the CRM sign-in page (changed 2026-12-11).
+- **CRM sign-in page (2026-12-11):** on the CRM address the sign-in, two-step, reset and pending screens read as the owners' console (no fan join link or fan tagline). "Continue with Google" is hidden there because Google's return address is the main site.
 - **Not built yet:** Apple sign-in (the owner will set it up).
 - **Email is on (live):** `EMAIL_TRANSPORT=smtp` through the Hostinger mailbox `welcome@divafans.io` (SMTP 465; SPF, DKIM and DMARC already set on divafans.io). Welcome emails (invites, welcome, approvals) are sent from welcome@; security emails (password resets, sign-in and device notices, alerts, digest) are sent from `security@divafans.io` through its own login (`SECURITY_SMTP_URL`, `SECURITY_EMAIL_FROM`), and alerts are delivered to security@ (`SECURITY_EMAIL_TO`). Both passwords live only in the server's `deploy/app.env`. Emails created while sending was off stay suppressed.
 

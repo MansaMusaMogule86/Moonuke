@@ -8,13 +8,14 @@ import { t, type Locale } from "@/lib/i18n";
 import { switchLocaleAction } from "@/server/actions/workspace";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Smoke } from "@/components/ui/Smoke";
+import { onCrmHost } from "@/server/net/host";
 
 /**
  * Shell for sign-in, invitation, pending, reset and age-check screens.
  * Desktop: a smoky obsidian & champagne gold brand panel beside the form.
  * Mobile: a compact header with the DF monogram, then the form first.
  */
-export function AuthShell({
+export async function AuthShell({
   eyebrow,
   title,
   lede,
@@ -29,6 +30,8 @@ export function AuthShell({
   returnTo?: string;
   children: ReactNode;
 }) {
+  // On the CRM address every auth screen reads as the owners' console, not the fan site.
+  const crm = await onCrmHost();
   const localeSwitcher = (
     <div className="flex items-center gap-2">
     <ThemeToggle />
@@ -83,9 +86,9 @@ export function AuthShell({
         <div className="relative flex flex-col items-center text-center">
           <Logo className="h-52 xl:h-64" sizes="320px" />
           <div aria-hidden className="hairline-pink mt-8 w-40" />
-          <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-stone">{brand.tagline}.</p>
+          <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-stone">{crm ? t(locale, "auth.crm.tagline") : brand.tagline}.</p>
         </div>
-        <p className="relative text-[13px] text-ash">{t(locale, "auth.signup.creatorBadge")}</p>
+        <p className="relative text-[13px] text-ash">{t(locale, crm ? "auth.crm.badge" : "auth.signup.creatorBadge")}</p>
       </aside>
 
       <div className="smoke-ambient flex min-h-[100svh] flex-col lg:col-span-7">

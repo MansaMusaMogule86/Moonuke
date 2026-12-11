@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { isDiscoveryPath, sanitizeInternalPath, signInHref } from "@/lib/safePath";
 import { getLocaleCookie, getViewer } from "@/server/auth/request";
 import { googleAuthEnabled } from "@/server/env";
+import { onCrmHost } from "@/server/net/host";
 import { resolvePostLoginDestination } from "@/server/services/workspace";
 import { SignInForm } from "./SignInForm";
 
@@ -17,15 +18,17 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ reset?: string; activated?: string; next?: string; oauth?: string }>;
 }) {
-  const [{ reset, activated, next, oauth }, viewer, locale] = await Promise.all([
+  const [{ reset, activated, next, oauth }, viewer, locale, crm] = await Promise.all([
     searchParams,
     getViewer(),
     getLocaleCookie(),
+    onCrmHost(),
   ]);
   const safeNext = sanitizeInternalPath(next);
   if (viewer) redirect(await resolvePostLoginDestination(viewer, safeNext));
   const fromDiscover = isDiscoveryPath(safeNext);
-  const googleEnabled = googleAuthEnabled();
+  // Google's callback runs on the main address and its one-time state cookie is per-host, so it cannot complete from the CRM address.
+  const googleEnabled = googleAuthEnabled() && !crm;
   const oauthMessage =
     oauth === "cancelled"
       ? t(locale, "auth.google.cancelled")
@@ -41,10 +44,12 @@ export default async function SignInPage({
     <AuthShell
       locale={locale}
       returnTo={signInHref(safeNext)}
-      eyebrow={t(locale, "auth.signin.eyebrow")}
-      title={t(locale, "auth.signin.title")}
+      eyebrow={t(locale, crm ? "auth.crm.eyebrow" : "auth.signin.eyebrow")}
+      title={t(locale, crm ? "auth.crm.title" : "auth.signin.title")}
       lede={
-        fromDiscover ? (
+        crm ? (
+          <p data-testid="signin-crm-note">{t(locale, "auth.crm.lede")}</p>
+        ) : fromDiscover ? (
           <p data-testid="signin-discover-note">{t(locale, "auth.signin.discoverNote")}</p>
         ) : (
           <p>

@@ -1,6 +1,7 @@
 "use server";
 
 import { appUrl } from "@/server/env";
+import { onCrmHost } from "@/server/net/host";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -225,7 +226,9 @@ export async function activateAction(token: string, _prev: FormState, fd: FormDa
 
 export async function signOutAction() {
   await clearSession();
-  // Absolute, so signing out on the CRM address lands on the website, not the CRM sign-in page.
+  // On the CRM address, stay there. Relative, and the host is the request's own (same check as the proxy), never a value from the form.
+  if (await onCrmHost()) redirect("/signin");
+  // Absolute, so the other auth-only addresses still land on the website.
   redirect(`${appUrl()}/`);
 }
 

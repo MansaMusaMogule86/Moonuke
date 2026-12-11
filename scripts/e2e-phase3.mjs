@@ -352,6 +352,57 @@ async function ownerSignIn(opts = desktop) {
   await o.ctx.close();
 }
 
+// ---------- CRM address: console sign-in page + sign-out stays on the CRM ----------
+// The main e2e server has no CRM_HOST, so start the same build once more with CRM_HOST=crm.localhost
+// (browsers resolve *.localhost to this machine) and open it by that name.
+{
+  const { spawn } = await import("node:child_process");
+  const port = await new Promise((res) => {
+    const s = require("node:net").createServer().listen(0, () => {
+      const p = s.address().port;
+      s.close(() => res(p));
+    });
+  });
+  const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-p", String(port)], {
+    env: { ...process.env, NODE_ENV: "production", CRM_HOST: "crm.localhost" },
+    stdio: "ignore",
+  });
+  try {
+    const CRM = `http://crm.localhost:${port}`;
+    let up = false;
+    for (let i = 0; i < 60 && !up; i++) {
+      up = await fetch(`http://localhost:${port}/api/health`).then((r) => r.ok, () => false);
+      if (!up) await new Promise((r) => setTimeout(r, 500));
+    }
+    check("CRM-host server started", up);
+    for (const [opts, size] of [[desktop, 1440], [mobile, 390]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      await page.goto(`${CRM}/signin`);
+      const body = await page.locator("body").innerText();
+      check(`CRM sign-in reads as the owner console @${size}`, /Owner sign-in/.test(body) && (await page.getByTestId("signin-crm-note").isVisible()));
+      check(`CRM sign-in has no fan join link, fan tagline or Google button @${size}`, !/Join as a fan|apply as a Diva|Welcome back|memberships and conversations/i.test(body) && (await page.getByTestId("google-signin-btn").count()) === 0 && (await page.locator('a[href^="/signup"]').count()) === 0);
+      await shot(page, `crm-signin-${size}`);
+      await axe(page, `crm host /signin @${size}`);
+      await ctx.close();
+    }
+    const ctx = await browser.newContext(desktop);
+    const page = await ctx.newPage();
+    await page.goto(`${CRM}/signin`);
+    await page.getByLabel("Email").fill("owner@divafans.test");
+    await page.getByLabel("Password").fill(PW);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/\/(signin\/verify|account\/security)/);
+    check("CRM sign-in keeps the owner on the CRM address", page.url().startsWith(CRM));
+    await page.getByRole("button", { name: /sign out|log out/i }).first().click();
+    await page.waitForURL(/\/signin$/);
+    check("sign-out on the CRM address lands on the CRM sign-in page", page.url() === `${CRM}/signin`, page.url());
+    await ctx.close();
+  } finally {
+    server.kill();
+  }
+}
+
 //@@SECTIONS@@
 
 await browser.close();

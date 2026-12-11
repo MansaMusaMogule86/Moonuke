@@ -3,7 +3,7 @@ import { GoldGlowCard, PinkAccent, SmokySection } from "./Atmosphere";
 import { SectionHeading } from "./SectionHeading";
 
 const TOOLS = [
-  ["Publishing", "Create posts and choose who sees each one: everyone, members, VIPs, or a single paid unlock."],
+  ["Publishing", "Create posts and choose who sees each one: everyone, members, VIPs, or as a one-off purchase."],
   ["Memberships", "Set up your Member and VIP levels with your own prices and benefits."],
   ["Messages and Blasts", "Reply to members one to one, or send a Blast to a group. Fans can opt out of Blasts at any time."],
   ["Audience insights", "See how your posts and memberships are doing. Insights never reveal who your fans are."],
@@ -47,7 +47,7 @@ export function ForCreators() {
               </div>
             </div>
             <p className="text-[13.5px] text-ash">
-              Looking to follow creators instead? Fans join through a creator&apos;s own invitation link.
+              Looking to follow creators instead? Fans create a free account from the Join page.
             </p>
           </div>
           <div className="mk-reveal relative mt-8 overflow-hidden rounded-[var(--radius-xl)] border border-gold/40 bg-[linear-gradient(145deg,rgb(16_13_17/0.9)_0%,rgb(12_10_14/0.94)_60%,rgb(52_16_31/0.55)_100%)] p-6 shadow-[inset_0_1px_0_rgb(243_213_138/0.28),0_24px_56px_-22px_rgba(0,0,0,0.9)]">
@@ -60,10 +60,10 @@ export function ForCreators() {
               <span className="eyebrow text-[11px] text-gold">Invitation-Only Studio</span>
             </div>
             <p className="mt-3 font-display text-[22px] leading-snug text-ivory">
-              Designed for creators who value discretion and ownership.
+              Designed for creators who value ownership and independence.
             </p>
             <p className="mt-2 text-[14px] leading-relaxed text-stone">
-              Every creator receives personal onboarding, referral links for their community, and full control over their rooms and pricing.
+              Every creator receives personal onboarding, referral links for their community, and full control over their memberships and pricing.
             </p>
           </div>
         </div>

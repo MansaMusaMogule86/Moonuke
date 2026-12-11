@@ -61,7 +61,7 @@ export default async function CreatorVanityPage({
       lede={
         <p>
           {creator.tagline ??
-            "Create your free fan account, follow your favorite creators, and unlock exclusive content directly."}
+            "Create your free fan account, follow your favorite creators, and join their memberships."}
         </p>
       }
     >

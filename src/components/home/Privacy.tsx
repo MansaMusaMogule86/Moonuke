@@ -4,8 +4,8 @@ import { SectionHeading } from "./SectionHeading";
 
 const POINTS = [
   ["Your chosen name", "Creators see the name you pick, not your legal name or email address."],
-  ["Locked means locked", "Members-only media is sent only to people who have access, through links that expire after a short time."],
-  ["Private conversations", "Messages are between you and the creator. Staff access is limited to logged safety reviews."],
+  ["Members-only stays members-only", "Members-only media is sent only to people who have access, through links that expire after a short time."],
+  ["Direct messages", "Messages are between you and the creator, and you can report any of them. Staff access is limited to logged safety reviews."],
   ["You're in control", "Block or report anyone, opt out of Blasts, and manage your sessions and two-step sign-in from your account."],
 ] as const;
 

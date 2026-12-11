@@ -9,9 +9,9 @@ export const brand = {
   name: "DivaFans",
   /** Short descriptor that follows the name in the homepage title. */
   descriptor: "Your World. Your Fans. Your Rules.",
-  tagline: "Exclusive content, memberships and conversations with creators",
+  tagline: "Memberships, posts and conversations with the creators you follow",
   /** Meta and social description. */
-  description: "Exclusive content. Real connections. A private world for creators and their fans.",
+  description: "Memberships for fashion, fitness, music, beauty, gaming, lifestyle and art creators and their fans.",
   /**
    * Public canonical origin for SEO and social metadata (metadataBase, canonical,
    * robots, sitemap). Operational links (invitations, emails) use APP_URL instead.

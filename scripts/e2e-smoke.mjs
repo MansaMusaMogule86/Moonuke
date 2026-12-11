@@ -56,7 +56,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
 
   const hero = page.locator("section[aria-labelledby=hero-title]");
-  check("hero: headline states the product", /Premium Space for Exclusive Creators/.test((await page.locator("#hero-title").textContent()) ?? ""));
+  check("hero: headline states the product", /Premium Space for Curated Creators/.test((await page.locator("#hero-title").textContent()) ?? ""));
   check("hero: join CTA goes to the Join page", (await hero.getByRole("link", { name: "Join DivaFans" }).getAttribute("href")) === "/signup");
   check("hero: discover CTA goes to the real directory", (await hero.getByRole("link", { name: "Sign In to Browse" }).getAttribute("href")) === "/discover");
   check("hero: portrait is the prioritised image", await page.evaluate(() => { const i = document.querySelector("section[aria-labelledby=hero-title] img"); return !!i && i.complete && i.naturalWidth > 0 && i.getAttribute("fetchpriority") === "high"; }));
@@ -98,7 +98,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
   const html = await (await fetch(BASE + "/")).text();
   const meta = (attr, key) => (html.match(new RegExp(`<meta[^>]*${attr}="${key}"[^>]*content="([^"]*)"`)) ?? [])[1];
   const TITLE = "DivaFans | Your World. Your Fans. Your Rules.";
-  const DESC = "Exclusive content. Real connections. A private world for creators and their fans.";
+  const DESC = "Memberships for fashion, fitness, music, beauty, gaming, lifestyle and art creators and their fans.";
   const OG = "https://www.divafans.io/og-divafans.jpg";
   check("seo: <title>", html.includes(`<title>${TITLE}</title>`));
   check("seo: meta description", meta("name", "description") === DESC);

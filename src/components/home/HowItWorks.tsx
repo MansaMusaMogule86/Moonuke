@@ -15,7 +15,7 @@ export function HowItWorks() {
         <SectionHeading
           id="how-title"
           eyebrow="How it works"
-          title={<>Three steps to a <em className="text-metal">closer connection.</em></>}
+          title={<>Three steps to <em className="text-metal">get started.</em></>}
         />
         <ol className="relative mt-10 grid gap-5 md:mt-12 md:grid-cols-3 md:gap-6">
           {STEPS.map(([title, body], i) => (

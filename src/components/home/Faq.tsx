@@ -9,10 +9,10 @@ const link = "text-gold-soft underline decoration-gold/40 underline-offset-4 hov
 const QA: [string, ReactNode][] = [
   ["How do I join?", `Fans join for free: tap Join ${brand.name}, sign up with Google or your email and choose the name creators will see.`],
   ["Can a friend invite me?", "Members can ask us to invite someone they know from their account. We review every request, so an invitation isn't guaranteed."],
-  ["What do memberships include?", "Following is free. Member and VIP levels are set up by each creator, who chooses the prices and what's included. Some posts can also be unlocked individually. Paid memberships open once payments are switched on."],
+  ["What do memberships include?", "Following is free. Member and VIP levels are set up by each creator, who chooses the prices and what's included. Some posts are sold individually. Paid memberships open once payments are switched on."],
   ["How do creators join?", "Creators apply from the Join page. Our team reviews every application; approved Divas get a personal invite link, and identity and age checks are completed before a profile is published."],
   ["Who can see my details?", "Creators see the name you choose, not your legal name or email address. You can block or report anyone and opt out of Blasts at any time."],
-  [`Who can use ${brand.name}?`, "Accounts are for people aged 18 and over. In some places the law requires an age check by an approved provider before certain content can be shown."],
+  [`Who can use ${brand.name}?`, "Accounts are for people aged 18 and over."],
   ["I can't sign in. What can I do?", <>Request a new password from the <Link href="/forgot" className={link}>password reset page</Link>. If you use two-step sign-in and lost your device, sign in with one of your recovery codes.</>],
   ["How do I report content?", <>Signed-in members can report any post, profile or message from the item itself. Anyone can report content shared without permission using the <Link href="/takedown" className={link}>report form</Link>.</>],
 ];

@@ -41,7 +41,7 @@ export function draftFromTemplate(input: AssistInput): AssistOutput {
   };
   const middle = kws.length ? ` Expect ${listJoin(kws)}.` : "";
   const close: Record<Tone, string> = {
-    refined: " Members see everything as it happens; the VIP room gets it first, and by name.",
+    refined: " Members see everything as it happens; VIP members get it first, and by name.",
     warm: " Members get the full story; VIPs get it first, with a little more of me.",
     playful: " Members get the lot. VIPs get it first — and the bits I probably shouldn't share.",
     minimal: " Members: everything. VIP: first.",

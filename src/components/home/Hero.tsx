@@ -7,13 +7,13 @@ import { directoryItem, shouldPrefetch } from "@/config/navigation";
 
 const TRUST = [
   {
-    label: "Curated creators",
+    label: "Invitation-only creators",
     icon: (
       <path d="M10 2.75a3.25 3.25 0 0 0-3.25 3.25V8.5H5.5A1.25 1.25 0 0 0 4.25 9.75v6A1.25 1.25 0 0 0 5.5 17h9a1.25 1.25 0 0 0 1.25-1.25v-6A1.25 1.25 0 0 0 14.5 8.5h-1.25V6A3.25 3.25 0 0 0 10 2.75Zm-1.75 3.25a1.75 1.75 0 1 1 3.5 0V8.5h-3.5V6Z" />
     ),
   },
   {
-    label: "Private by design",
+    label: "Your details stay yours",
     icon: (
       <path d="M10 2.25 4 4.75v4.6c0 3.85 2.55 7.05 6 8.4 3.45-1.35 6-4.55 6-8.4v-4.6l-6-2.5Zm-.75 10.06-2.28-2.28 1.06-1.06 1.22 1.22 3.22-3.22 1.06 1.06-4.28 4.28Z" />
     ),
@@ -87,7 +87,7 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
             <span className="max-lg:mt-0.5 max-lg:block max-lg:pb-1.5">
               <span className="relative inline-block">
                 <em className="bg-[linear-gradient(95deg,#f52a8b_0%,#ff4da2_55%,#ff8bc8_100%)] bg-clip-text pr-[0.08em] font-normal italic text-transparent drop-shadow-[0_0_24px_rgb(245_42_139/0.28)]">
-                  Exclusive
+                  Curated
                 </em>
                 {/* Champagne gold brush swoosh underline from the approved reference */}
                 <svg
@@ -114,7 +114,7 @@ export function Hero({ canBrowse = false }: { canBrowse?: boolean }) {
           </h1>
 
           <p className="mk-rise-3 mt-3 max-w-[32rem] text-[14.5px] leading-[1.55] text-stone sm:text-[15px] md:mt-4 md:text-[16px] lg:mt-6 lg:max-w-[35rem] lg:text-[18px] lg:leading-[1.62]">
-            Share exclusive content, grow your fanbase, and build a closer connection with your community on a platform designed for creators.
+            Tutorials, behind-the-scenes and members-only posts from fashion, fitness, music, beauty and lifestyle creators. Follow for free, and join a membership when you want more.
           </p>
 
           <div className="mk-rise-4 mt-4 flex flex-col gap-2.5 sm:mt-5 sm:flex-row sm:items-center sm:gap-3 md:mt-6 lg:mt-8">

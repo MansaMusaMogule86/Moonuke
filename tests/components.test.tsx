@@ -178,7 +178,7 @@ describe("Luxury component library", () => {
     expect(screen.getByText("Glass Panel")).toBeInTheDocument();
     expect(screen.getByText("Closing Invitation")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Creators across/i })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /Three steps to a closer connection/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Three steps to get started/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Your work, your audience, your terms/i })).toBeInTheDocument();
   });
 });

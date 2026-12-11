@@ -13,13 +13,13 @@ const LEVELS = [
     name: "Member",
     kind: "member" as const,
     price: "Price set by the creator",
-    points: ["Members-only posts", "Direct messages, when the creator allows them", "Your unlocked posts kept in your library"],
+    points: ["Members-only posts", "Direct messages, when the creator allows them", "Posts you buy kept in your library"],
   },
   {
     name: "VIP",
     kind: "vip" as const,
     price: "Price set by the creator",
-    points: ["Everything in Member", "VIP-only posts", "Priority access in the creator's VIP room"],
+    points: ["Everything in Member", "VIP-only posts"],
   },
 ] as const;
 
@@ -33,8 +33,8 @@ export function Memberships() {
         <SectionHeading
           id="memberships-title"
           eyebrow="Memberships & Features"
-          title={<>Choose how <em className="text-neon">close</em> you want to be.</>}
-          lede="Every creator offers the same simple levels, and each one decides their own prices. Some posts can also be unlocked one at a time."
+          title={<>Choose your <em className="text-neon">membership.</em></>}
+          lede="Every creator offers the same simple levels, and each one decides their own prices. Some posts are sold individually."
         />
         <ul className="mt-10 grid gap-5 md:mt-12 md:grid-cols-3 md:gap-6">
           {LEVELS.map((l) => (

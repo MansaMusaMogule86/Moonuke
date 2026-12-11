@@ -85,7 +85,7 @@ export default async function CreatorPage({
                   <p className="eyebrow">{p.discipline}{p.city ? ` · ${p.city}` : ""}</p>
                   {p.visibility === "discreet" && <Badge tone="neutral">Discreet · not listed</Badge>}
                   {p.visibility === "private" && <Badge tone="neutral">Private · members only</Badge>}
-                  {p.viewer.tier && <Badge tone={p.viewer.tier === "vip" ? "vip" : "member"}>{p.viewer.tier === "vip" ? "Your VIP room" : "You're a member"}</Badge>}
+                  {p.viewer.tier && <Badge tone={p.viewer.tier === "vip" ? "vip" : "member"}>{p.viewer.tier === "vip" ? "You're a VIP member" : "You're a member"}</Badge>}
                 </div>
                 <p className="mt-1 text-[13px] font-medium text-gold-soft">@{p.handle}</p>
               </div>

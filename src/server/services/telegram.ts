@@ -7,6 +7,7 @@ import type { Viewer } from "@/server/auth/permissions";
 import { system } from "@/server/db";
 import { deliverPending, emailEnabled } from "@/server/email/outbox";
 import { appUrl, env } from "@/server/env";
+import { crmHref } from "@/server/net/host";
 import { isAppError } from "@/server/errors";
 import { log } from "@/server/log";
 import { audit } from "./audit";
@@ -83,7 +84,9 @@ export async function notifyOwnersOfApplication(applicationId: string, api: Tele
     ...a.social_profiles.map((s) => `${s.platform}: ${s.url}`),
     ...(a.bio_pitch ? ["", a.bio_pitch.slice(0, 600)] : []),
   ].join("\n");
-  const dashboard = `${appUrl()}/admin/onboarding`;
+  // The CRM is where the owners decide applications; locally it is /crm on the app itself.
+  const crm = crmHref();
+  const dashboard = `${crm.startsWith("/") ? appUrl() + crm : crm}/pipeline#applications`;
   const keyboard = [
     [
       { text: "✅ Approve", callback_data: `approve:${applicationId}` },

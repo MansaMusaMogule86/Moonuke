@@ -116,6 +116,7 @@ export async function reviewCreatorApplicationAction(_prev: FormState, fd: FormD
     if (decision === "blocked") await blockCreatorApplication(owner, { id, note }, await requestMeta());
     else await decideCreatorApplication(owner, { id, decision: "rejected", note }, await requestMeta());
     revalidatePath("/admin/onboarding");
+    revalidatePath("/crm/pipeline");
     return { status: "success", message: decision === "blocked" ? "Application rejected and the email blocked from applying again." : "Application marked rejected." };
   } catch (e) {
     return fail(e);

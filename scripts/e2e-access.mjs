@@ -104,6 +104,7 @@ for (const [path, heading, label] of [
 await jade.page.goto(`${BASE}/crm/creators?sort=followers&q=zzzz-nobody`);
 check("crm creators search filters rows", await visible(jade.page.getByText("No creators match.")));
 check("unknown creator in crm is 404", (await jade.page.goto(`${BASE}/crm/creators/no-such-diva`)).status() === 404);
+check("crm pipeline shows the creator application review queue", (await jade.page.goto(`${BASE}/crm/pipeline`)).status() === 200 && (await visible(jade.page.getByRole("heading", { name: /Public Creator Applications/ }))));
 await o.page.goto(`${BASE}/admin/safety/access`);
 await o.page.getByRole("textbox", { name: /^Country/ }).fill("ZZ");
 await o.page.getByLabel("Rule", { exact: true }).selectOption("block");
@@ -124,7 +125,7 @@ await om.page.goto(`${BASE}/admin/safety/access`);
 await axe(om.page, "access rules @390");
 await noOverflow(om.page, "access rules @390");
 const jm = await signIn("jade.owner@divafans.test", mobile);
-for (const [path, label] of [["/crm", "crm overview"], ["/crm/creators", "crm creators"], ["/crm/messages", "crm messages"]]) {
+for (const [path, label] of [["/crm", "crm overview"], ["/crm/creators", "crm creators"], ["/crm/messages", "crm messages"], ["/crm/pipeline", "crm pipeline"]]) {
   await jm.page.goto(`${BASE}${path}`);
   await axe(jm.page, `${label} @390`);
   await noOverflow(jm.page, `${label} @390`);

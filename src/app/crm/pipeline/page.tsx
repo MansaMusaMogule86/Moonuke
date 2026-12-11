@@ -4,10 +4,12 @@ import { Badge } from "@/components/ui/Badge";
 import { requireViewer } from "@/server/auth/request";
 import { pipeline, STAGES } from "@/server/services/onboarding";
 import { listCreatorApplications } from "@/server/services/creatorApplications";
+import { emailEnabled } from "@/server/email/outbox";
+import { CreatorApplicationsPanel } from "@/app/admin/onboarding/CreatorApplicationsPanel";
 
 export const metadata: Metadata = { title: "Pipeline" };
 
-/** CRM-1 overview: read-only view of the creator pipeline from existing data. Actions stay in /admin. */
+/** CRM-1 overview of the creator pipeline. Creator applications are decided here (same panel and actions as /admin/onboarding). */
 export default async function CrmPipelinePage() {
   const owner = await requireViewer("creators.verify");
   const [rows, applications] = await Promise.all([pipeline(owner), listCreatorApplications(owner)]);
@@ -16,7 +18,7 @@ export default async function CrmPipelinePage() {
   const followUps = active.filter((r) => r.needs_info || r.open_proposal || r.pending_socials > 0);
 
   const stats = [
-    { label: "Creator applications to review", value: pendingApps, href: "/admin/onboarding" },
+    { label: "Creator applications to review", value: pendingApps, href: "#applications" },
     { label: "Creators in the pipeline", value: active.filter((r) => !r.done.live).length, href: "/admin/onboarding" },
     { label: "Live creators", value: rows.filter((r) => r.done.live).length, href: "/admin/creators" },
     { label: "Need a follow-up", value: followUps.length, href: "#follow-ups" },
@@ -28,7 +30,7 @@ export default async function CrmPipelinePage() {
         Creator <em className="text-metal">pipeline</em>
       </h1>
       <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-stone">
-        Where every creator stands, from invitation to live. This view is read-only: open a creator to act on it in the house console.
+        Where every creator stands, from invitation to live. Approve or decline new applications below; open a creator to act on the rest in the house console.
       </p>
 
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -82,6 +84,10 @@ export default async function CrmPipelinePage() {
           </ul>
         )}
       </section>
+
+      <div id="applications" className="scroll-mt-24">
+        <CreatorApplicationsPanel applications={applications} emailEnabled={emailEnabled()} />
+      </div>
     </div>
   );
 }

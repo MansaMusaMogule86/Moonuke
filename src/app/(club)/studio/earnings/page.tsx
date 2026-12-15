@@ -5,6 +5,7 @@ import { EarningsInteractivePanel } from "@/components/studio/EarningsInteractiv
 import { Badge } from "@/components/ui/Badge";
 import { requireViewer } from "@/server/auth/request";
 import { formatMoney } from "@/server/payments";
+import { refreshCreatorPayouts, stripePayoutsEnabled } from "@/server/payments/stripePayouts";
 import {
   myDetailedStudioEarnings,
   type DetailedBalanceRow,
@@ -68,6 +69,7 @@ const DEFAULT_DETAILED_BAL: DetailedBalanceRow = {
 export default async function EarningsPage() {
   const viewer = await requireViewer("club.discover");
   if (viewer.role !== "creator") notFound();
+  await refreshCreatorPayouts(viewer.id); // the creator may be returning from Stripe's page
   const e = await myDetailedStudioEarnings(viewer);
   const bal = e.detailedBalances[0] ?? DEFAULT_DETAILED_BAL;
   const ccy = bal.currency;
@@ -85,7 +87,7 @@ export default async function EarningsPage() {
           role="status"
           className="mt-6 rounded-[var(--radius-lg)] border border-gold/35 bg-gold/[0.06] px-4 py-3 text-[13px] text-gold-soft"
         >
-          Provider sandbox mode is active. Live card processing and live bank wires remain gated until the US LLC (Wyoming or Delaware) and Stripe production account verification are finalized.
+          Payments and withdrawals aren&apos;t open yet. You&apos;ll be able to add your bank account here as soon as they are.
         </p>
       )}
 
@@ -165,6 +167,7 @@ export default async function EarningsPage() {
       {/* 2. Interactive Recruitment Link, Bank Onboarding & Withdrawal Panel */}
       <EarningsInteractivePanel
         recruitmentLink={e.recruitmentLink}
+        payoutsOpen={stripePayoutsEnabled()}
         payoutAccount={e.payoutAccount}
         waitlistEntry={e.waitlistEntry}
         countryCapabilities={e.countryCapabilities}
@@ -187,7 +190,7 @@ export default async function EarningsPage() {
             You haven&apos;t recruited any creators yet. Share your unique creator recruitment link{e.recruitmentLink ? ` (${e.recruitmentLink.recruitmentPath})` : ""} to earn 10% of the platform fee (2% of eligible purchases) from creators you directly refer.
           </Empty>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div tabIndex={0} role="region" aria-label="Directly referred creators" className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[560px] text-left text-[14px]">
               <thead>
                 <tr className="border-b border-line text-[12px] uppercase tracking-[0.12em] text-ash">
@@ -214,7 +217,7 @@ export default async function EarningsPage() {
         )}
 
         {e.referralCommissions.length > 0 && (
-          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div tabIndex={0} role="region" aria-label="Referral commissions" className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[640px] text-left text-[14px]">
               <caption className="px-4 pt-3 text-left text-[12px] uppercase tracking-[0.14em] text-gold-soft">
                 Direct Referral Commission Ledger
@@ -262,7 +265,7 @@ export default async function EarningsPage() {
             No transactions yet. Memberships, post unlocks, tips and paid messages will appear here as they are confirmed.
           </Empty>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div tabIndex={0} role="region" aria-label="Content transactions" className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[560px] text-left text-[14px]">
               <caption className="sr-only">Your payment transactions</caption>
               <thead>
@@ -307,7 +310,7 @@ export default async function EarningsPage() {
             {money(e.platformConfig.defaultMinWithdrawalCents, "USD")} in settled earnings to request a withdrawal.
           </Empty>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div tabIndex={0} role="region" aria-label="Withdrawal history" className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[720px] text-left text-[14px]">
               <caption className="sr-only">Your payouts</caption>
               <thead>
@@ -351,7 +354,7 @@ export default async function EarningsPage() {
         {e.ledgerAdjustments.length === 0 ? (
           <Empty>No refunds, chargebacks, or dispute hold adjustments on your ledger.</Empty>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
+          <div tabIndex={0} role="region" aria-label="Refunds and adjustments" className="mt-4 overflow-x-auto rounded-[var(--radius-lg)] border border-line bg-ink-2">
             <table className="w-full min-w-[560px] text-left text-[14px]">
               <thead>
                 <tr className="border-b border-line text-[12px] uppercase tracking-[0.12em] text-ash">

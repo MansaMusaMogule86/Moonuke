@@ -160,6 +160,14 @@ export async function buyUrl(productId: string): Promise<string> {
   }
   const session = await client.checkout.sessions.create({
     mode: "payment",
+    ui_mode: "hosted_page",
+    billing_address_collection: "auto",
+    phone_number_collection: { enabled: false },
+    automatic_tax: { enabled: false },
+    allow_promotion_codes: false,
+    submit_type: "auto",
+    integration_identifier: "hosted_web_0001",
+    origin_context: "web",
     line_items: [{ price_data: { currency: price.currency, unit_amount: price.unit_amount, product: product.id }, quantity: 1 }],
     payment_intent_data: {
       application_fee_amount: applicationFee(price.unit_amount),
@@ -203,6 +211,15 @@ export async function subscribeUrl(accountId: string): Promise<string> {
   const session = await stripeClient().checkout.sessions.create({
     customer_account: accountId,
     mode: "subscription",
+    ui_mode: "hosted_page",
+    billing_address_collection: "auto",
+    phone_number_collection: { enabled: false },
+    automatic_tax: { enabled: false },
+    allow_promotion_codes: false,
+    submit_type: "auto",
+    integration_identifier: "hosted_web_0001",
+    origin_context: "web",
+    payment_method_collection: "always",
     line_items: [{ price: await sellerPlanPriceId(), quantity: 1 }],
     success_url: url("/stripe-sample/success?session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: url("/stripe-sample"),

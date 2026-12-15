@@ -79,6 +79,8 @@ const schema = z.object({
   // Stripe Connect SAMPLE (/stripe-sample): development only, TEST keys only. A live key is refused here.
   STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_test_[A-Za-z0-9_]+$/, "STRIPE_SECRET_KEY must be a Stripe TEST key (sk_test_… or rk_test_…), never a live key").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_WEBHOOK_SECRET must start with whsec_").optional(),
+  // Second webhook destination, for events about creators' payout accounts ("Connected accounts" in Stripe).
+  STRIPE_CONNECT_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_CONNECT_WEBHOOK_SECRET must start with whsec_").optional(),
   STRIPE_THIN_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_THIN_WEBHOOK_SECRET must start with whsec_").optional(),
   // Telegram owner bot (decision A31, docs/telegram.md). Server-only; the bot is on only when all three are set.
   TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[A-Za-z0-9_-]{30,}$/, "TELEGRAM_BOT_TOKEN must be the token from BotFather (123456:ABC…)").optional(),

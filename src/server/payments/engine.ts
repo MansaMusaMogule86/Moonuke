@@ -418,15 +418,15 @@ export async function applyEvent(
                   status = 'active',
                   cancel_at_period_end = false,
                   canceled_at = null,
-                  current_period_end = greatest(current_period_end, now()) + interval '30 days'
+                  current_period_end = coalesce(greatest(current_period_end, $3::timestamptz), greatest(current_period_end, now()) + interval '30 days')
             where id = $1`,
-          [existingSub.id, pay.target_id],
+          [existingSub.id, pay.target_id, ev.accessUntil ?? null],
         );
       } else {
         await q.query(
           `insert into app.subscriptions (fan_id, creator_id, tier_id, status, current_period_end)
-           values ($1, $2, $3, 'active', now() + interval '30 days')`,
-          [pay.fan_id, pay.creator_id, pay.target_id],
+           values ($1, $2, $3, 'active', coalesce($4::timestamptz, now() + interval '30 days'))`,
+          [pay.fan_id, pay.creator_id, pay.target_id, ev.accessUntil ?? null],
         );
       }
     }

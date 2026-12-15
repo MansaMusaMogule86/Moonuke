@@ -151,6 +151,8 @@ Creator workflow fixes (2026-12-09, decisions A26–A28):
 - **Invitation form:** after an error, Role no longer jumps back to Member (React's form reset turned a refused Creator invite into a Member invite on the second click). Creator invites require the creator's email and are single-use.
 - **Creator addresses:** the two-address limit in code is gone. Approving a creator application or issuing a Creator invitation adds the address (owner at AAL2, RLS, migration `20261211000001`).
 - **Fan → creator:** a signed-in fan who opens a Creator invitation for their own email becomes a pending creator for owner approval.
+- **Stripe memberships (2026-12-15, test mode only, not deployed):** real checkout, renewals, cancellation and refunds; refused in production. See `docs/PAYMENTS_AND_WITHDRAWALS_STATUS.md`. Unlocks, paid messages and tips are not on Stripe yet.
+- **Creator bank setup and withdrawals (2026-12-15, test mode only, not deployed):** Stripe collects identity and bank details and pays the creator's bank. Replaces a simulated form that marked creators as verified without a check. Same document.
 - **Separate logins (2026-12-15, A34, replaces the next line):** the main site and the CRM address each have their own session; Governance and Operations are served on the CRM address, and `/owner` and `/admin` on the main site redirect there.
 - **Sign-out on two addresses (superseded by A34):** with `CRM_HOST` set, one session cookie covers the main site and the CRM address, so signing out of one signs out of both.
 

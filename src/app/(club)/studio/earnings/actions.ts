@@ -1,88 +1,59 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireViewer } from "@/server/auth/request";
-import { AppError } from "@/server/errors";
+import { AppError, isAppError } from "@/server/errors";
+import { payoutDashboardUrl, payoutSetupUrl, withdraw } from "@/server/payments/stripePayouts";
 import {
   confirmCreatorReferralOnboarding,
-  onboardCreatorPayoutAccount,
-  requestCreatorWithdrawal,
-  updateCreatorBankDestination,
 } from "@/server/services/creatorReferralsAndWithdrawals";
+import { hit, LIMITS } from "@/server/services/rateLimit";
 
-export async function onboardPayoutAccountAction(input: {
-  residenceCountry: string;
-  entityType: "individual" | "company";
-  currency: string;
-  bankName: string;
-  accountLast4: string;
-  autoPayoutEnabled: boolean;
-}) {
+type Opens = { ok: true; url: string } | { ok: false; message: string };
+const failed = (e: unknown) => {
+  if (isAppError(e)) return { ok: false as const, message: e.message };
+  throw e;
+};
+
+const setupInput = z.object({ country: z.string().regex(/^[A-Za-z]{2}$/), entityType: z.enum(["individual", "company"]) });
+
+/** Open Stripe's page for identity and bank details. */
+export async function startPayoutSetupAction(input: { country: string; entityType: "individual" | "company" }): Promise<Opens> {
+  const viewer = await requireViewer("club.discover");
+  const parsed = setupInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose your country and account type." };
   try {
-    const viewer = await requireViewer("club.discover");
-    const acct = await onboardCreatorPayoutAccount(viewer, {
-      residenceCountry: input.residenceCountry,
-      entityType: input.entityType,
-      currency: input.currency,
-      bankName: input.bankName,
-      accountLast4: input.accountLast4,
-      kycVerified: true,
-      autoPayoutEnabled: input.autoPayoutEnabled,
-      autoPayoutSchedule: input.autoPayoutEnabled ? "weekly" : "manual",
-    });
-    revalidatePath("/studio/earnings");
-    return { ok: true as const, account: acct };
-  } catch (err) {
-    return {
-      ok: false as const,
-      message: err instanceof AppError ? err.message : "Unable to complete bank onboarding.",
-    };
+    await hit(`payout-setup:${viewer.id}`, LIMITS.payoutChange);
+    return { ok: true, url: await payoutSetupUrl(viewer, parsed.data) };
+  } catch (e) {
+    return failed(e);
   }
 }
 
-export async function updateBankDestinationAction(input: {
-  password: string;
-  bankName: string;
-  accountLast4: string;
-  currency: string;
-  autoPayoutEnabled: boolean;
-}) {
+/** Open Stripe's page for changing the bank account. */
+export async function changeBankAction(password: string): Promise<Opens> {
+  const viewer = await requireViewer("club.discover");
+  if (typeof password !== "string" || !password || password.length > 200) return { ok: false, message: "Enter your password." };
   try {
-    const viewer = await requireViewer("club.discover");
-    const acct = await updateCreatorBankDestination(viewer, {
-      password: input.password,
-      bankName: input.bankName,
-      accountLast4: input.accountLast4,
-      currency: input.currency,
-      autoPayoutEnabled: input.autoPayoutEnabled,
-      autoPayoutSchedule: input.autoPayoutEnabled ? "weekly" : "manual",
-    });
-    revalidatePath("/studio/earnings");
-    return { ok: true as const, account: acct };
-  } catch (err) {
-    return {
-      ok: false as const,
-      message: err instanceof AppError ? err.message : "Unable to update bank destination.",
-    };
+    await hit(`payout-bank:${viewer.id}`, LIMITS.payoutChange);
+    return { ok: true, url: await payoutDashboardUrl(viewer, password) };
+  } catch (e) {
+    return failed(e);
   }
 }
 
-export async function requestWithdrawalAction(input: {
-  amountCents: number;
-  currency: string;
-  idempotencyKey: string;
-}) {
+const withdrawInput = z.object({ amountCents: z.number().int().positive().max(100_000_000), currency: z.string().regex(/^[A-Z]{3}$/), idempotencyKey: z.string().min(4).max(128) });
+
+export async function requestWithdrawalAction(input: { amountCents: number; currency: string; idempotencyKey: string }) {
+  const viewer = await requireViewer("club.discover");
+  const parsed = withdrawInput.safeParse(input);
+  if (!parsed.success) return { ok: false as const, message: "Enter a valid withdrawal amount." };
   try {
-    const viewer = await requireViewer("club.discover");
-    const testing = process.env.NODE_ENV !== "production";
-    const payout = await requestCreatorWithdrawal(viewer, input, { testing });
-    revalidatePath("/studio/earnings");
-    return { ok: true as const, payout };
-  } catch (err) {
-    return {
-      ok: false as const,
-      message: err instanceof AppError ? err.message : "Unable to submit withdrawal request.",
-    };
+    await hit(`withdraw:${viewer.id}`, LIMITS.payoutChange);
+    return { ok: true as const, status: await withdraw(viewer, parsed.data) };
+  } catch (e) {
+    return failed(e);
   }
 }
 

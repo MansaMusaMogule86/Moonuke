@@ -8,6 +8,8 @@ import { isAppError } from "@/server/errors";
 import { quote, setFollow, type Quote } from "@/server/services/club";
 import { processSandboxCheckout, type CheckoutOutcome, type CheckoutResult } from "@/server/services/checkout";
 import { commentOnPost, likePost, listComments, removeComment, unlikePost, type PostComment } from "@/server/services/engagement";
+import { assertFan } from "@/server/services/fan";
+import { membershipCheckoutUrl } from "@/server/payments/stripe";
 import { hit, LIMITS } from "@/server/services/rateLimit";
 import { requestReferral } from "@/server/services/referrals";
 import { fieldErrors, referralSchema, uuid } from "@/server/validation";
@@ -36,6 +38,22 @@ export async function quoteAction(input: { kind: "tier" | "post" | "message"; id
   if (!parsed.success) return { ok: false, message: "Invalid request." };
   try {
     return { ok: true, quote: await quote(viewer, parsed.data) };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+/** Open the payment page for a membership. Access is granted later, by the verified webhook. */
+export async function startMembershipAction(tierId: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const viewer = await requireViewer("club.follow");
+  if (!uuid.safeParse(tierId).success) return { ok: false, message: "Invalid request." };
+  try {
+    await hit(`checkout:${viewer.id}`, LIMITS.membershipChange);
+    assertFan(viewer);
+    const q = await quote(viewer, { kind: "tier", id: tierId });
+    if (!q.available) return { ok: false, message: "Card payments aren't available yet." };
+    return { ok: true, url: await membershipCheckoutUrl(viewer, q) };
   } catch (e) {
     if (isAppError(e)) return { ok: false, message: e.message };
     throw e;

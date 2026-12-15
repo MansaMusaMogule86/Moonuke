@@ -4,6 +4,7 @@ import type { Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { mediaSrc } from "@/server/media/sign";
 import { formatMoney } from "@/server/payments";
+import { setStripeRenewal } from "@/server/payments/stripe";
 import type { PortraitStudy } from "@/components/ui/Portrait";
 import { formatCreatorPublicName } from "@/lib/creatorName";
 import { audit } from "./audit";
@@ -13,7 +14,7 @@ import { discover, type CreatorCard } from "./club";
 // Fan app — dashboard, vault, purchases, subscriptions.
 // Everything is read as the viewer under RLS; entitlement is decided by the
 // database (can_view_post / has_active_sub), never by this code.
-// Payments are inactive: nothing here charges, renews or refunds.
+// Nothing here charges or refunds; cancelling also stops renewal at Stripe.
 // =====================================================================
 
 /** Members and creators are fans; the owner is an administrator only (D8). */
@@ -32,12 +33,14 @@ export type FanSubscription = {
   periodEnd: string;
   canceledAt: string | null;
   startedAt: string;
+  /** Stripe bills this membership monthly. */
+  renews: boolean;
   /** Null when the creator is no longer visible to this fan (blocked, suspended, unpublished). */
   creator: CreatorRef | null;
 };
 
 type SubRow = {
-  id: string; status: string; cancel_at_period_end: boolean; canceled_at: Date | null; current_period_end: Date; created_at: Date;
+  id: string; status: string; cancel_at_period_end: boolean; canceled_at: Date | null; current_period_end: Date; created_at: Date; renews: boolean;
   tier_name: string; tier_kind: "member" | "vip";
   creator_id: string | null; handle: string | null; display_name: string | null; discipline: string | null; cover: PortraitStudy | null;
 };
@@ -57,6 +60,8 @@ export async function mySubscriptions(viewer: Viewer): Promise<FanSubscription[]
     // authorises; the creator card is RLS-filtered and may be null.
     const rows = await q.query<SubRow>(
       `select s.id, s.status::text as status, s.cancel_at_period_end, s.canceled_at, s.current_period_end, s.created_at,
+              exists (select 1 from app.stripe_memberships m where m.fan_id = s.fan_id and m.creator_id = s.creator_id
+                        and m.subscription_id is not null and m.ended_at is null) as renews,
               t.name as tier_name, t.kind::text as tier_kind,
               c.user_id as creator_id, c.handle::text as handle, c.display_name, c.discipline, c.cover
          from app.subscriptions s
@@ -75,6 +80,7 @@ export async function mySubscriptions(viewer: Viewer): Promise<FanSubscription[]
       periodEnd: new Date(r.current_period_end).toISOString(),
       canceledAt: r.canceled_at ? new Date(r.canceled_at).toISOString() : null,
       startedAt: new Date(r.created_at).toISOString(),
+      renews: r.renews,
       creator: creatorOf(r),
     }));
   });
@@ -82,10 +88,11 @@ export async function mySubscriptions(viewer: Viewer): Promise<FanSubscription[]
 
 /**
  * Cancel at period end (or undo). Access continues until the period ends.
- * No refund or charge happens: payments are inactive.
+ * A membership billed by Stripe is changed there first. Nothing is refunded.
  */
 export async function setSubscriptionCancel(viewer: Viewer, subscriptionId: string, cancel: boolean): Promise<void> {
   assertFan(viewer);
+  await setStripeRenewal(viewer, subscriptionId, cancel);
   await asViewer(viewer, async (q) => {
     const r = await q.one<{ ok: boolean }>(`select app.set_my_subscription_cancel($1, $2) as ok`, [subscriptionId, cancel]);
     if (!r?.ok) {

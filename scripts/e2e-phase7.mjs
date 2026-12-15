@@ -181,6 +181,13 @@ await listSec.waitFor();
 await listSec.getByRole("button", { name: "Add" }).click();
 await listSec.getByRole("button", { name: /^Remove / }).first().waitFor();
 check("custom list: member added", true);
+// Payments are off here, as on the live site: no bank form, no withdrawal.
+await c.page.goto(`${BASE}/studio/earnings`);
+check("earnings: bank setup and withdrawals are closed while payments are off", (await c.page.getByText("Withdrawals aren't open yet").last().isVisible()) && (await c.page.getByRole("button", { name: "Set up payouts" }).count()) === 0 && (await c.page.getByRole("button", { name: "Request Withdrawal" }).isDisabled()));
+await axe(c.page, "/studio/earnings @1440");
+await c.page.setViewportSize({ width: 390, height: 844 });
+await axe(c.page, "/studio/earnings @390");
+await c.page.setViewportSize({ width: 1440, height: 900 });
 const memberBlasts = await v.page.goto(`${BASE}/studio/blasts`);
 check("member /studio/blasts → 404", memberBlasts.status() === 404);
 

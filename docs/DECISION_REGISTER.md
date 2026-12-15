@@ -63,7 +63,7 @@ The research sources are listed at the end.
 
 | # | Need | Candidates (unverified fit) | Status |
 |---|---|---|---|
-| P-1 | Payment processor (adult-approved) | CCBill, Segpay, Verotel, Epoch. **Stripe is excluded**: adult content is on its prohibited list (VERIFIED, Stripe FAQ) | Open. Apply only after L-1, L-3, L-6 |
+| P-1 | Payment processor (adult-approved) | CCBill, Segpay, Verotel, Epoch. **Stripe is excluded**: adult content is on its prohibited list (VERIFIED, Stripe FAQ). **Update 2026-12-15:** adult content is now banned (A32), so this reason no longer applies once the ban is enforced on the site; memberships are built on Stripe in test mode | Open. Live use needs owner approval (A10) |
 | P-2 | Fan age assurance | A vendor meeting Ofcom's "highly effective" standard and EU high-certainty expectations | Open |
 | P-3 | Creator ID and age verification | KYC vendor, or a processor-provided one | Open |
 | P-4 | Pre-publication CSAM hash matching | Microsoft PhotoDNA (application-based), Thorn Safer (paid), Cloudflare CSAM Scanning Tool (see §2: it is reactive and serves cached content) | Open |

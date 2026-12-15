@@ -13,6 +13,8 @@ export type VerifiedEvent = {
   providerRef: string;
   amountCents: number;
   currency: string;
+  /** Subscriptions: access runs to this moment (the provider's billing period). Without it, 30 days are added. */
+  accessUntil?: Date;
 };
 
 export function signHmac(secret: string, rawBody: string, t: number): string {

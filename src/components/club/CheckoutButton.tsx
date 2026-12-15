@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Sheet } from "@/components/ui/Sheet";
-import { completeCheckoutAction, quoteAction } from "@/server/actions/club";
+import { completeCheckoutAction, quoteAction, startMembershipAction } from "@/server/actions/club";
 import type { CheckoutResult } from "@/server/services/checkout";
 import type { Quote, QuoteTarget } from "@/server/services/club";
 
@@ -60,6 +60,12 @@ export function CheckoutButton({
     setError(null);
     const key = idempotencyKey || makeKey();
     startPay(async () => {
+      if (quote.available) {
+        const r = await startMembershipAction(target.id);
+        if (r.ok) window.location.assign(r.url);
+        else setError(r.message);
+        return;
+      }
       const r = await completeCheckoutAction({
         kind: target.kind,
         id: target.id,
@@ -224,7 +230,7 @@ export function CheckoutButton({
                 )}
               </div>
 
-              {quote.sandboxAvailable ? (
+              {quote.available || quote.sandboxAvailable ? (
                 <div className="mt-5 space-y-3">
                   <Button
                     variant="gold"
@@ -234,7 +240,7 @@ export function CheckoutButton({
                     onClick={handlePay}
                   >
                     {paying
-                      ? "Verifying payment…"
+                      ? quote.available ? "Opening payment page…" : "Verifying payment…"
                       : target.kind === "tier"
                         ? `Subscribe · ${quote.totalLabel}/mo`
                         : `Pay ${quote.totalLabel} & Unlock`}

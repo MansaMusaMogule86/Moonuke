@@ -1,7 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { formatCreatorPublicName } from "@/lib/creatorName";
-import { verifyPassword } from "@/server/auth/crypto";
 import type { Viewer } from "@/server/auth/permissions";
 import { asViewer, system } from "@/server/db";
 import { AppError } from "@/server/errors";
@@ -9,7 +8,6 @@ import { requireFeature } from "@/server/flags";
 import { evaluateCreatorCountryEligibility } from "@/server/payments/countryEligibility";
 import { getPlatformFinancialConfig } from "@/server/payments/descriptors";
 import { audit } from "@/server/services/audit";
-import { deliverNotification } from "@/server/services/notifications";
 
 // ============================================================================
 // DivaFans — Creator Referrals, Bank Onboarding & Withdrawals Service
@@ -46,8 +44,9 @@ export type CreatorPayoutAccountView = {
   entityType: "individual" | "company";
   provider: "stripe_connect_sandbox" | "global_payouts_sandbox";
   providerAccountRef: string;
-  bankName: string;
-  maskedAccount: string;
+  /** Empty until the creator finishes Stripe's page. */
+  bankName: string | null;
+  maskedAccount: string | null;
   currency: string;
   kycVerified: boolean;
   payoutsEnabled: boolean;
@@ -83,28 +82,6 @@ function assertActiveOwnerAal2(viewer: Viewer) {
   if (viewer.status !== "active" || viewer.role !== "owner" || viewer.aal < 2) {
     throw new AppError("forbidden", "Owner AAL2 authorization required.");
   }
-}
-
-function validateMaskedLast4(rawLast4: string, bankName: string): string {
-  const trimmedBank = bankName.trim();
-  if (trimmedBank.length < 2 || trimmedBank.length > 100) {
-    throw new AppError("validation", "Bank name must be between 2 and 100 characters.");
-  }
-  // Reject if a caller attempts to pass a full IBAN or raw bank account number inside bankName or accountLast4
-  if (/\b[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}\b/i.test(trimmedBank) || /\b[0-9]{8,24}\b/.test(trimmedBank)) {
-    throw new AppError(
-      "validation",
-      "Never submit raw bank account numbers or IBANs to the platform database. Only masked bank metadata is stored.",
-    );
-  }
-  const clean = rawLast4.trim();
-  if (!/^[0-9A-Za-z]{4}$/.test(clean)) {
-    throw new AppError(
-      "validation",
-      "Only the last 4 characters of your bank account may be stored (raw account numbers and IBANs are prohibited).",
-    );
-  }
-  return `•••• ${clean.toUpperCase()}`;
 }
 
 // ----------------------------------------------------------------------------
@@ -559,292 +536,6 @@ export async function joinCreatorMonetizationWaitlist(
   });
 }
 
-/**
- * Onboards a creator's payout account in the provider sandbox environment.
- * Enforces country eligibility first; blocks unsupported/unapproved corridors
- * with a clear explanation and waitlist registration.
- * Stores only provider token references and masked bank details — never raw account numbers or IBANs.
- */
-export async function onboardCreatorPayoutAccount(
-  viewer: Viewer,
-  input: {
-    residenceCountry: string;
-    entityType?: "individual" | "company";
-    currency: string;
-    bankName: string;
-    accountLast4: string;
-    kycVerified?: boolean;
-    autoPayoutEnabled?: boolean;
-    autoPayoutSchedule?: "manual" | "weekly";
-  },
-): Promise<CreatorPayoutAccountView> {
-  assertActiveCreator(viewer);
-  const countryCode = input.residenceCountry.trim().toUpperCase();
-  const entityType = input.entityType ?? "individual";
-  const evalResult = await evaluateCreatorCountryEligibility(countryCode, entityType);
-
-  if (!evalResult.eligibleForPaidMonetization || !evalResult.capability) {
-    // Automatically record waitlist registration so the creator's application is preserved
-    await joinCreatorMonetizationWaitlist(viewer, {
-      residenceCountry: countryCode,
-      entityType,
-      preferredCurrency: input.currency,
-      reason: evalResult.blockingReason ?? "Payout corridor not yet enabled",
-    });
-    throw new AppError(
-      "validation",
-      `${evalResult.blockingReason} Your account has been added to our regional payout waitlist. ${evalResult.complianceNotice}`,
-    );
-  }
-
-  const currency = input.currency.trim().toUpperCase();
-  if (!evalResult.capability.supportedCurrencies.includes(currency)) {
-    throw new AppError(
-      "validation",
-      `Currency ${currency} is not supported for payouts in ${evalResult.capability.countryName}. Supported currencies: ${evalResult.capability.supportedCurrencies.join(", ")}.`,
-    );
-  }
-
-  const maskedAccount = validateMaskedLast4(input.accountLast4, input.bankName);
-  const bankName = input.bankName.trim();
-  const kycVerified = input.kycVerified ?? true;
-  const payoutsEnabled = kycVerified;
-  const autoPayoutEnabled = input.autoPayoutEnabled ?? false;
-  const autoPayoutSchedule = autoPayoutEnabled ? (input.autoPayoutSchedule ?? "weekly") : "manual";
-  const providerAccountRef = `acct_sandbox_${countryCode.toLowerCase()}_${viewer.id.replace(/-/g, "").slice(0, 12)}`;
-
-  return system(async (q) => {
-    if (kycVerified) {
-      await q.query(
-        `insert into app.creator_verifications (
-           user_id, status, checks, submitted_at, reviewed_at, review_note,
-           age_attested_at, identity_attested_at, consent_records_attested_at, terms_accepted_at
-         )
-         values (
-           $1, 'verified', '{"identity":true,"age":true,"consent_records":true}',
-           now(), now(), 'Provider sandbox KYC verified',
-           now(), now(), now(), now()
-         )
-         on conflict (user_id) do update set status = 'verified', reviewed_at = coalesce(app.creator_verifications.reviewed_at, now())`,
-        [viewer.id],
-      );
-    }
-
-    const row = await q.one<{
-      creator_id: string;
-      residence_country: string;
-      entity_type: "individual" | "company";
-      provider: "stripe_connect_sandbox" | "global_payouts_sandbox";
-      provider_account_ref: string;
-      bank_name: string;
-      masked_account: string;
-      currency: string;
-      kyc_verified: boolean;
-      payouts_enabled: boolean;
-      auto_payout_enabled: boolean;
-      auto_payout_schedule: "manual" | "weekly";
-      security_hold_until: Date | null;
-    }>(
-      `insert into app.creator_payout_accounts (
-         creator_id, residence_country, entity_type, provider, provider_account_ref,
-         bank_name, masked_account, currency, kyc_verified, payouts_enabled,
-         auto_payout_enabled, auto_payout_schedule
-       )
-       values ($1, $2, $3, 'stripe_connect_sandbox', $4, $5, $6, $7, $8, $9, $10, $11)
-       on conflict (creator_id) do update
-         set residence_country = excluded.residence_country,
-             entity_type = excluded.entity_type,
-             provider_account_ref = excluded.provider_account_ref,
-             bank_name = excluded.bank_name,
-             masked_account = excluded.masked_account,
-             currency = excluded.currency,
-             kyc_verified = excluded.kyc_verified,
-             payouts_enabled = excluded.payouts_enabled,
-             auto_payout_enabled = excluded.auto_payout_enabled,
-             auto_payout_schedule = excluded.auto_payout_schedule,
-             updated_at = now()
-       returning *`,
-      [
-        viewer.id,
-        countryCode,
-        entityType,
-        providerAccountRef,
-        bankName,
-        maskedAccount,
-        currency,
-        kycVerified,
-        payoutsEnabled,
-        autoPayoutEnabled,
-        autoPayoutSchedule,
-      ],
-    );
-
-    await audit(q, {
-      actorId: viewer.id,
-      action: "creator.payout_account_onboarded",
-      targetType: "creator_payout_account",
-      targetId: viewer.id,
-      metadata: {
-        residenceCountry: countryCode,
-        entityType,
-        currency,
-        maskedAccount,
-        providerAccountRef,
-      },
-    });
-
-    return {
-      creatorId: row!.creator_id,
-      residenceCountry: row!.residence_country,
-      entityType: row!.entity_type,
-      provider: row!.provider,
-      providerAccountRef: row!.provider_account_ref,
-      bankName: row!.bank_name,
-      maskedAccount: row!.masked_account,
-      currency: row!.currency,
-      kycVerified: row!.kyc_verified,
-      payoutsEnabled: row!.payouts_enabled,
-      autoPayoutEnabled: row!.auto_payout_enabled,
-      autoPayoutSchedule: row!.auto_payout_schedule,
-      securityHoldUntil: row!.security_hold_until?.toISOString() ?? null,
-    };
-  });
-}
-
-/**
- * Updates a creator's bank payout destination.
- * Requires explicit reauthentication (password verification or AAL2 session),
- * records an immutable audit log, sets a 24-hour security hold, and notifies the creator.
- */
-export async function updateCreatorBankDestination(
-  viewer: Viewer,
-  input: {
-    password?: string;
-    bankName: string;
-    accountLast4: string;
-    currency?: string;
-    autoPayoutEnabled?: boolean;
-    autoPayoutSchedule?: "manual" | "weekly";
-  },
-): Promise<CreatorPayoutAccountView> {
-  assertActiveCreator(viewer);
-
-  // Reauthentication check: require valid password (or active AAL2 step-up if password omitted and aal >= 2)
-  const cred = await system((q) =>
-    q.one<{ password_hash: string }>(`select password_hash from app.users where id = $1`, [viewer.id]),
-  );
-  if (!cred) throw new AppError("forbidden", "User credentials not found.");
-
-  if (!input.password || input.password.trim().length === 0) {
-    throw new AppError("forbidden", "Reauthentication (your account password) is required to change your bank payout destination.");
-  }
-  const ok = await verifyPassword(input.password, cred.password_hash);
-  if (!ok) {
-    throw new AppError("forbidden", "Incorrect password. Bank payout destination was not changed.");
-  }
-
-  const maskedAccount = validateMaskedLast4(input.accountLast4, input.bankName);
-  const bankName = input.bankName.trim();
-
-  const updated = await system(async (q) => {
-    const existing = await q.one<{
-      residence_country: string;
-      entity_type: "individual" | "company";
-      currency: string;
-      masked_account: string;
-      auto_payout_enabled: boolean;
-      auto_payout_schedule: "manual" | "weekly";
-    }>(`select * from app.creator_payout_accounts where creator_id = $1 for update`, [viewer.id]);
-
-    if (!existing) {
-      throw new AppError("not_found", "Complete creator payout onboarding before updating your bank destination.");
-    }
-
-    const nextCurrency = input.currency ? input.currency.trim().toUpperCase() : existing.currency;
-    const evalResult = await evaluateCreatorCountryEligibility(existing.residence_country, existing.entity_type);
-    if (evalResult.capability && !evalResult.capability.supportedCurrencies.includes(nextCurrency)) {
-      throw new AppError(
-        "validation",
-        `Currency ${nextCurrency} is not supported for ${evalResult.capability.countryName}.`,
-      );
-    }
-
-    const nextAuto = input.autoPayoutEnabled ?? existing.auto_payout_enabled;
-    const nextSched = nextAuto ? (input.autoPayoutSchedule ?? existing.auto_payout_schedule ?? "weekly") : "manual";
-
-    const row = await q.one<{
-      creator_id: string;
-      residence_country: string;
-      entity_type: "individual" | "company";
-      provider: "stripe_connect_sandbox" | "global_payouts_sandbox";
-      provider_account_ref: string;
-      bank_name: string;
-      masked_account: string;
-      currency: string;
-      kyc_verified: boolean;
-      payouts_enabled: boolean;
-      auto_payout_enabled: boolean;
-      auto_payout_schedule: "manual" | "weekly";
-      security_hold_until: Date | null;
-    }>(
-      `update app.creator_payout_accounts
-          set bank_name = $2,
-              masked_account = $3,
-              currency = $4,
-              auto_payout_enabled = $5,
-              auto_payout_schedule = $6,
-              security_hold_until = now() + interval '24 hours',
-              updated_at = now()
-        where creator_id = $1
-        returning *`,
-      [viewer.id, bankName, maskedAccount, nextCurrency, nextAuto, nextSched],
-    );
-
-    await audit(q, {
-      actorId: viewer.id,
-      action: "creator.bank_destination_updated",
-      targetType: "creator_payout_account",
-      targetId: viewer.id,
-      metadata: {
-        previousMaskedAccount: existing.masked_account,
-        newMaskedAccount: maskedAccount,
-        bankName,
-        currency: nextCurrency,
-        reauthenticated: true,
-      },
-    });
-
-    return row!;
-  });
-
-  // Notify the creator of the sensitive bank destination change
-  await deliverNotification({
-    userId: viewer.id,
-    kind: "system",
-    creatorId: viewer.id,
-    data: {
-      title: `Your payout bank destination was updated to ${bankName} (${maskedAccount})`,
-      href: "/studio/earnings",
-    },
-  });
-
-  return {
-    creatorId: updated.creator_id,
-    residenceCountry: updated.residence_country,
-    entityType: updated.entity_type,
-    provider: updated.provider,
-    providerAccountRef: updated.provider_account_ref,
-    bankName: updated.bank_name,
-    maskedAccount: updated.masked_account,
-    currency: updated.currency,
-    kycVerified: updated.kyc_verified,
-    payoutsEnabled: updated.payouts_enabled,
-    autoPayoutEnabled: updated.auto_payout_enabled,
-    autoPayoutSchedule: updated.auto_payout_schedule,
-    securityHoldUntil: updated.security_hold_until?.toISOString() ?? null,
-  };
-}
-
 // ----------------------------------------------------------------------------
 // 4. Concurrency-Safe Creator Withdrawals & Payout Webhook Reconciliation
 // ----------------------------------------------------------------------------
@@ -960,11 +651,15 @@ export async function requestCreatorWithdrawal(
       currency: string;
       kyc_verified: boolean;
       payouts_enabled: boolean;
+      bank_ref: string | null;
       security_hold_until: Date | null;
     }>(`select * from app.creator_payout_accounts where creator_id = $1 for update`, [viewer.id]);
 
     if (!acct || !acct.kyc_verified || !acct.payouts_enabled) {
       throw new AppError("validation", "You must complete identity and bank onboarding before requesting a withdrawal.");
+    }
+    if (!(await q.one(`select 1 from app.creator_verifications where user_id = $1 and status = 'verified'`, [viewer.id]))) {
+      throw new AppError("validation", "Your creator verification must be approved before you can withdraw.");
     }
 
     if (!opts.bypassSecurityHold && acct.security_hold_until && acct.security_hold_until > new Date()) {
@@ -1056,10 +751,9 @@ export async function requestCreatorWithdrawal(
       [txnId, input.amountCents, currency],
     );
 
-    const transferRef = `tr_sandbox_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const maskedDestination = `${acct.bank_name} (${acct.masked_account})`;
 
-    // Status is 'processing' (transfer initiated to connected account, awaiting bank settlement webhook 'payout.paid').
+    // Status is 'processing': reserved here, then sent by settle() in payments/stripePayouts.ts.
     // Never mark 'paid' on the initial API call!
     const payout = await q.one<{
       id: string;
@@ -1080,14 +774,12 @@ export async function requestCreatorWithdrawal(
       `insert into app.payouts (
          creator_id, amount_cents, fee_cents, net_amount_cents, currency,
          status, payout_account_ref, masked_destination,
-         transfer_ref, bank_payout_ref, idempotency_key,
-         estimated_arrival_at, ledger_txn_id
+         idempotency_key, ledger_txn_id, bank_ref
        )
        values (
          $1, $2, 0, $2, $3,
          'processing', $4, $5,
-         $6, null, $7,
-         now() + interval '2 days', $8
+         $6, $7, $8
        )
        returning *`,
       [
@@ -1096,9 +788,9 @@ export async function requestCreatorWithdrawal(
         currency,
         acct.provider_account_ref,
         maskedDestination,
-        transferRef,
         idempotencyKey,
         txnId,
+        acct.bank_ref,
       ],
     );
 
@@ -1112,7 +804,6 @@ export async function requestCreatorWithdrawal(
         fromContentCents: fromContent,
         fromReferralCents: fromReferral,
         currency,
-        transferRef,
         maskedDestination,
       },
     });
@@ -1159,7 +850,7 @@ export async function applyCreatorPayoutWebhook(
     const hash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
     const ev = await q.one<{ id: number }>(
       `insert into app.payment_events (provider, event_id, type, payload_sha256)
-       values ('payout_sandbox', $1, $2, $3)
+       values ('stripe_payout', $1, $2, $3)
        on conflict (provider, event_id) do nothing
        returning id`,
       [input.eventId, `payout.${input.status}`, hash],
@@ -1183,9 +874,10 @@ export async function applyCreatorPayoutWebhook(
       return { outcome: "duplicate", status: currentPayout.status };
     }
 
-    // Terminal states cannot be re-transitioned
+    // Terminal states cannot be re-transitioned, except a bank returning a payment it first accepted
+    const returned = currentPayout.status === "paid" && input.status === "failed";
     if (
-      currentPayout.status === "paid" ||
+      (currentPayout.status === "paid" && !returned) ||
       currentPayout.status === "failed" ||
       currentPayout.status === "canceled"
     ) {
@@ -1198,7 +890,7 @@ export async function applyCreatorPayoutWebhook(
     const amountCents = Number(currentPayout.amount_cents);
 
     if (input.status === "paid") {
-      const bankRef = input.bankPayoutRef ?? `po_sandbox_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      const bankRef = input.bankPayoutRef ?? null;
       const settleTxn = randomUUID();
       await q.query(
         `insert into app.ledger_entries (txn_id, account, amount_cents, currency, memo)
@@ -1231,6 +923,14 @@ export async function applyCreatorPayoutWebhook(
 
     if (input.status === "failed" || input.status === "canceled") {
       const reversalTxn = randomUUID();
+      if (returned) {
+        await q.query(
+          `insert into app.ledger_entries (txn_id, account, amount_cents, currency, memo)
+           values ($1, 'payout_clearing', $2, $3, 'bank payout returned'),
+                  ($1, 'provider_clearing', $4, $3, 'bank payout returned')`,
+          [randomUUID(), amountCents, currentPayout.currency, -amountCents],
+        );
+      }
       const origEntries = currentPayout.ledger_txn_id
         ? await q.query<{ account: string; amount_cents: string }>(
             `select account, amount_cents from app.ledger_entries where txn_id = $1`,
@@ -1301,8 +1001,8 @@ export async function getCreatorPayoutAccount(viewer: Viewer): Promise<CreatorPa
       entity_type: "individual" | "company";
       provider: "stripe_connect_sandbox" | "global_payouts_sandbox";
       provider_account_ref: string;
-      bank_name: string;
-      masked_account: string;
+      bank_name: string | null;
+      masked_account: string | null;
       currency: string;
       kyc_verified: boolean;
       payouts_enabled: boolean;

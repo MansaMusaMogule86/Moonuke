@@ -26,10 +26,8 @@ import {
   captureCreatorReferralAtSignup,
   confirmCreatorReferralOnboarding,
   getOrCreateCreatorRecruitmentLink,
-  onboardCreatorPayoutAccount,
   requestCreatorWithdrawal,
   resolveRecruitmentCode,
-  updateCreatorBankDestination,
 } from "@/server/services/creatorReferralsAndWithdrawals";
 import { myDetailedStudioEarnings } from "@/server/services/earnings";
 import { calculateWaterfallPure, createOrCalculateDistributionPeriod } from "@/server/services/ownerFinance";
@@ -417,15 +415,14 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     const creator = await createTestCreator("withdraw_diva", "Celine", "celine@divafans.test");
     const cViewer = await viewer(creator.id);
 
-    // Onboard creator payout account in France (supported European Connect country)
-    await onboardCreatorPayoutAccount(cViewer, {
-      residenceCountry: "FR",
-      entityType: "individual",
-      currency: "EUR",
-      bankName: "BNP Paribas",
-      accountLast4: "4821",
-      kycVerified: true,
-    });
+    // A finished Stripe setup (tests/server/stripe-payouts.test.ts covers how it gets there)
+    await system((q) =>
+      q.query(
+        `insert into app.creator_payout_accounts (creator_id, residence_country, provider_account_ref, bank_name, masked_account, currency, kyc_verified, payouts_enabled)
+         values ($1, 'FR', 'acct_celine01', 'BNP Paribas', '•••• 4821', 'EUR', true, true)`,
+        [creator.id],
+      ),
+    );
 
     // Credit $100.00 (10000 cents) sale -> $80.00 (8000 cents) creator earnings
     const pay = await createPayment(
@@ -491,7 +488,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     const winPayout = fulfilled[0].value;
     // Initial withdrawal status is 'processing' (NEVER 'paid' before webhook confirmation!)
     expect(winPayout.status).toBe("processing");
-    expect(winPayout.transferRef).toMatch(/^tr_sandbox_/);
+    expect(winPayout.transferRef).toBeNull();
     expect(winPayout.bankPayoutRef).toBeNull();
 
     // Available balance is now $20.00 (2000 cents)
@@ -546,7 +543,7 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
     expect(detailed.detailedBalances[0]?.withdrawnCompletedCents).toBe(5500);
   });
 
-  it("9 & 10. Country eligibility gates paid monetization (Europe supported; Morocco & GCC require Global Payouts/adapter waitlist); bank updates require password reauthentication, audit log & notification, and reject raw account numbers/IBANs", async () => {
+  it("9 & 10. Country eligibility gates paid monetization (Europe supported; Morocco & GCC join a waitlist)", async () => {
     const caps = await listCountryPayoutCapabilities();
     expect(caps.length).toBeGreaterThanOrEqual(35);
 
@@ -566,88 +563,6 @@ describe("DivaFans Creator Referral, Earnings, Country Eligibility & Withdrawal 
       expect(gccEval.eligibleForPaidMonetization).toBe(false);
       expect(gccEval.canJoinWaitlist).toBe(true);
     }
-
-    // Attempting to onboard a creator in Morocco (MA) blocks paid monetization and records them on the waitlist
-    const maCreator = await createTestCreator("amira_ma", "Amira", "amira@divafans.test", "CorrectHorseBattery1!");
-    const maViewer = await viewer(maCreator.id);
-
-    await expect(
-      onboardCreatorPayoutAccount(maViewer, {
-        residenceCountry: "MA",
-        entityType: "individual",
-        currency: "MAD",
-        bankName: "Attijariwafa Bank",
-        accountLast4: "1122",
-      }),
-    ).rejects.toMatchObject({ code: "validation" });
-
-    const waitlistRow = await system((q) =>
-      q.one<{ residence_country: string; status: string }>(
-        `select residence_country::text, status from app.creator_monetization_waitlist where creator_id = $1`,
-        [maCreator.id],
-      ),
-    );
-    expect(waitlistRow).toEqual({ residence_country: "MA", status: "waitlisted" });
-
-    // Onboard a creator in Germany (DE) and test bank destination update security
-    const deCreator = await createTestCreator("klara_de", "Klara", "klara@divafans.test", "KlaraSecret99!");
-    const deViewer = await viewer(deCreator.id);
-
-    // Raw IBAN or full account number is rejected
-    await expect(
-      onboardCreatorPayoutAccount(deViewer, {
-        residenceCountry: "DE",
-        entityType: "individual",
-        currency: "EUR",
-        bankName: "Deutsche Bank DE89370400440532013000",
-        accountLast4: "3000",
-      }),
-    ).rejects.toMatchObject({ code: "validation" });
-
-    const onboarded = await onboardCreatorPayoutAccount(deViewer, {
-      residenceCountry: "DE",
-      entityType: "individual",
-      currency: "EUR",
-      bankName: "Deutsche Bank",
-      accountLast4: "3000",
-    });
-    expect(onboarded.maskedAccount).toBe("•••• 3000");
-
-    // Updating bank destination with wrong password fails
-    await expect(
-      updateCreatorBankDestination(deViewer, {
-        password: "WrongPassword!",
-        bankName: "Commerzbank",
-        accountLast4: "9876",
-        currency: "EUR",
-      }),
-    ).rejects.toMatchObject({ code: "forbidden" });
-
-    // Updating bank destination with correct password succeeds, writes audit log, and sends notification
-    const updated = await updateCreatorBankDestination(deViewer, {
-      password: "KlaraSecret99!",
-      bankName: "Commerzbank",
-      accountLast4: "9876",
-      currency: "EUR",
-    });
-    expect(updated.bankName).toBe("Commerzbank");
-    expect(updated.maskedAccount).toBe("•••• 9876");
-
-    const auditRow = await system((q) =>
-      q.one<{ action: string }>(
-        `select action from app.audit_log where actor_id = $1 and action = 'creator.bank_destination_updated'`,
-        [deCreator.id],
-      ),
-    );
-    expect(auditRow?.action).toBe("creator.bank_destination_updated");
-
-    const notifRow = await system((q) =>
-      q.one<{ data: { title: string } }>(
-        `select data from app.notifications where user_id = $1 order by available_at desc limit 1`,
-        [deCreator.id],
-      ),
-    );
-    expect(notifRow?.data.title).toContain("Commerzbank (•••• 9876)");
   });
 
   it("11 & 12. Owner distributions deduct both 80% creator and 2% referral liabilities before splitting 50/50 between Jade and Kael Veyre; historical transaction allocations remain unchanged after config updates", async () => {

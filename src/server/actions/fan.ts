@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { FormState } from "@/lib/forms";
 import { requireViewer } from "@/server/auth/request";
 import { isAppError } from "@/server/errors";
+import { billingPortalUrl } from "@/server/payments/stripe";
 import * as fan from "@/server/services/fan";
 import * as notes from "@/server/services/notifications";
 import { hit, LIMITS } from "@/server/services/rateLimit";
@@ -15,7 +16,20 @@ const fail = (e: unknown): FormState => {
   throw e;
 };
 
-/** Cancel at period end, or keep the membership. Nothing is charged or refunded (payments inactive). */
+/** Stripe's page for changing the card behind a membership. */
+export async function billingPortalAction(membershipId: string): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const viewer = await requireViewer("club.follow");
+  if (!uuid.safeParse(membershipId).success) return { ok: false, message: "Invalid request." };
+  try {
+    await hit(`membership:${viewer.id}`, LIMITS.membershipChange);
+    return { ok: true, url: await billingPortalUrl(viewer, membershipId) };
+  } catch (e) {
+    if (isAppError(e)) return { ok: false, message: e.message };
+    throw e;
+  }
+}
+
+/** Cancel at period end, or keep the membership. Nothing is refunded. */
 export async function membershipAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const viewer = await requireViewer("club.follow");
   const id = str(fd, "id");

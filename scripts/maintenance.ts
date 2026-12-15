@@ -5,9 +5,10 @@
 import { closePool } from "@/server/db";
 import { log } from "@/server/log";
 import { runMaintenance } from "@/server/ops/maintenance";
+import { settleOpenWithdrawals } from "@/server/payments/stripePayouts";
 
 runMaintenance()
-  .then((r) => log("info", "maintenance.done", r))
+  .then(async (r) => log("info", "maintenance.done", { ...r, withdrawals: await settleOpenWithdrawals() }))
   .catch((e) => {
     log("error", "maintenance.failed", { message: (e as Error).message });
     process.exitCode = 1;

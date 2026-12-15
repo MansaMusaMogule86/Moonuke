@@ -10,13 +10,14 @@ import type {
   CreatorRecruitmentLink,
 } from "@/server/services/creatorReferralsAndWithdrawals";
 import {
-  onboardPayoutAccountAction,
+  changeBankAction,
   requestWithdrawalAction,
-  updateBankDestinationAction,
+  startPayoutSetupAction,
 } from "@/app/(club)/studio/earnings/actions";
 
 export function EarningsInteractivePanel({
   recruitmentLink,
+  payoutsOpen,
   payoutAccount,
   waitlistEntry,
   countryCapabilities,
@@ -25,6 +26,7 @@ export function EarningsInteractivePanel({
   defaultCurrency,
 }: {
   recruitmentLink: CreatorRecruitmentLink | null;
+  payoutsOpen: boolean;
   payoutAccount: CreatorPayoutAccountView | null;
   waitlistEntry: {
     residenceCountry: string;
@@ -49,18 +51,14 @@ export function EarningsInteractivePanel({
     payoutAccount?.entityType ?? "individual",
   );
   const selectedCap = countryCapabilities.find((c) => c.countryCode === residenceCountry) ?? null;
-  const [currency, setCurrency] = useState(
-    payoutAccount?.currency ?? selectedCap?.supportedCurrencies[0] ?? defaultCurrency,
-  );
-  const [bankName, setBankName] = useState(payoutAccount?.bankName ?? "");
-  const [accountLast4, setAccountLast4] = useState(
-    payoutAccount?.maskedAccount ? payoutAccount.maskedAccount.replace("•••• ", "") : "",
-  );
-  const [autoPayoutEnabled, setAutoPayoutEnabled] = useState(payoutAccount?.autoPayoutEnabled ?? false);
   const [password, setPassword] = useState("");
-  const [editingBank, setEditingBank] = useState(!payoutAccount);
-  const [bankMsg, setBankMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [editingBank, setEditingBank] = useState(false);
+  const [bankMsg, setBankMsg] = useState<string | null>(null);
   const [bankPending, startBank] = useTransition();
+
+  const destination = payoutAccount?.bankName ? `${payoutAccount.bankName} (${payoutAccount.maskedAccount})` : null;
+  const waitlisted = selectedCap?.payoutStatus !== "supported_connect_sandbox";
+  const waitlistCountry = countryCapabilities.find((c) => c.countryCode === waitlistEntry?.residenceCountry)?.countryName ?? "your country";
 
   // Withdrawal state
   const [withdrawDollars, setWithdrawDollars] = useState(
@@ -80,50 +78,13 @@ export function EarningsInteractivePanel({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleSaveBank = (e: React.FormEvent) => {
+  const handleBank = (e: React.FormEvent) => {
     e.preventDefault();
     setBankMsg(null);
     startBank(async () => {
-      if (!payoutAccount) {
-        const res = await onboardPayoutAccountAction({
-          residenceCountry,
-          entityType,
-          currency,
-          bankName,
-          accountLast4,
-          autoPayoutEnabled,
-        });
-        if (!res.ok) {
-          setBankMsg({ ok: false, text: res.message });
-          router.refresh();
-          return;
-        }
-        setBankMsg({
-          ok: true,
-          text: `Payout destination connected (${res.account.bankName} ${res.account.maskedAccount}).`,
-        });
-        setEditingBank(false);
-        router.refresh();
-      } else {
-        const res = await updateBankDestinationAction({
-          password,
-          bankName,
-          accountLast4,
-          currency,
-          autoPayoutEnabled,
-        });
-        if (!res.ok) {
-          setBankMsg({ ok: false, text: res.message });
-          return;
-        }
-        setPassword("");
-        setBankMsg({
-          ok: true,
-          text: `Bank destination updated to ${res.account.bankName} (${res.account.maskedAccount}). A security notification has been sent to your account.`,
-        });
-        setEditingBank(false);
-        router.refresh();
-      }
+      const res = editingBank ? await changeBankAction(password) : await startPayoutSetupAction({ country: residenceCountry, entityType });
+      if (res.ok) window.location.assign(res.url);
+      else setBankMsg(res.message);
     });
   };
 
@@ -148,7 +109,7 @@ export function EarningsInteractivePanel({
       }
       setWithdrawMsg({
         ok: true,
-        text: `Withdrawal of $${(res.payout.amountCents / 100).toFixed(2)} submitted (status: ${res.payout.status}, transfer ref: ${res.payout.transferRef}). Final settlement will be confirmed once your bank processes the payout.`,
+        text: `Your withdrawal of $${(amountCents / 100).toFixed(2)} is on its way. It shows as paid below once your bank has it.`,
       });
       router.refresh();
     });
@@ -158,7 +119,7 @@ export function EarningsInteractivePanel({
     <div className="mt-8 grid gap-6 lg:grid-cols-2">
       {/* 1. Direct Creator Recruitment Card */}
       <section className="rounded-[var(--radius-lg)] border border-line bg-ink-2 p-6">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="eyebrow text-gold-soft">Creator Recruitment Program</p>
           <Badge tone="vip">10% of Platform Fee (2%)</Badge>
         </div>
@@ -194,171 +155,94 @@ export function EarningsInteractivePanel({
         </p>
       </section>
 
-      {/* 2. Country Eligibility & Bank Payout Onboarding */}
+      {/* 2. Bank account: identity and bank details are entered on Stripe's page, never here */}
       <section className="rounded-[var(--radius-lg)] border border-line bg-ink-2 p-6">
-        <div className="flex items-center justify-between gap-2">
-          <p className="eyebrow text-stone">Bank Payout Destination</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="eyebrow text-stone">Bank account</p>
           {payoutAccount?.payoutsEnabled ? (
-            <Badge tone="vip">Payouts Enabled</Badge>
+            <Badge tone="vip">Ready for withdrawals</Badge>
+          ) : payoutAccount?.bankName ? (
+            <Badge tone="member">Being checked</Badge>
           ) : waitlistEntry ? (
-            <Badge tone="member">Regional Corridor Waitlist</Badge>
+            <Badge tone="member">Waitlist</Badge>
           ) : (
-            <Badge tone="locked">Setup Required</Badge>
+            <Badge tone="locked">Not set up</Badge>
           )}
         </div>
-        <h3 className="mt-2 font-display text-[22px] text-ivory">
-          {payoutAccount ? `${payoutAccount.bankName} (${payoutAccount.maskedAccount})` : "Connect Bank Account"}
-        </h3>
+        <h3 className="mt-2 font-display text-[22px] text-ivory">{destination ?? "Add your bank account"}</h3>
 
-        {waitlistEntry && !payoutAccount && (
-          <div className="mt-3 rounded-[var(--radius-md)] border border-gold/35 bg-gold/[0.06] p-3.5 text-[12px] text-gold-soft">
-            <p className="font-medium">Waitlisted Corridor ({waitlistEntry.residenceCountry})</p>
-            <p className="mt-1">{waitlistEntry.reason}</p>
-          </div>
-        )}
-
-        {payoutAccount && !editingBank ? (
-          <div className="mt-4 space-y-3 text-[13px]">
-            <dl className="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] border border-line bg-ink p-3.5">
-              <div>
-                <dt className="text-ash">Residence Country</dt>
-                <dd className="font-medium text-ivory">{payoutAccount.residenceCountry}</dd>
-              </div>
-              <div>
-                <dt className="text-ash">Payout Currency</dt>
-                <dd className="font-medium text-ivory">{payoutAccount.currency}</dd>
-              </div>
-              <div>
-                <dt className="text-ash">Masked Destination</dt>
-                <dd className="font-mono text-ivory">{payoutAccount.maskedAccount}</dd>
-              </div>
-              <div>
-                <dt className="text-ash">Schedule</dt>
-                <dd className="font-medium text-ivory">
-                  {payoutAccount.autoPayoutEnabled ? "Weekly Automatic" : "Manual Request"}
-                </dd>
-              </div>
-            </dl>
-            <Button variant="outline" size="sm" onClick={() => setEditingBank(true)}>
-              Update Bank Destination (Requires Reauthentication)
-            </Button>
-          </div>
+        {!payoutsOpen ? (
+          <p className="mt-3 text-[13px] leading-relaxed text-stone">
+            Withdrawals aren&apos;t open yet. You&apos;ll add your bank account here when they are.
+          </p>
         ) : (
-          <form onSubmit={handleSaveBank} className="mt-4 space-y-3 text-[13px]">
-            {!payoutAccount && (
+          <form onSubmit={handleBank} className="mt-3 space-y-3 text-[13px]">
+            <p className="leading-relaxed text-stone">
+              {payoutAccount?.payoutsEnabled
+                ? "Your money is paid to this account when you withdraw. After a change, withdrawals pause for 24 hours to keep you safe."
+                : payoutAccount?.bankName
+                  ? "Stripe is checking your details. If it needs anything else, continue on its page."
+                  : "Stripe, our payment partner, checks your identity and takes your bank details on its own secure page. We never see your ID or full account number."}
+            </p>
+            {waitlistEntry && !payoutAccount && <p className="text-gold-soft">You&apos;re on the waitlist for {waitlistCountry}. Payouts aren&apos;t available there yet.</p>}
+
+            {!payoutAccount?.bankName && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Residence Country</span>
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Country you live in</span>
                   <select
                     value={residenceCountry}
-                    onChange={(e) => {
-                      const code = e.target.value;
-                      setResidenceCountry(code);
-                      const cap = countryCapabilities.find((c) => c.countryCode === code);
-                      if (cap?.supportedCurrencies[0]) setCurrency(cap.supportedCurrencies[0]);
-                    }}
-                    className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink-2 px-3 text-ivory"
+                    onChange={(e) => setResidenceCountry(e.target.value)}
+                    className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-line bg-ink-2 px-3 text-ivory"
                   >
                     {countryCapabilities.map((c) => (
                       <option key={c.countryCode} value={c.countryCode}>
-                        {c.countryName} ({c.countryCode}) —{" "}
-                        {c.payoutStatus === "supported_connect_sandbox" ? "Supported" : "Waitlist / Adapter Required"}
+                        {c.countryName}
+                        {c.payoutStatus === "supported_connect_sandbox" ? "" : " (waitlist)"}
                       </option>
                     ))}
                   </select>
                 </label>
-
                 <label className="block">
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Account Type</span>
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Account type</span>
                   <select
                     value={entityType}
                     onChange={(e) => setEntityType(e.target.value as "individual" | "company")}
-                    className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink-2 px-3 text-ivory"
+                    className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-line bg-ink-2 px-3 text-ivory"
                   >
-                    <option value="individual">Individual Creator</option>
-                    <option value="company">Registered Company</option>
+                    <option value="individual">Individual</option>
+                    <option value="company">Registered company</option>
                   </select>
                 </label>
               </div>
             )}
 
-            {selectedCap && (
-              <p className="rounded-[var(--radius-md)] border border-line bg-ink p-2.5 text-[11px] text-stone">
-                <strong className="text-ivory">{selectedCap.countryName}:</strong> {selectedCap.providerNotes}
-              </p>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block sm:col-span-1">
-                <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Bank Name</span>
-                <input
-                  type="text"
-                  required
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  placeholder="e.g. BNP Paribas"
-                  className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink px-3 text-ivory"
-                />
-              </label>
-              <label className="block sm:col-span-1">
-                <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Last 4 Digits Only</span>
-                <input
-                  type="text"
-                  required
-                  maxLength={4}
-                  value={accountLast4}
-                  onChange={(e) => setAccountLast4(e.target.value)}
-                  placeholder="6789"
-                  className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink px-3 font-mono text-ivory"
-                />
-              </label>
-              <label className="block sm:col-span-1">
-                <span className="text-[11px] uppercase tracking-[0.14em] text-ash">Payout Currency</span>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink-2 px-3 text-ivory"
-                >
-                  {(selectedCap?.supportedCurrencies ?? ["USD", "EUR", "GBP"]).map((curr) => (
-                    <option key={curr} value={curr}>
-                      {curr}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <label className="flex items-center gap-2 text-[12px] text-stone">
-              <input
-                type="checkbox"
-                checked={autoPayoutEnabled}
-                onChange={(e) => setAutoPayoutEnabled(e.target.checked)}
-              />
-              Enable optional weekly automatic payouts when settled balance exceeds ${(minWithdrawalCents / 100).toFixed(2)}
-            </label>
-
-            {payoutAccount && (
+            {editingBank && (
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.14em] text-gold-soft">
-                  Confirm Account Password (Required to Change Bank Destination)
-                </span>
+                <span className="text-[11px] uppercase tracking-[0.14em] text-gold-soft">Your DivaFans password</span>
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password to authorize bank change"
-                  className="mt-1 h-10 w-full rounded-[var(--radius-md)] border border-line bg-ink px-3 text-ivory"
+                  className="mt-1 h-11 w-full rounded-[var(--radius-md)] border border-line bg-ink px-3 text-ivory"
                 />
               </label>
             )}
 
             <div className="flex flex-wrap gap-2 pt-1">
-              <Button type="submit" variant="gold" size="sm" disabled={bankPending}>
-                {bankPending ? "Saving…" : payoutAccount ? "Confirm Bank Update" : "Complete Sandbox Bank Onboarding"}
-              </Button>
-              {payoutAccount && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setEditingBank(false)}>
+              {payoutAccount?.payoutsEnabled && !editingBank ? (
+                <Button key="edit" type="button" variant="outline" size="sm" onClick={() => setEditingBank(true)}>
+                  Change bank account
+                </Button>
+              ) : (
+                <Button key="go" type="submit" variant="gold" size="sm" disabled={bankPending}>
+                  {bankPending ? "Opening…" : payoutAccount?.bankName ? "Continue on Stripe" : waitlisted ? "Join the waitlist" : "Set up payouts"}
+                </Button>
+              )}
+              {editingBank && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setEditingBank(false); setBankMsg(null); }}>
                   Cancel
                 </Button>
               )}
@@ -367,13 +251,8 @@ export function EarningsInteractivePanel({
         )}
 
         {bankMsg && (
-          <p
-            role="alert"
-            className={`mt-3 rounded-[var(--radius-md)] border p-3 text-[12px] ${
-              bankMsg.ok ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-danger/40 bg-danger/10 text-danger"
-            }`}
-          >
-            {bankMsg.text}
+          <p role="alert" className="mt-3 rounded-[var(--radius-md)] border border-danger/40 bg-danger/10 p-3 text-[12px] text-danger">
+            {bankMsg}
           </p>
         )}
       </section>
@@ -404,17 +283,16 @@ export function EarningsInteractivePanel({
             <p className="text-stone">
               Destination:{" "}
               <strong className="text-ivory">
-                {payoutAccount ? `${payoutAccount.bankName} (${payoutAccount.maskedAccount})` : "Not connected"}
+                {destination ?? "Not set up"}
               </strong>{" "}
-              · Disclosed platform payout fee: <strong className="text-ivory">$0.00</strong> · Estimated arrival:{" "}
-              <strong className="text-ivory">2 business days</strong>
+              · No withdrawal fee from us · Your bank usually has it within a few business days
             </p>
           </div>
           <Button
             type="submit"
             variant="gold"
             size="md"
-            disabled={withdrawPending || !payoutAccount?.payoutsEnabled || availableBalanceCents < minWithdrawalCents}
+            disabled={withdrawPending || !payoutsOpen || !payoutAccount?.payoutsEnabled || availableBalanceCents < minWithdrawalCents}
           >
             {withdrawPending ? "Requesting…" : "Request Withdrawal"}
           </Button>

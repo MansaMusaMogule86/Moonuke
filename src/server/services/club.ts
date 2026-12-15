@@ -3,7 +3,8 @@ import { asViewer, system } from "@/server/db";
 import { can, type Viewer } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { mediaSrc } from "@/server/media/sign";
-import { formatMoney, providerFor, type Money } from "@/server/payments";
+import { formatMoney, type Money } from "@/server/payments";
+import { stripeMembershipsEnabled } from "@/server/payments/stripe";
 import type { PortraitStudy } from "@/components/ui/Portrait";
 import { formatCreatorPublicName } from "@/lib/creatorName";
 import { describePaymentIdentities, getPlatformFinancialConfig } from "@/server/payments/descriptors";
@@ -259,7 +260,8 @@ export type Quote = {
   statementDescriptorNotice?: string;
   supportedMethods: string[];
   sandboxAvailable: boolean;
-  available: false;
+  /** True when a real payment page can be opened for this item (memberships on Stripe, test mode). */
+  available: boolean;
   reason: string;
 };
 
@@ -301,7 +303,7 @@ export async function quote(viewer: Viewer, target: QuoteTarget): Promise<Quote>
       if (!t) throw new AppError("not_found", "This membership is no longer available.");
       if (t.creator_id === viewer.id) throw new AppError("validation", "You can't join your own membership.");
       if (t.seat_limit != null && (t.seats_taken ?? 0) >= t.seat_limit) throw new AppError("conflict", "Every VIP seat is taken right now.");
-      const provider = providerFor("subscription");
+      const available = stripeMembershipsEnabled();
       const creatorName = formatCreatorPublicName(t.display_name);
       const amountLabel = formatMoney({ amountCents: t.price_cents, currency: t.currency });
       return {
@@ -324,10 +326,10 @@ export async function quote(viewer: Viewer, target: QuoteTarget): Promise<Quote>
         cadence: "per month",
         accessTerms: "Renews monthly until canceled. Cancel anytime from My Access.",
         statementDescriptorNotice,
-        supportedMethods,
+        supportedMethods: available ? ["Card or wallet, on Stripe's secure payment page"] : supportedMethods,
         sandboxAvailable,
-        available: false as const,
-        reason: provider ? "Checkout is disabled in this build." : "Live card processing requires FEATURE_PAYMENTS=on and an approved payment provider adapter.",
+        available,
+        reason: "Live card processing requires FEATURE_PAYMENTS=on and an approved payment provider adapter.",
       };
     }
 

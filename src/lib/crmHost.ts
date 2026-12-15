@@ -21,6 +21,15 @@ export function hostnameOf(hostHeader: string | null | undefined): string {
   return (hostHeader ?? "").trim().toLowerCase().replace(/:\d+$/, "");
 }
 
+/**
+ * The address the visitor used. Next renders the page after a server-action redirect through an internal
+ * request whose Host is the server's own (0.0.0.0:3000 in the container); the visitor's address is then only
+ * in x-forwarded-host, which Next and the reverse proxy fill on every request. Routing and presentation only.
+ */
+export function visitorHost(headers: { get(name: string): string | null }): string {
+  return hostnameOf((headers.get("x-forwarded-host") ?? headers.get("host"))?.split(",")[0]);
+}
+
 export function crmRoute(hostHeader: string | null | undefined, path: string, crmHost: string | undefined): CrmRoute {
   const crm = hostnameOf(crmHost);
   if (!crm) return "pass";

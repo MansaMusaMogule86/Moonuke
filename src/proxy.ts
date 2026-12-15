@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { RETURN_PATH_HEADER, returnPathFor } from "@/lib/safePath";
 import { buildCsp } from "@/server/net/csp";
-import { crmRoute, hostnameOf } from "@/lib/crmHost";
+import { crmRoute, hostnameOf, visitorHost } from "@/lib/crmHost";
 
 /**
  * Per-request CSP nonce. Runs before every page render (not static assets,
@@ -10,7 +10,8 @@ import { crmRoute, hostnameOf } from "@/lib/crmHost";
  * itself on the server.
  */
 export function proxy(request: NextRequest) {
-  const route = crmRoute(request.headers.get("host"), request.nextUrl.pathname, process.env.CRM_HOST);
+  const host = visitorHost(request.headers);
+  const route = crmRoute(host, request.nextUrl.pathname, process.env.CRM_HOST);
   if (route === "home") return NextResponse.redirect(new URL("/crm", request.url));
   // Club, owner and other main-site pages linked from the CRM open on the main site.
   if (route === "main" && process.env.APP_URL) {
@@ -38,7 +39,7 @@ export function proxy(request: NextRequest) {
       ? NextResponse.rewrite(new URL("/_not-found-crm", request.url), { request: { headers: requestHeaders } })
       : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
-  if (process.env.CRM_HOST && hostnameOf(request.headers.get("host")) === hostnameOf(process.env.CRM_HOST)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (process.env.CRM_HOST && host === hostnameOf(process.env.CRM_HOST)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

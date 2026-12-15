@@ -1,7 +1,7 @@
 "use server";
 
 import { appUrl } from "@/server/env";
-import { onCrmHost } from "@/server/net/host";
+import { linkOrigin, onCrmHost } from "@/server/net/host";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -241,7 +241,8 @@ export async function forgotPasswordAction(_prev: FormState, fd: FormData): Prom
   try {
     await hitIp("forgot", meta.ipHash, LIMITS.forgotIp);
     await hit(`forgot:email:${bucketKey("email", parsed.data.email)}`, LIMITS.forgotEmail);
-    await requestPasswordReset(parsed.data.email, meta);
+    // Asked from the CRM address: the link opens there, so the owner finishes on the CRM sign-in page.
+    await requestPasswordReset(parsed.data.email, meta, await linkOrigin());
     after(() => deliverPending().catch(() => {}));
   } catch (e) {
     if (isAppError(e)) return { status: "error", message: e.message };

@@ -363,7 +363,8 @@ async function ownerSignIn(opts = desktop) {
       s.close(() => res(p));
     });
   });
-  const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-p", String(port)], {
+  const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-p", String(port), "-H", "0.0.0.0"], {
+    // -H 0.0.0.0 as in the container: Next's internal request after a server-action redirect then carries the server's own Host.
     env: { ...process.env, NODE_ENV: "production", CRM_HOST: "crm.localhost" },
     stdio: "ignore",
   });
@@ -400,6 +401,27 @@ async function ownerSignIn(opts = desktop) {
     await page.waitForURL(/\/signin$/);
     check("sign-out on the CRM address lands on the CRM sign-in page", page.url() === `${CRM}/signin`, page.url());
     await ctx.close();
+
+    // A registered owner passes two-step on the CRM address and must land on the CRM itself, not a 404.
+    await db.query(`delete from app.rate_limits`);
+    const octx = await browser.newContext(desktop);
+    const op = await octx.newPage();
+    await op.goto(`${CRM}/signin`);
+    await op.getByLabel("Email").fill("jade.owner@divafans.test");
+    await op.getByLabel("Password").fill(PW);
+    await op.getByRole("button", { name: "Sign in" }).click();
+    await op.waitForURL(/\/signin\/verify/);
+    await op.getByLabel("Code").fill(await freshCode(devTotpSecretFor("jade.owner@divafans.test")));
+    await op.getByRole("button", { name: "Verify" }).click();
+    await op.waitForURL(/\/crm$/);
+    check("owner lands on the CRM after two-step on the CRM address", op.url() === `${CRM}/crm` && (await op.getByText(/Operations CRM/).first().isVisible()), await op.title());
+    await op.goto(`${CRM}/forgot`);
+    await op.getByLabel("Email").fill("jade.owner@divafans.test");
+    await op.getByRole("button", { name: "Send reset link" }).click();
+    await op.waitForTimeout(1500);
+    const mail = await db.query(`select body_text from app.email_outbox where to_email = 'jade.owner@divafans.test' and template = 'password_reset' order by created_at desc limit 1`);
+    check("reset link requested on the CRM address opens on the CRM address", (mail.rows[0]?.body_text ?? "").includes("https://crm.localhost/reset/"), (mail.rows[0]?.body_text ?? "").match(/https?:\/\/\S+/)?.[0]?.replace(/reset\/.*/, "reset/…"));
+    await octx.close();
   } finally {
     server.kill();
   }

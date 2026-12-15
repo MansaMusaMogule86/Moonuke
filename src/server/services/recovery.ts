@@ -23,7 +23,7 @@ export async function notifySecurity(q: Q, userId: string, event: SecurityEvent)
  * exists, so it can't be used to enumerate accounts. Suspended and rejected
  * accounts never receive a link.
  */
-export async function requestPasswordReset(email: string, meta: { ipHash: string | null }): Promise<void> {
+export async function requestPasswordReset(email: string, meta: { ipHash: string | null }, origin: string = appUrl()): Promise<void> {
   await system(async (q) => {
     const u = await q.one<{ id: string }>(`select id from app.users where email = $1 and status in ('active', 'pending')`, [email]);
     if (!u) {
@@ -37,7 +37,7 @@ export async function requestPasswordReset(email: string, meta: { ipHash: string
       `insert into app.password_resets (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(mins => $3))`,
       [sha256(token), u.id, RESET_TTL_MIN],
     );
-    await enqueue(q, email, emails.passwordReset({ url: `${appUrl()}/reset/${token}`, minutes: RESET_TTL_MIN }), u.id);
+    await enqueue(q, email, emails.passwordReset({ url: `${origin}/reset/${token}`, minutes: RESET_TTL_MIN }), u.id);
     await audit(q, { actorId: u.id, action: "auth.reset_requested", targetType: "user", targetId: u.id, ipHash: meta.ipHash });
   });
 }

@@ -217,6 +217,7 @@ if (!QUICK) {
         ["Browser: moderator role (off) + axe", "scripts/e2e-staff.mjs", { SHOTS: path.join(REPORT_DIR, "screens/staff") }],
         ["Browser: security monitoring + axe", "scripts/e2e-security.mjs", { SHOTS: path.join(REPORT_DIR, "screens/security") }],
         ["Browser: two-owner dashboard + 50/50 financials + axe", "scripts/e2e-owners.mjs", { SHOTS: path.join(REPORT_DIR, "screens/owners") }],
+        ["Browser: every link, two addresses as in production", "scripts/e2e-links.mjs", {}],
       ];
       for (const [name, file, extra] of suites) {
         if (!fs.existsSync(path.join(ROOT, file))) {

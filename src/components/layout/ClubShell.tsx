@@ -13,7 +13,7 @@ import {
 } from "@/server/auth/permissions";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
 import { resolveWorkspaceIdentity } from "@/server/services/workspace";
-import { crmOrigin, mainOrigin, onCrmHost } from "@/server/net/host";
+import { crmOrigin, onCrmHost } from "@/server/net/host";
 import { ClubHeaderControls, ClubNav, type NavItem } from "./ClubNav";
 
 /**
@@ -50,7 +50,6 @@ export async function ClubShell({
 
   const copy = getWorkspaceCopy(locale);
   const crm = await onCrmHost();
-  const mainHref = mainOrigin();
   // Owners get no fan/creator navigation: their areas are the header tabs (or the CRM tabs on the CRM address).
   const showNav = !(viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id));
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
@@ -152,7 +151,7 @@ export async function ClubShell({
             <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
           </Link>
           {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
-            <OwnerWorkspaceTabs className="hidden xl:block" crmBase={crmOrigin()} mainHref={mainHref} />
+            <OwnerWorkspaceTabs className="hidden xl:block" crmBase={crmOrigin()} />
           )}
 
           <ClubHeaderControls
@@ -167,7 +166,7 @@ export async function ClubShell({
           />
         </div>
         {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
-          <OwnerWorkspaceTabs className="px-5 pb-3 xl:hidden" crmBase={crmOrigin()} mainHref={mainHref} />
+          <OwnerWorkspaceTabs className="px-5 pb-3 xl:hidden" crmBase={crmOrigin()} />
         )}
         <div
           aria-hidden="true"

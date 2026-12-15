@@ -31,7 +31,7 @@ export default async function StaffConsole() {
       {reports && (
         <section aria-labelledby="r-h" className="mt-10">
           <h2 id="r-h" className="font-display text-[28px] text-ivory">Reports</h2>
-          {reports.length === 0 ? <p className="mt-4 text-[14px] text-ash">Nothing open.</p> : <div className="mt-4 space-y-3">{reports.map((r) => <ModerationCard key={r.id} row={r} canSuspend={false} />)}</div>}
+          {reports.length === 0 ? <p className="mt-4 text-[14px] text-ash">Nothing open.</p> : <div className="mt-4 space-y-3">{reports.map((r) => <ModerationCard key={r.id} row={r} canSuspend={false} creatorBase="/c" />)}</div>}
         </section>
       )}
       {review && (

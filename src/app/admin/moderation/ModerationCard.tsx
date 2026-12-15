@@ -28,7 +28,7 @@ const sevLabel = { 3: "Critical", 2: "High", 1: "Normal" } as const;
  * immediately instead of disappearing (or going stale) on revalidation.
  */
 /** `canSuspend` is false for moderators: suspension is owner-only. */
-export function ModerationCard({ row, canSuspend = true }: { row: QueueRow; canSuspend?: boolean }) {
+export function ModerationCard({ row, canSuspend = true, creatorBase = "/crm/creators" }: { row: QueueRow; canSuspend?: boolean; creatorBase?: string }) {
   const [state, action] = useActionState(moderateAction, idle);
   const [escalating, setEscalating] = useState(false);
   const status = (state.data?.status as QueueRow["status"]) ?? row.status;
@@ -53,8 +53,8 @@ export function ModerationCard({ row, canSuspend = true }: { row: QueueRow; canS
           </Link>
         )}
         {row.target_handle && (
-          <Link href={`/c/${row.target_handle}`} className="text-[13px] text-gold underline decoration-gold/40 underline-offset-4">
-            /c/{row.target_handle}
+          <Link href={`${creatorBase}/${row.target_handle}`} className="text-[13px] text-gold underline decoration-gold/40 underline-offset-4">
+            @{row.target_handle}
           </Link>
         )}
         {row.target_status && row.target_status !== "active" && <span className="ml-2 text-[12px] text-danger">account {row.target_status}</span>}

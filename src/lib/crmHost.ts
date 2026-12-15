@@ -3,7 +3,7 @@
  * Pure so the proxy and tests share it. Routing only — never authorization:
  * every page still calls requireViewer.
  *
- * - On the CRM host only the CRM, the owner areas (/owner, /admin) and the sign-in/MFA pages
+ * - On the CRM host only the CRM, the owner areas (/owner, /admin), their notifications and the sign-in/MFA pages
  *   are served; everything else is sent to the same page on the main site. "/" goes to /crm.
  * - On any other host /crm 404s, and the owner areas are sent to the CRM host (A34: owners
  *   work on one address, with a login separate from the main site's).
@@ -12,7 +12,9 @@
 
 /** Paths served on the CRM host. Sign-in, MFA challenge and MFA setup must stay reachable. */
 const OWNER_AREA_PREFIXES = ["/owner", "/admin"];
-const CRM_HOST_PREFIXES = ["/crm", ...OWNER_AREA_PREFIXES, "/signin", "/account/security", "/forgot", "/reset", "/pending"];
+/** Files from public/ that every page uses: the browser blocks images redirected to another address. */
+const PUBLIC_FILES = ["/assets", "/brand", "/icons", "/images", "/manifest.webmanifest"];
+const CRM_HOST_PREFIXES = ["/crm", ...OWNER_AREA_PREFIXES, "/signin", "/account/security", "/notifications", "/forgot", "/reset", "/pending", ...PUBLIC_FILES];
 
 export type CrmRoute = "pass" | "home" | "main" | "block" | "crm";
 

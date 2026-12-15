@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { OwnerWorkspaceTabs } from "./OwnerWorkspaceTabs";
-import { crmOrigin, mainOrigin } from "@/server/net/host";
+import { crmOrigin } from "@/server/net/host";
 import type { ReactNode } from "react";
 import { brand } from "@/config/brand";
 import { Symbol } from "@/components/brand/Symbol";
@@ -64,7 +64,7 @@ export function OwnerShell({
               <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
             </Link>
           </div>
-          <OwnerWorkspaceTabs className="hidden lg:block" crmBase={crmOrigin()} mainHref={mainOrigin()} />
+          <OwnerWorkspaceTabs className="hidden lg:block" crmBase={crmOrigin()} />
 
           <div className="flex shrink-0 items-center gap-3">
             <ThemeToggle />
@@ -88,7 +88,7 @@ export function OwnerShell({
             </div>
           </div>
         </div>
-        <OwnerWorkspaceTabs className="px-5 pb-3 lg:hidden" crmBase={crmOrigin()} mainHref={mainOrigin()} />
+        <OwnerWorkspaceTabs className="px-5 pb-3 lg:hidden" crmBase={crmOrigin()} />
       </header>
 
       <div className="mx-auto max-w-[1480px] px-5 py-8 md:px-10 md:py-10">

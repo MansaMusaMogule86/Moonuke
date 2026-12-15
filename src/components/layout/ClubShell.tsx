@@ -13,8 +13,7 @@ import {
 } from "@/server/auth/permissions";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
 import { resolveWorkspaceIdentity } from "@/server/services/workspace";
-import { crmHref, onCrmHost } from "@/server/net/host";
-import { appUrl } from "@/server/env";
+import { crmOrigin, mainOrigin, onCrmHost } from "@/server/net/host";
 import { ClubHeaderControls, ClubNav, type NavItem } from "./ClubNav";
 
 /**
@@ -51,8 +50,7 @@ export async function ClubShell({
 
   const copy = getWorkspaceCopy(locale);
   const crm = await onCrmHost();
-  // On the CRM address the other owner areas live on the main site, so their tabs need its full address.
-  const mainHref = crm ? appUrl() : "";
+  const mainHref = mainOrigin();
   // Owners get no fan/creator navigation: their areas are the header tabs (or the CRM tabs on the CRM address).
   const showNav = !(viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id));
   const fanIdentity = resolveWorkspaceIdentity(viewer, "fan", locale);
@@ -84,13 +82,6 @@ export async function ClubShell({
       href: "/refer",
       label: copy.fanNav.inviteFriends,
       icon: "invite",
-    });
-  }
-  if (viewer.role === "member") {
-    fanSecondaryItems.push({
-      href: "/account/security#creator-application",
-      label: copy.fanNav.applyCreator,
-      icon: "studio",
     });
   }
   if (isVerifiedPlatformOwnerUserId(viewer.id) && can(viewer, "owner.dashboard.view")) {
@@ -161,7 +152,7 @@ export async function ClubShell({
             <Wordmark decorative tone="duotone" className="hidden text-[15px] sm:inline-flex" />
           </Link>
           {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
-            <OwnerWorkspaceTabs className="hidden xl:block" crmHref={crmHref()} mainHref={mainHref} />
+            <OwnerWorkspaceTabs className="hidden xl:block" crmBase={crmOrigin()} mainHref={mainHref} />
           )}
 
           <ClubHeaderControls
@@ -176,7 +167,7 @@ export async function ClubShell({
           />
         </div>
         {viewer.role === "owner" && isVerifiedPlatformOwnerUserId(viewer.id) && (
-          <OwnerWorkspaceTabs className="px-5 pb-3 xl:hidden" crmHref={crmHref()} mainHref={mainHref} />
+          <OwnerWorkspaceTabs className="px-5 pb-3 xl:hidden" crmBase={crmOrigin()} mainHref={mainHref} />
         )}
         <div
           aria-hidden="true"

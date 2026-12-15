@@ -26,9 +26,15 @@ describe("sign-in destination for a platform owner", () => {
     expect(await resolvePostLoginDestination({ ...owner, mfa: "pending" })).toBe("/signin/verify");
   });
 
-  it("on the main address lands on the owner area", async () => {
+  it("on the main address is sent to the CRM address, where the owner areas live (A34)", async () => {
     vi.stubEnv("CRM_HOST", "crm.divafans.io");
     req.headers = { host: "www.divafans.io" };
+    expect(await resolvePostLoginDestination(owner)).toBe("https://crm.divafans.io/crm");
+  });
+
+  it("without a CRM address lands on the owner area", async () => {
+    vi.stubEnv("CRM_HOST", "");
+    req.headers = { host: "localhost:3000" };
     expect(await resolvePostLoginDestination(owner)).toBe("/owner");
   });
 });

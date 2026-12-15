@@ -7,12 +7,15 @@ import { cn } from "@/lib/cn";
 const TABS = [
   { href: "/owner", label: "Governance" },
   { href: "/admin", label: "Operations" },
-  { href: "/crm", label: "CRM", external: true },
-  { href: "/discover", label: "Club" },
+  { href: "/crm", label: "CRM" },
+  { href: "/discover", label: "Club", main: true },
 ] as const;
 
-/** The owner's areas, always all visible; the current one is highlighted. */
-export function OwnerWorkspaceTabs({ className, crmHref = "/crm", mainHref = "" }: { className?: string; crmHref?: string; mainHref?: string }) {
+/**
+ * The owner's areas, always all visible; the current one is highlighted. With a CRM address the owner
+ * areas link to it and Club links to the main site (full addresses: a prefetched link would skip the proxy).
+ */
+export function OwnerWorkspaceTabs({ className, crmBase = "", mainHref = "" }: { className?: string; crmBase?: string; mainHref?: string }) {
   const path = usePathname() ?? "";
   return (
     <nav aria-label="Owner areas" className={cn("mk-scroll-x min-w-0 overflow-x-auto", className)}>
@@ -22,7 +25,7 @@ export function OwnerWorkspaceTabs({ className, crmHref = "/crm", mainHref = "" 
           return (
             <li key={tab.href}>
               <Link
-                href={"external" in tab ? crmHref : mainHref + tab.href}
+                href={("main" in tab ? mainHref : crmBase) + tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "block whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12px] tracking-[0.04em] transition-colors duration-200",

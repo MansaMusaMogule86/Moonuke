@@ -13,7 +13,11 @@ export function proxy(request: NextRequest) {
   const host = visitorHost(request.headers);
   const route = crmRoute(host, request.nextUrl.pathname, process.env.CRM_HOST);
   if (route === "home") return NextResponse.redirect(new URL("/crm", request.url));
-  // Club, owner and other main-site pages linked from the CRM open on the main site.
+  // Owner areas opened on the main site (old email links, bookmarks) continue on the owners' address.
+  if (route === "crm") {
+    return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${hostnameOf(process.env.CRM_HOST)}`));
+  }
+  // Club and other main-site pages linked from the CRM open on the main site.
   if (route === "main" && process.env.APP_URL) {
     return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, process.env.APP_URL));
   }

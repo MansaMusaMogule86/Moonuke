@@ -12,7 +12,7 @@ import { formatCreatorPublicName } from "@/lib/creatorName";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
 import { sanitizeInternalPath } from "@/lib/safePath";
 import { checkText } from "@/server/ai/safety";
-import { onCrmHost } from "@/server/net/host";
+import { crmOrigin, onCrmHost } from "@/server/net/host";
 import { getOnboarding } from "./creatorOnboarding";
 
 /**
@@ -107,9 +107,12 @@ export async function resolvePostLoginDestination(
   }
 
   if (viewer.role === "owner") {
-    if (!isVerifiedPlatformOwnerUserId(viewer.id)) return "/admin";
-    // Signed in on the CRM address: stay there. /owner lives on the main site, so the proxy would send them away.
-    return (await onCrmHost()) ? "/crm" : "/owner";
+    const verified = isVerifiedPlatformOwnerUserId(viewer.id);
+    if (!crmOrigin()) return verified ? "/owner" : "/admin";
+    // Owner areas live on the CRM address, whose login is separate (A34): an owner who signed in on
+    // the main site is sent there to sign in.
+    const home = verified ? "/crm" : "/admin";
+    return (await onCrmHost()) ? home : crmOrigin() + home;
   }
 
   if (viewer.role === "creator") {

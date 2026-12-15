@@ -415,6 +415,15 @@ async function ownerSignIn(opts = desktop) {
     await op.getByRole("button", { name: "Verify" }).click();
     await op.waitForURL(/\/crm$/);
     check("owner lands on the CRM after two-step on the CRM address", op.url() === `${CRM}/crm` && (await op.getByText(/Operations CRM/).first().isVisible()), await op.title());
+    // A34: the owner areas are served on the CRM address, and the main address hands them over to it.
+    for (const [p, re] of [["/owner", /Welcome back/], ["/admin", /./]]) {
+      const r = await op.goto(`${CRM}${p}`);
+      check(`${p} is served on the CRM address`, r.status() === 200 && op.url() === `${CRM}${p}` && re.test(await op.locator("body").innerText()), `${r.status()} ${op.url()}`);
+    }
+    for (const p of ["/owner", "/admin/security"]) {
+      const r = await fetch(`http://localhost:${port}${p}`, { redirect: "manual" });
+      check(`${p} on the main address redirects to the CRM address`, r.status === 307 && r.headers.get("location") === `https://crm.localhost${p}`, `${r.status} ${r.headers.get("location")}`);
+    }
     await op.goto(`${CRM}/forgot`);
     await op.getByLabel("Email").fill("jade.owner@divafans.test");
     await op.getByRole("button", { name: "Send reset link" }).click();

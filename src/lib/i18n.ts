@@ -53,7 +53,6 @@ export type WorkspaceCopy = {
     myAccess: string;
     account: string;
     inviteFriends: string;
-    applyCreator: string;
   };
   // Creator Studio Navigation (12 destinations)
   studioNav: {
@@ -99,7 +98,6 @@ const DICTIONARY: Record<Locale, WorkspaceCopy> = {
       myAccess: "My Access",
       account: "Account",
       inviteFriends: "Invite fans",
-      applyCreator: "Apply to become a Diva",
     },
     studioNav: {
       overview: "Overview",
@@ -141,7 +139,6 @@ const DICTIONARY: Record<Locale, WorkspaceCopy> = {
       myAccess: "Mes Accès",
       account: "Compte",
       inviteFriends: "Inviter des fans",
-      applyCreator: "Devenir créatrice",
     },
     studioNav: {
       overview: "Aperçu",
@@ -183,7 +180,6 @@ const DICTIONARY: Record<Locale, WorkspaceCopy> = {
       myAccess: "اشتراكاتي وصلاحيات الوصول",
       account: "الحساب",
       inviteFriends: "دعوة معجبين",
-      applyCreator: "التقديم كمبدعة",
     },
     studioNav: {
       overview: "نظرة عامة",

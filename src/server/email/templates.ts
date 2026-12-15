@@ -12,7 +12,7 @@ const SANS = "Arial,Helvetica,sans-serif";
 
 /**
  * One dark, inline-styled, table-based layout (Gmail, Apple Mail, Outlook).
- * All dynamic values are escaped. The logo has alt text, and every message
+ * All dynamic values are escaped, and every message
  * also has a plain-text part.
  */
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }, footnote?: string): string {
@@ -22,18 +22,20 @@ function layout(title: string, paragraphs: string[], cta?: { label: string; url:
 <a href="${esc(cta.url)}" style="display:inline-block;padding:15px 28px;border-radius:999px;font:600 15px/1 ${SANS};color:#050505;text-decoration:none">${esc(cta.label)}</a></td></tr></table>
 <p style="margin:0 0 16px;font:13px/1.6 ${SANS};color:${C.muted}">Or paste this link into your browser:<br><span style="color:${C.goldSoft};word-break:break-all">${esc(cta.url)}</span></p>`
     : "";
-  const foot = footnote ? `<p style="margin:20px 0 0;font:13px/1.6 ${SANS};color:${C.faint}">${esc(footnote)}</p>` : "";
-  const logo = `${brand.siteUrl}${brand.logo.src}`;
+  const foot = footnote ? `<p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${C.line};font:13px/1.6 ${SANS};color:${C.faint}">${esc(footnote)}</p>` : "";
+  // Text wordmark, not a remote logo: inboxes block remote images by default (and our own
+  // Cross-Origin-Resource-Policy blocks clients that load them directly), which left a broken image.
+  const [first, ...rest] = brand.wordmark.text.split(" ");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:${C.bg}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(paragraphs[0] ?? title)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
-<tr><td align="center" style="padding:0 0 24px"><img src="${esc(logo)}" width="120" height="97" alt="${esc(brand.name)}" style="display:block;border:0;width:120px;height:auto;color:${C.gold};font:600 18px ${SERIF}"></td></tr>
+<tr><td align="center" style="padding:8px 0 28px"><a href="${esc(brand.siteUrl)}" aria-label="${esc(brand.name)}" style="text-decoration:none;font:400 26px/1 ${SERIF};letter-spacing:.16em"><span style="color:${C.gold}">${esc(first)}</span> <span style="color:${C.pink}">${esc(rest.join(" "))}</span></a></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.line};border-radius:20px;padding:32px 28px">
 <h1 style="margin:0 0 20px;font:400 28px/1.2 ${SERIF};color:${C.text}">${esc(title)}</h1>${p}${button}${foot}</td></tr>
-<tr><td style="padding:24px 8px 0;font:12px/1.6 ${SANS};color:${C.faint}"><span style="color:${C.pink}">&#9670;</span> ${esc(brand.name)} — ${esc(brand.tagline)}. Accounts are for people aged 18 and over. You received this because of activity on your account or an invitation addressed to you.</td></tr>
+<tr><td style="padding:24px 8px 0;font:12px/1.6 ${SANS};color:${C.faint}"><span style="color:${C.pink}">&#9670;</span> ${esc(brand.name)} · ${esc(brand.tagline)}. Accounts are for people aged 18 and over. You received this because of activity on your account or an invitation addressed to you.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -63,7 +65,7 @@ export const emails = {
       "password_reset",
       `Reset your ${brand.name} password`,
       "Reset your password.",
-      ["Someone — hopefully you — asked to reset the password on this account.", `This link works once and expires in ${p.minutes} minutes.`],
+      ["We received a request to reset the password on this account.", `This link works once and expires in ${p.minutes} minutes.`],
       { label: "Choose a new password", url: p.url },
       "If you didn't ask for this, ignore this email; your password stays the same. Two-step sign-in, if enabled, is still required.",
     ),

@@ -145,6 +145,12 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* Italic glyphs overhang their box (the tail of a "y" at the start of a line); clipped to text, the
+     gradient stopped at the box edge and cut them. Paint a little wider on every line. */
+  padding-inline: 0.14em;
+  margin-inline: -0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 @utility text-neon {

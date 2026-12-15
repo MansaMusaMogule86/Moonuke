@@ -12,6 +12,7 @@ import { formatCreatorPublicName } from "@/lib/creatorName";
 import { getWorkspaceCopy, type Locale } from "@/lib/i18n";
 import { sanitizeInternalPath } from "@/lib/safePath";
 import { checkText } from "@/server/ai/safety";
+import { onCrmHost } from "@/server/net/host";
 import { getOnboarding } from "./creatorOnboarding";
 
 /**
@@ -106,7 +107,9 @@ export async function resolvePostLoginDestination(
   }
 
   if (viewer.role === "owner") {
-    return isVerifiedPlatformOwnerUserId(viewer.id) ? "/owner" : "/admin";
+    if (!isVerifiedPlatformOwnerUserId(viewer.id)) return "/admin";
+    // Signed in on the CRM address: stay there. /owner lives on the main site, so the proxy would send them away.
+    return (await onCrmHost()) ? "/crm" : "/owner";
   }
 
   if (viewer.role === "creator") {

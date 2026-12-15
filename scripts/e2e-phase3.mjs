@@ -386,6 +386,8 @@ async function ownerSignIn(opts = desktop) {
       await axe(page, `crm host /signin @${size}`);
       await ctx.close();
     }
+    // The checks above use up the owner's 5 sign-ins per 15 minutes.
+    await db.query(`delete from app.rate_limits`);
     const ctx = await browser.newContext(desktop);
     const page = await ctx.newPage();
     await page.goto(`${CRM}/signin`);

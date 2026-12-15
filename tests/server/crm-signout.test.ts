@@ -13,6 +13,25 @@ vi.mock("next/navigation", () => ({
 
 import { signOutAction } from "@/server/actions/auth";
 import { appUrl } from "@/server/env";
+import { VERIFIED_OWNER_USER_IDS, type Viewer } from "@/server/auth/permissions";
+import { resolvePostLoginDestination } from "@/server/services/workspace";
+
+describe("sign-in destination for a platform owner", () => {
+  const owner = { id: VERIFIED_OWNER_USER_IDS.OWNER_001, role: "owner", status: "active", mfa: "verified", aal: 2 } as Viewer;
+
+  it("on the CRM address lands on the CRM, not the main site's owner area", async () => {
+    vi.stubEnv("CRM_HOST", "crm.divafans.io");
+    req.headers = { host: "localhost:3000", "x-forwarded-host": "crm.divafans.io" };
+    expect(await resolvePostLoginDestination(owner)).toBe("/crm");
+    expect(await resolvePostLoginDestination({ ...owner, mfa: "pending" })).toBe("/signin/verify");
+  });
+
+  it("on the main address lands on the owner area", async () => {
+    vi.stubEnv("CRM_HOST", "crm.divafans.io");
+    req.headers = { host: "www.divafans.io" };
+    expect(await resolvePostLoginDestination(owner)).toBe("/owner");
+  });
+});
 
 afterEach(() => vi.unstubAllEnvs());
 
